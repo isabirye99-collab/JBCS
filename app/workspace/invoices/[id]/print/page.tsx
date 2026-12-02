@@ -385,34 +385,34 @@ export default async function PrintableInvoicePage({
 
           @page {
             size: A4 portrait;
-            margin: 7mm;
+            margin: 10mm;
           }
 
           .invoice-print-page {
             width: 100% !important;
             max-width: none !important;
             margin: 0 !important;
-            padding: 5mm !important;
+            padding: 7mm !important;
             min-height: 0 !important;
             box-shadow: none !important;
             border-radius: 0 !important;
             overflow: visible !important;
-            font-size: 10px !important;
-            line-height: 1.35 !important;
-            zoom: 0.82;
+            font-size: 11pt !important;
+            line-height: 1.4 !important;
+            
             print-color-adjust: exact;
             -webkit-print-color-adjust: exact;
           }
 
-          .invoice-print-page h1 { font-size: 22px !important; margin: 0 0 6px !important; }
-          .invoice-print-page h2, .invoice-print-page h3 { font-size: 12px !important; margin: 8px 0 4px !important; }
-          .invoice-print-page table th, .invoice-print-page table td { padding: 4px 6px !important; font-size: 9px !important; }
-          .invoice-print-page p { margin-top: 4px !important; margin-bottom: 4px !important; }
-          .invoice-print-page section { margin-top: 8px !important; }
-          .invoice-print-page footer { margin-top: 10px !important; padding-top: 6px !important; }
+          .invoice-print-page h1 { font-size: 28px !important; margin: 0 0 10px !important; }
+          .invoice-print-page h2, .invoice-print-page h3 { font-size: 14px !important; margin: 12px 0 6px !important; }
+          .invoice-print-page table th, .invoice-print-page table td { padding: 7px 8px !important; font-size: 10pt !important; }
+          .invoice-print-page p { margin-top: 6px !important; margin-bottom: 6px !important; }
+          .invoice-print-page section { margin-top: 12px !important; }
+          .invoice-print-page footer { margin-top: 16px !important; padding-top: 10px !important; }
           .invoice-print-page table { border-collapse: collapse !important; }
-          .invoice-print-page .invoice-summary-grid { gap: 8px !important; }
-          .invoice-print-page img { max-height: 48px !important; object-fit: contain !important; }
+          .invoice-print-page .invoice-summary-grid { gap: 12px !important; margin-top: 16px !important; }
+          .invoice-print-page img { max-height: 60px !important; object-fit: contain !important; }
 
           .no-print {
             display: none !important;
