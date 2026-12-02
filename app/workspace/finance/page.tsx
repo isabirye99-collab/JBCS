@@ -833,7 +833,11 @@ export default function FinanceDashboardPage() {
           <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
             <div className="flex min-h-[76px] items-center justify-between gap-4 px-4 py-3 sm:px-6 xl:px-10">
               <div className="flex min-w-0 items-center gap-3">
-                
+                <img
+                  src="/johden-logo.svg"
+                  alt="Johden Business Consultancy Services logo"
+                  className="h-10 w-10 shrink-0 object-contain sm:h-12 sm:w-12"
+                />
                 <div className="min-w-0">
                   <p className="text-xs font-medium text-slate-500">
                     Johden Business Consultancy Services
