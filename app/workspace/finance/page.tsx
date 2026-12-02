@@ -338,7 +338,6 @@ function AnimatedMetricValue({ value }: { value: string }) {
 function MetricCard({
   title,
   value,
-  detail,
   icon: Icon,
   tone,
   href,
