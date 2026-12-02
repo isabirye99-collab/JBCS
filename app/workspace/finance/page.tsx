@@ -360,26 +360,23 @@ function MetricCard({
   };
 
   return (
-    <div className="dashboard-metric-card group flex min-h-[196px] flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-rose-200 hover:shadow-md sm:p-6">
+    <div className="dashboard-metric-card group flex min-h-[112px] flex-col rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-rose-200 hover:shadow-md sm:p-4">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-slate-600">{title}</p>
-          <p className="mt-4 break-words text-[1.65rem] font-bold leading-tight tracking-tight text-slate-950 sm:text-3xl">
+          <p className="mt-2 break-words text-xl font-bold leading-tight tracking-tight text-slate-950 sm:text-2xl">
             <AnimatedMetricValue value={value} />
           </p>
         </div>
-        <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset ring-black/[0.03] transition duration-200 group-hover:scale-105 ${tones[tone]}`}>
-          <Icon size={17} strokeWidth={2} />
+        <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset ring-black/[0.03] transition duration-200 group-hover:scale-105 ${tones[tone]}`}>
+          <Icon size={15} strokeWidth={2} />
         </div>
       </div>
-      <div className="mt-auto pt-4">
-        <p className="min-h-10 text-[13px] leading-5 text-slate-500">{detail}</p>
-        {href && (
-          <Link href={href} className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-[#9f1d35] hover:gap-2.5 hover:underline">
-            {linkText || "View details"} <ArrowRight size={14} />
+      {href && (
+          <Link href={href} className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#9f1d35] hover:gap-2.5 hover:underline">
+            {linkText || "View details"} <ArrowRight size={13} />
           </Link>
-        )}
-      </div>
+      )}
     </div>
   );
 }
