@@ -369,7 +369,7 @@ function MetricCard({
           </p>
         </div>
         <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset ring-black/[0.03] transition duration-200 group-hover:scale-105 ${tones[tone]}`}>
-          <Icon size={21} strokeWidth={2.1} />
+          <Icon size={17} strokeWidth={2} />
         </div>
       </div>
       <div className="mt-auto pt-4">
@@ -1135,7 +1135,7 @@ export default function FinanceDashboardPage() {
                           <tr>
                             <td colSpan={5} className="py-12 text-center">
                               <LoaderCircle
-                                size={22}
+                                size={18}
                                 className="mx-auto animate-spin text-[#F3192D]"
                               />
                               <p className="mt-2 text-sm text-slate-500">
@@ -1147,7 +1147,7 @@ export default function FinanceDashboardPage() {
                           <tr>
                             <td colSpan={5} className="py-12 text-center">
                               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
-                                <FileText size={23} />
+                                <FileText size={18} />
                               </div>
                               <p className="mt-3 text-sm font-semibold text-slate-700">
                                 No invoices to display
@@ -1256,7 +1256,7 @@ export default function FinanceDashboardPage() {
                           <div
                             className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${action.tone}`}
                           >
-                            <Icon size={20} />
+                            <Icon size={17} />
                           </div>
                           <div className="min-w-0 flex-1">
                             <p className="text-sm font-semibold text-slate-800">
@@ -1292,7 +1292,7 @@ export default function FinanceDashboardPage() {
                       </p>
                     </div>
                     <div className="rounded-xl bg-slate-50 p-3">
-                      <Activity size={22} />
+                      <Activity size={18} />
                     </div>
                   </div>
                   <Link
@@ -1326,7 +1326,7 @@ export default function FinanceDashboardPage() {
                   ) : stats.recentCustomers.length === 0 ? (
                     <div className="py-10 text-center">
                       <Users
-                        size={25}
+                        size={19}
                         className="mx-auto text-slate-300"
                       />
                       <p className="mt-3 text-sm font-semibold text-slate-700">
@@ -1388,7 +1388,7 @@ export default function FinanceDashboardPage() {
                   ) : stats.recentExpenses.length === 0 ? (
                     <div className="py-10 text-center">
                       <Wallet
-                        size={25}
+                        size={19}
                         className="mx-auto text-slate-300"
                       />
                       <p className="mt-3 text-sm font-semibold text-slate-700">
@@ -1454,7 +1454,7 @@ export default function FinanceDashboardPage() {
                       </div>
                     ) : stats.recentSupplierPayments.length === 0 ? (
                       <div className="py-10 text-center">
-                        <CreditCard size={25} className="mx-auto text-slate-300" />
+                        <CreditCard size={19} className="mx-auto text-slate-300" />
                         <p className="mt-3 text-sm font-semibold text-slate-700">No supplier payments recorded</p>
                         <p className="mt-1 text-xs text-slate-500">Payments made to suppliers will appear here.</p>
                         <Link href="/workspace/finance/supplier-payments" className="mt-4 inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
@@ -1504,7 +1504,7 @@ export default function FinanceDashboardPage() {
             </footer>
           </div>
 
-          <nav className="sticky bottom-0 z-20 grid grid-cols-3 border-t border-slate-200 bg-white px-1 py-2 lg:hidden">
+          <nav className="sticky bottom-0 z-20 flex gap-1 overflow-x-auto border-t border-slate-200 bg-white px-1 py-2 lg:hidden">
             {[
               {
                 label: "Home",
@@ -1527,6 +1527,16 @@ export default function FinanceDashboardPage() {
                 icon: Wallet,
               },
               {
+                label: "Loans",
+                href: "/workspace/finance/loans",
+                icon: Landmark,
+              },
+              {
+                label: "Money Owed",
+                href: "/workspace/finance/money-owed",
+                icon: Receipt,
+              },
+              {
                 label: "Owner Income",
                 href: "/workspace/finance/owner-income",
                 icon: Wallet,
@@ -1543,13 +1553,13 @@ export default function FinanceDashboardPage() {
                 <Link
                   key={item.label}
                   href={item.href}
-                  className={`flex flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium ${
+                  className={`flex min-w-[64px] shrink-0 flex-col items-center gap-1 rounded-lg px-2 py-2 text-[10px] font-medium ${
                     item.label === "Home"
                       ? "text-[#F3192D]"
                       : "text-slate-500 hover:text-slate-900"
                   }`}
                 >
-                  <Icon size={19} />
+                  <Icon size={16} />
                   {item.label}
                 </Link>
               );
