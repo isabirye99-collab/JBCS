@@ -383,16 +383,31 @@ export default async function PrintableInvoicePage({
             background: #fff !important;
           }
 
-          main {
-            padding: 12mm !important;
-            margin: 0 !important;
+          @page {
+            size: A4 portrait;
+            margin: 7mm;
+          }
+
+          .invoice-print-page {
+            width: 100% !important;
             max-width: none !important;
+            margin: 0 !important;
+            padding: 5mm !important;
             min-height: 0 !important;
             box-shadow: none !important;
             border-radius: 0 !important;
+            overflow: visible !important;
+            font-size: 10px !important;
+            line-height: 1.35 !important;
+            zoom: 0.82;
             print-color-adjust: exact;
             -webkit-print-color-adjust: exact;
           }
+
+          .invoice-print-page h1 { font-size: 22px !important; margin: 0 0 6px !important; }
+          .invoice-print-page h2, .invoice-print-page h3 { font-size: 12px !important; margin: 8px 0 4px !important; }
+          .invoice-print-page table th, .invoice-print-page table td { padding: 4px 6px !important; font-size: 9px !important; }
+          .invoice-print-page p { margin-top: 4px !important; margin-bottom: 4px !important; }
 
           .no-print {
             display: none !important;
@@ -417,10 +432,7 @@ export default async function PrintableInvoicePage({
           }
         }
 
-        @page {
-          size: auto;
-          margin: 10mm;
-        }
+
       `}</style>
 
       <div
