@@ -346,7 +346,7 @@ function MetricCard({
 }: {
   title: string;
   value: string;
-  detail: string;
+  detail?: string;
   icon: typeof Users;
   tone: "blue" | "green" | "amber" | "purple";
   href?: string;
