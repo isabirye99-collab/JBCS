@@ -3,6 +3,7 @@
 
 
 import "./finance.css";
+import FinanceDashboardCharts from "./FinanceDashboardCharts";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -1095,6 +1096,8 @@ export default function FinanceDashboardPage() {
                 </div>
               </div>
             </section>
+
+            <FinanceDashboardCharts invoices={invoices} customers={customers} obligations={obligationsAvailable ? obligations : []} supplierPayments={supplierPayments} />
 
             <section className="grid gap-6 xl:grid-cols-[1.65fr_1fr]">
               <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
