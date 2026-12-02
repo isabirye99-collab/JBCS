@@ -433,10 +433,10 @@ export default function QuotesPage() {
       </div>}
       <style jsx global>{`
         @media print {
-          @page { size: A4 portrait; margin: 7mm; }
+          @page { size: A4 portrait; margin: 10mm; }
           body * { visibility: hidden !important; }
           #quote-print-area, #quote-print-area * { visibility: visible !important; }
-          #quote-print-area { position: absolute; left: 0; top: 0; width: 100% !important; box-sizing: border-box !important; padding: 5mm !important; margin: 0 !important; zoom: 0.82; }
+          #quote-print-area { position: absolute; left: 0; top: 0; width: 100% !important; box-sizing: border-box !important; padding: 8mm !important; margin: 0 !important; font-size: 11pt !important; }
           .print\\:hidden { display: none !important; }
         }
       `}</style>
