@@ -818,14 +818,6 @@ export default function FinanceDashboardPage() {
               <ArrowRight size={15} className="ml-auto" />
             </Link>
 
-            <div className="mt-3 rounded-xl bg-slate-50 p-3">
-              <p className="text-xs font-semibold text-slate-700">
-                Johden Finance
-              </p>
-              <p className="mt-1 text-[11px] leading-4 text-slate-500">
-                Manage your business finances in one place.
-              </p>
-            </div>
           </div>
         </aside>
 
