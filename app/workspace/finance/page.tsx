@@ -359,26 +359,25 @@ function MetricCard({
   };
 
   return (
-    <div className="dashboard-metric-card group rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-rose-200 hover:shadow-lg hover:shadow-rose-950/5">
-      <div className="flex items-start justify-between gap-3">
+    <div className="dashboard-metric-card group flex min-h-[196px] flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-rose-200 hover:shadow-md sm:p-6">
+      <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-sm font-medium text-slate-500">{title}</p>
-          <p className="mt-3 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+          <p className="text-sm font-semibold text-slate-600">{title}</p>
+          <p className="mt-4 break-words text-[1.65rem] font-bold leading-tight tracking-tight text-slate-950 sm:text-3xl">
             <AnimatedMetricValue value={value} />
           </p>
         </div>
-        <div className={`rounded-xl p-3 transition duration-300 group-hover:scale-110 ${tones[tone]}`}>
-          <Icon size={21} />
+        <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset ring-black/[0.03] transition duration-200 group-hover:scale-105 ${tones[tone]}`}>
+          <Icon size={21} strokeWidth={2.1} />
         </div>
       </div>
-      <p className="mt-4 text-xs leading-5 text-slate-500">{detail}</p>
-      {href && (
-        <Link href={href} className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#9f1d35] hover:underline">
-          {linkText || "View details"} <ArrowRight size={13} />
-        </Link>
-      )}
-      <div className="dashboard-metric-glow mt-4 h-1 overflow-hidden rounded-full bg-slate-100">
-        <div className={`dashboard-metric-glow-fill h-full rounded-full ${tone === "green" ? "bg-emerald-500" : tone === "amber" ? "bg-amber-500" : tone === "purple" ? "bg-violet-500" : "bg-[#F3192D]"}`} />
+      <div className="mt-auto pt-4">
+        <p className="min-h-10 text-[13px] leading-5 text-slate-500">{detail}</p>
+        {href && (
+          <Link href={href} className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-[#9f1d35] hover:gap-2.5 hover:underline">
+            {linkText || "View details"} <ArrowRight size={14} />
+          </Link>
+        )}
       </div>
     </div>
   );
@@ -954,7 +953,7 @@ export default function FinanceDashboardPage() {
               </div>
             )}
 
-            <section className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-5">
+            <section aria-label="Key business and finance metrics" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 xl:gap-5">
               <MetricCard
                 title="Total customers"
                 value={
