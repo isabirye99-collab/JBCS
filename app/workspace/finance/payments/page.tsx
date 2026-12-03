@@ -102,7 +102,7 @@ export default function PaymentsPage() {
       const response = await fetch("/api/saas/payments", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ invoice_id: invoiceId, amount: numericAmount, payment_date: paymentDate, method, payment_reference: reference, notes }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Payment could not be recorded.");
-      setNotice(`Payment recorded successfully for invoice ${selectedInvoice.invoice_number || ""}. Open Sales Receipts to view and print the receipt.`.trim());
+      setNotice(`Payment recorded successfully for invoice ${selectedInvoice.invoice_number || ""}. Open Receipts to view and print the receipt.`.trim());
       setShowForm(false); setInvoiceId(""); setAmount(""); setPaymentDate(today()); setMethod("mobile_money"); setReference(""); setNotes("");
       await load();
     } catch (e) { setError(e instanceof Error ? e.message : "Payment could not be recorded."); }
