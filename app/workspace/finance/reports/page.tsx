@@ -536,15 +536,14 @@ export default function FinanceReportsPage() {
         <div className="mx-auto max-w-[1500px]">
           <div className="report-page-header mb-6 flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[.18em] text-[#F3192D]">
-                Johden Business Suite / Finance
+              <p className="text-xs font-semibold uppercase tracking-[.14em] text-[#9f1d35]">
+                Finance
               </p>
-              <h1 className="report-page-title mt-2 text-3xl font-bold tracking-tight">
-                Financial reports
+              <h1 className="report-page-title mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
+                Reports
               </h1>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
-                Review invoices, customer collections, owner income received, expenses and supplier payments
-                for your selected reporting period.
+              <p className="mt-1 max-w-2xl text-sm text-slate-500">
+                Financial totals and activity for your selected dates.
               </p>
             </div>
 
@@ -575,7 +574,7 @@ export default function FinanceReportsPage() {
               <h2 className="mt-1 text-lg font-bold tracking-tight text-slate-900">Choose a financial report</h2>
               <p className="mt-1 text-sm text-slate-500">Open a focused report with its own figures, filters and export options.</p>
             </div>
-            <div className="report-library-grid grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="report-library-grid grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {[
                 { title: "Sales report", description: "Sales performance and collections", href: "/workspace/finance/reports/sales", icon: ChartNoAxesCombined, tone: "bg-rose-50 text-[#F3192D]" },
                 { title: "Expense report", description: "Review recorded business spending", href: "/workspace/finance/reports/expenses", icon: Wallet, tone: "bg-amber-50 text-amber-700" },
@@ -587,7 +586,7 @@ export default function FinanceReportsPage() {
               ].map((report) => {
                 const Icon = report.icon;
                 return (
-                  <Link key={report.href} href={report.href} className="report-library-card group flex min-w-0 items-start gap-3 rounded-xl border border-slate-200 bg-white p-3.5 transition hover:border-rose-200 hover:bg-rose-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300">
+                  <Link key={report.href} href={report.href} className="report-library-card group flex min-w-0 items-start gap-3 rounded-xl border border-slate-200 bg-white p-3 transition hover:border-rose-200 hover:bg-rose-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300">
                     <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${report.tone}`}><Icon size={19} /></span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-semibold text-slate-800">{report.title}</span>
