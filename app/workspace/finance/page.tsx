@@ -1529,6 +1529,16 @@ export default function FinanceDashboardPage() {
                 icon: Receipt,
               },
               {
+                label: "Loans",
+                href: "/workspace/finance/loans",
+                icon: Landmark,
+              },
+              {
+                label: "Money Owed",
+                href: "/workspace/finance/money-owed",
+                icon: Receipt,
+              },
+              {
                 label: "Owner Income",
                 href: "/workspace/finance/owner-income",
                 icon: Wallet,
