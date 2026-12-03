@@ -5,6 +5,20 @@ import { getSaasContext } from "@/lib/saas-context";
 
 export const dynamic = "force-dynamic";
 
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const ctx = await getSaasContext();
+  if ("error" in ctx) return { title: "Invoice" };
+  const response = await fetch(
+    `${ctx.url}/rest/v1/invoices?id=eq.${encodeURIComponent(id)}&workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}&select=invoice_number&limit=1`,
+    { headers: { apikey: ctx.serviceKey, Authorization: `Bearer ${ctx.serviceKey}` }, cache: "no-store" },
+  );
+  if (!response.ok) return { title: "Invoice" };
+  const rows = await response.json();
+  const number = Array.isArray(rows) ? rows[0]?.invoice_number : null;
+  return { title: number ? `Invoice ${number}` : `Invoice ${id.slice(0, 8).toUpperCase()}` };
+}
+
 type Branding = Record<string, any>;
 
 export default async function PrintableInvoicePage({
@@ -528,7 +542,7 @@ export default async function PrintableInvoicePage({
         </div>
 
         <div style={{ textAlign: "right" }}>
-          <strong>{invoice.invoice_number}</strong>
+          <strong>Invoice: {invoice.invoice_number || `INV-${String(invoice.id).slice(0, 8).toUpperCase()}`}</strong>
           <p>Issue date: {invoice.issue_date}</p>
           <p>Due date: {invoice.due_date || "Not specified"}</p>
           <p>Status: {invoice.status}</p>
