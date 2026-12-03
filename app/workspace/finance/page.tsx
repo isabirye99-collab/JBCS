@@ -25,6 +25,7 @@ import {
   FilePlus2,
   FileText,
   LayoutDashboard,
+  Landmark,
   LoaderCircle,
   Package,
   Plus,
@@ -147,6 +148,16 @@ const navigation: { heading: string; items: NavItem[] }[] = [
         label: "Expenses",
         href: "/workspace/finance/expenses",
         icon: Wallet,
+      },
+      {
+        label: "Loans",
+        href: "/workspace/finance/loans",
+        icon: Landmark,
+      },
+      {
+        label: "Money Owed",
+        href: "/workspace/finance/money-owed",
+        icon: Receipt,
       },
       {
         label: "Owner's Income & Commissions",
@@ -1000,7 +1011,7 @@ export default function FinanceDashboardPage() {
             </footer>
           </div>
 
-          <nav className="sticky bottom-0 z-20 grid grid-cols-3 border-t border-slate-200 bg-white px-1 py-2 lg:hidden">
+          <nav className="sticky bottom-0 z-20 grid grid-cols-4 border-t border-slate-200 bg-white px-1 py-2 lg:hidden">
             {[
               {
                 label: "Home",
@@ -1021,6 +1032,16 @@ export default function FinanceDashboardPage() {
                 label: "Expenses",
                 href: "/workspace/finance/expenses",
                 icon: Wallet,
+              },
+              {
+                label: "Loans",
+                href: "/workspace/finance/loans",
+                icon: Landmark,
+              },
+              {
+                label: "Money Owed",
+                href: "/workspace/finance/money-owed",
+                icon: Receipt,
               },
               {
                 label: "Owner Income",
