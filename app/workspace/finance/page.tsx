@@ -1,10 +1,9 @@
 
 "use client";
 
-import FinanceSidebar from "@/components/finance/FinanceSidebar";
-
 
 import "./finance.css";
+import FinanceDashboardCharts from "./FinanceDashboardCharts";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -77,6 +76,8 @@ type Expense = {
   created_at?: string | null;
 };
 
+type DashboardObligation = { id: string; currency: string; outstanding_amount: number | string; due_date?: string | null; status: string; };
+
 type SupplierPayment = {
   id: string;
   supplier_name?: string | null;
@@ -90,8 +91,6 @@ type SupplierPayment = {
   notes?: string | null;
   created_at?: string | null;
 };
-type CustomerPayment = { id: string; amount?: number | string | null; payment_date?: string | null; created_at?: string | null };
-type DirectSalesReceipt = { id: string; total?: number | string | null; sale_date?: string | null; created_at?: string | null };
 
 type NavItem = {
   label: string;
@@ -131,7 +130,7 @@ const navigation: { heading: string; items: NavItem[] }[] = [
       },
       {
         label: "Sales Receipts",
-        href: "/workspace/finance/sales-receipts",
+        href: "/workspace/finance/receipts",
         icon: Receipt,
       },
       {
@@ -150,6 +149,11 @@ const navigation: { heading: string; items: NavItem[] }[] = [
         icon: Wallet,
       },
       {
+        label: "Owner's Income & Commissions",
+        href: "/workspace/finance/owner-income",
+        icon: Wallet,
+      },
+      {
         label: "Loans",
         href: "/workspace/finance/loans",
         icon: Landmark,
@@ -158,11 +162,6 @@ const navigation: { heading: string; items: NavItem[] }[] = [
         label: "Money Owed",
         href: "/workspace/finance/money-owed",
         icon: Receipt,
-      },
-      {
-        label: "Owner's Income & Commissions",
-        href: "/workspace/finance/owner-income",
-        icon: Wallet,
       },
       {
         label: "Reports",
@@ -339,44 +338,46 @@ function AnimatedMetricValue({ value }: { value: string }) {
 function MetricCard({
   title,
   value,
-  detail,
   icon: Icon,
   tone,
   href,
+  linkText,
 }: {
   title: string;
   value: string;
-  detail: string;
+  detail?: string;
   icon: typeof Users;
-  tone: "blue" | "green" | "amber" | "purple" | "orange" | "slate";
+  tone: "blue" | "green" | "amber" | "purple";
   href?: string;
+  linkText?: string;
 }) {
   const tones = {
     blue: "bg-rose-50 text-[#9f1d35]",
     green: "bg-emerald-50 text-emerald-700",
     amber: "bg-amber-50 text-amber-700",
     purple: "bg-violet-50 text-violet-700",
-    orange: "bg-orange-50 text-orange-700",
-    slate: "bg-slate-100 text-slate-700",
   };
 
-  const card = (
-    <div className="dashboard-metric-card group rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-rose-200 hover:shadow-lg hover:shadow-rose-950/5">
-      <div className="flex items-start justify-between gap-3">
+  return (
+    <div className="dashboard-metric-card group flex min-h-[112px] flex-col rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-rose-200 hover:shadow-md sm:p-4">
+      <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-sm font-medium text-slate-500">{title}</p>
-          <p className="mt-3 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+          <p className="text-sm font-semibold text-slate-600">{title}</p>
+          <p className="mt-2 break-words text-xl font-bold leading-tight tracking-tight text-slate-950 sm:text-2xl">
             <AnimatedMetricValue value={value} />
           </p>
         </div>
-        <div className={`rounded-xl p-3 transition duration-300 group-hover:scale-110 ${tones[tone]}`}>
-          <Icon size={21} />
+        <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset ring-black/[0.03] transition duration-200 group-hover:scale-105 ${tones[tone]}`}>
+          <Icon size={15} strokeWidth={2} />
         </div>
       </div>
-      <p className="mt-4 text-xs leading-5 text-slate-500">{detail}</p>
+      {href && (
+          <Link href={href} className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#9f1d35] hover:gap-2.5 hover:underline">
+            {linkText || "View details"} <ArrowRight size={13} />
+          </Link>
+      )}
     </div>
   );
-  return href ? <Link href={href} aria-label={`Open ${title}`} className="block h-full rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F3192D]">{card}</Link> : card;
 }
 
 function SectionTitle({
@@ -415,9 +416,9 @@ export default function FinanceDashboardPage() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [obligations, setObligations] = useState<DashboardObligation[]>([]);
+  const [obligationsAvailable, setObligationsAvailable] = useState(false);
   const [supplierPayments, setSupplierPayments] = useState<SupplierPayment[]>([]);
-  const [customerPayments, setCustomerPayments] = useState<CustomerPayment[]>([]);
-  const [directSalesReceipts, setDirectSalesReceipts] = useState<DirectSalesReceipt[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
@@ -454,6 +455,7 @@ export default function FinanceDashboardPage() {
       active = false;
     };
   }, []);
+  const [search, setSearch] = useState("");
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
   const loadDashboard = useCallback(async (manual = false) => {
@@ -475,10 +477,8 @@ export default function FinanceDashboardPage() {
         fetch("/api/saas/customers", { cache: "no-store", credentials: "same-origin" }),
         fetch("/api/saas/invoices", { cache: "no-store", credentials: "same-origin" }),
         fetch("/api/saas/expenses", { cache: "no-store", credentials: "same-origin" }),
-        fetch("/api/saas/payments", { cache: "no-store", credentials: "same-origin" }),
-        fetch("/api/saas/sales-receipts", { cache: "no-store", credentials: "same-origin" }),
       ];
-      const labels = ["customers", "invoices", "expenses", "customer payments", "direct sales receipts"];
+      const labels = ["customers", "invoices", "expenses"];
       if (effectivePlan === "pro") {
         requests.push(fetch("/api/saas/supplier-payments", { cache: "no-store", credentials: "same-origin" }));
         labels.push("supplier payments");
@@ -546,8 +546,6 @@ export default function FinanceDashboardPage() {
       const supplierPaymentPayload = data["supplier payments"] as
         | { payments?: SupplierPayment[]; migration_required?: boolean }
         | undefined;
-      const customerPaymentPayload = data["customer payments"] as { payments?: CustomerPayment[] } | undefined;
-      const directSalesPayload = data["direct sales receipts"] as { receipts?: DirectSalesReceipt[] } | undefined;
 
       setCustomers(
         Array.isArray(customerPayload?.customers)
@@ -569,10 +567,25 @@ export default function FinanceDashboardPage() {
           ? supplierPaymentPayload.payments
           : []
       );
-      setCustomerPayments(Array.isArray(customerPaymentPayload?.payments) ? customerPaymentPayload.payments : []);
-      setDirectSalesReceipts(Array.isArray(directSalesPayload?.receipts) ? directSalesPayload.receipts : []);
       if (supplierPaymentPayload?.migration_required) {
         errors.push("Supplier payment records could not be loaded. Check the supplier payments database setup.");
+      }
+
+      // Optional until the Money Owed migration is applied; do not let its absence
+      // block the rest of the finance dashboard.
+      try {
+        const obligationResponse = await fetch("/api/saas/obligations", { cache: "no-store", credentials: "same-origin" });
+        if (obligationResponse.ok) {
+          const obligationPayload = await obligationResponse.json();
+          setObligations(Array.isArray(obligationPayload?.obligations) ? obligationPayload.obligations : []);
+          setObligationsAvailable(true);
+        } else {
+          setObligations([]);
+          setObligationsAvailable(false);
+        }
+      } catch {
+        setObligations([]);
+        setObligationsAvailable(false);
       }
 
       setLastUpdated(new Date());
@@ -619,12 +632,16 @@ export default function FinanceDashboardPage() {
       )
       .reduce((sum, payment) => sum + supplierPaymentAmount(payment), 0);
 
-    const monthlySales = customerPayments
-      .filter((payment) => isThisMonth(payment.payment_date ?? payment.created_at))
-      .reduce((sum, payment) => sum + asNumber(payment.amount), 0)
-      + directSalesReceipts
-        .filter((receipt) => isThisMonth(receipt.sale_date ?? receipt.created_at))
-        .reduce((sum, receipt) => sum + asNumber(receipt.total), 0);
+    const monthlySales = invoices
+      .filter(
+        (invoice) =>
+          isPaid(invoice) &&
+          isThisMonth(invoice.issue_date ?? invoice.created_at)
+      )
+      .reduce(
+        (sum, invoice) => sum + invoiceAmount(invoice),
+        0
+      );
 
     const recentCustomers = [...customers].sort(
       (a, b) =>
@@ -638,10 +655,28 @@ export default function FinanceDashboardPage() {
         new Date(a.created_at ?? a.issue_date ?? 0).getTime()
     );
 
+    const outstandingByCurrency = obligations.reduce<Record<string, number>>((totals, item) => {
+      const currency = item.currency || "UGX";
+      totals[currency] = (totals[currency] || 0) + Math.max(0, asNumber(item.outstanding_amount));
+      return totals;
+    }, {});
+    const outstandingObligationsLabel = Object.entries(outstandingByCurrency)
+      .filter(([, value]) => value > 0)
+      .map(([currency, value]) => money(value, currency))
+      .join(" · ") || money(0);
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const dueSoonKey = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+    const activeObligations = obligations.filter(item => asNumber(item.outstanding_amount) > 0 && !["settled", "written off"].includes(normalStatus(item.status)));
+    const overdueObligationCount = activeObligations.filter(item => Boolean(item.due_date) && String(item.due_date) < todayKey && normalStatus(item.status) !== "disputed").length;
+    const dueSoonObligationCount = activeObligations.filter(item => Boolean(item.due_date) && String(item.due_date) >= todayKey && String(item.due_date) <= dueSoonKey).length;
+
     return {
       customerCount: customers.length,
       invoiceCount: invoices.length,
       outstanding,
+      outstandingObligationsLabel,
+      overdueObligationCount,
+      dueSoonObligationCount,
       overdueCount: overdueInvoices.length,
       overdueAmount: overdueInvoices.reduce(
         (sum, invoice) => sum + invoiceAmount(invoice),
@@ -671,7 +706,7 @@ export default function FinanceDashboardPage() {
         )
         .slice(0, 5),
     };
-  }, [customers, invoices, expenses, supplierPayments, customerPayments, directSalesReceipts]);
+  }, [customers, invoices, expenses, supplierPayments, obligations]);
 
   const monthlyTrend = useMemo(() => {
     const now = new Date();
@@ -683,12 +718,9 @@ export default function FinanceDashboardPage() {
         const date = new Date(value);
         return !Number.isNaN(date.getTime()) && date >= monthStartDate && date < nextMonthDate;
       };
-      const sales = customerPayments
-        .filter((payment) => inMonth(payment.payment_date ?? payment.created_at))
-        .reduce((sum, payment) => sum + asNumber(payment.amount), 0)
-        + directSalesReceipts
-          .filter((receipt) => inMonth(receipt.sale_date ?? receipt.created_at))
-          .reduce((sum, receipt) => sum + asNumber(receipt.total), 0);
+      const sales = invoices
+        .filter((invoice) => isPaid(invoice) && inMonth(invoice.issue_date ?? invoice.created_at))
+        .reduce((sum, invoice) => sum + invoiceAmount(invoice), 0);
       const costs = expenses
         .filter((expense) => inMonth(expense.expense_date ?? expense.date ?? expense.created_at))
         .reduce((sum, expense) => sum + expenseAmount(expense), 0);
@@ -698,19 +730,18 @@ export default function FinanceDashboardPage() {
         expenses: costs,
       };
     });
-  }, [customerPayments, directSalesReceipts, expenses]);
+  }, [invoices, expenses]);
 
-  const invoiceStatusSummary = useMemo(() => {
-    const active = invoices.filter((invoice) => !isCancelled(invoice));
-    const paid = active.filter(isPaid).length;
-    const overdue = active.filter(isOverdue).length;
-    const sent = Math.max(0, active.length - paid - overdue);
-    const total = active.length;
-    const percent = (count: number) => total ? Math.round((count / total) * 100) : 0;
-    return { paid, overdue, sent, total, paidPercent: percent(paid), overduePercent: percent(overdue), sentPercent: percent(sent) };
-  }, [invoices]);
+  const filteredInvoices = stats.recentInvoices.filter((invoice) => {
+    const term = search.trim().toLowerCase();
+    if (!term) return true;
 
-
+    return [
+      invoiceNumber(invoice),
+      customerName(invoice),
+      invoice.status ?? "",
+    ].some((value) => value.toLowerCase().includes(term));
+  });
 
   const today = new Intl.DateTimeFormat("en-UG", {
     weekday: "long",
@@ -720,21 +751,91 @@ export default function FinanceDashboardPage() {
   }).format(new Date());
 
   return (
-    <div className="jbcs-dashboard-page min-h-screen bg-slate-50 text-slate-900">
-      <div className="flex min-h-screen flex-col">
-        <FinanceSidebar activeHref="/workspace/finance" hiddenHrefs={isSuperAdmin || planKey === "pro" ? [] : ["/workspace/finance/owner-income", "/workspace/finance/reports"]} showMobileNav={false} desktopFrom="lg" />
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      <div className="flex min-h-screen">
+        <aside className="hidden h-screen w-64 shrink-0 sticky top-0 flex-col border-r border-slate-200 bg-white text-slate-900 lg:flex">
+          <Link
+            href="/workspace/finance"
+            className="flex items-center gap-3 border-b border-slate-100 px-6 py-5"
+          >
+            <img src="/johden-logo.svg" alt="Johden Business Consultancy Services" className="h-14 w-14 shrink-0 object-contain" />
+            <div className="min-w-0">
+              <p className="truncate text-base font-bold tracking-tight">
+                JOH DEN
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Business Finance
+              </p>
+            </div>
+          </Link>
 
-        <main className="min-w-0 flex-1 lg:ml-[264px] jbcs-finance-consistent-main">
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6">
+            {navigation.map((group) => (
+              <div key={group.heading} className="mb-7">
+                <p className="mb-3 px-3 text-[10px] font-bold tracking-[0.18em] text-slate-400">
+                  {group.heading}
+                </p>
+
+                <nav className="space-y-1">
+                  {group.items.filter((item) => isSuperAdmin || planKey === "pro" || !["Owner's Income & Commissions", "Reports"].includes(item.label)).map((item) => {
+                    const Icon = item.icon;
+                    const active = item.label === "Dashboard";
+
+                    return (
+                      <Link
+                        key={item.label}
+                        href={item.href}
+                        aria-current={active ? "page" : undefined}
+                        className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+                          active ? "bg-[#fff0f1] text-[#9f1d35]" : "text-slate-600 hover:bg-[#fff5f5] hover:text-[#9f1d35]"
+                        }`}
+                      >
+                        <Icon
+                          size={18}
+                          className={
+                            active ? "text-[#9f1d35]" : "text-slate-400"
+                          }
+                        />
+                        <span>{item.label}</span>
+                        {active && (
+                          <span className="ml-auto h-1.5 w-1.5 rounded-full bg-[#F3192D]" />
+                        )}
+                      </Link>
+                    );
+                  })}
+                </nav>
+              </div>
+            ))}
+          </div>
+
+          <div className="border-t border-slate-100 p-4">
+            <Link
+              href="/workspace/settings"
+              className="flex items-center gap-3 rounded-xl px-3 py-3 text-[13px] font-medium text-slate-600 hover:bg-[#fff5f5] hover:text-[#9f1d35]"
+            >
+              <Settings size={18} className="text-slate-400" />
+              Settings
+              <ArrowRight size={15} className="ml-auto" />
+            </Link>
+
+          </div>
+        </aside>
+
+        <main className="min-w-0 flex-1 jbcs-finance-consistent-main">
           <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
             <div className="flex min-h-[76px] items-center justify-between gap-4 px-4 py-3 sm:px-6 xl:px-10">
               <div className="flex min-w-0 items-center gap-3">
-                
+                <img
+                  src="/johden-logo.svg"
+                  alt="Johden Business Consultancy Services logo"
+                  className="h-10 w-10 shrink-0 object-contain sm:h-12 sm:w-12"
+                />
                 <div className="min-w-0">
                   <p className="text-xs font-medium text-slate-500">
                     Johden Business Consultancy Services
                   </p>
-                  <h1 className="dashboard-topbar-title truncate font-bold tracking-tight">
-                    Financial Overview
+                  <h1 className="truncate text-lg font-bold tracking-tight sm:text-xl">
+                    Dashboard
                   </h1>
                 </div>
               </div>
@@ -792,10 +893,11 @@ export default function FinanceDashboardPage() {
                   {today}
                 </div>
                 <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                  Business at a glance
+                  Welcome to your workspace
                 </h2>
                 <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
-                  See what has been collected, what is outstanding, and where cash is going.
+                  Keep track of customers, sales, outstanding invoices and
+                  business expenses from one place.
                 </p>
               </div>
 
@@ -844,41 +946,71 @@ export default function FinanceDashboardPage() {
               </div>
             )}
 
-            <section aria-label="Key financial indicators" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <section aria-label="Key business and finance metrics" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 xl:gap-5">
+              <MetricCard
+                title="Total customers"
+                value={
+                  loading && customers.length === 0
+                    ? "—"
+                    : customers.length.toLocaleString("en-UG")
+                }
+                detail="Customers registered in your workspace"
+                icon={Users}
+                tone="blue"
+              />
               <MetricCard
                 title="Outstanding invoices"
-                value={loading && invoices.length === 0 ? "—" : money(stats.outstanding)}
+                value={
+                  loading && invoices.length === 0
+                    ? "—"
+                    : money(stats.outstanding)
+                }
                 detail={`${stats.overdueCount} overdue invoice${stats.overdueCount === 1 ? "" : "s"}`}
                 icon={CircleDollarSign}
                 tone="amber"
-                href="/workspace/finance/invoices"
+              />
+              <MetricCard
+                title="Money owed"
+                value={obligationsAvailable ? stats.outstandingObligationsLabel : "—"}
+                detail={obligationsAvailable ? `${stats.overdueObligationCount} overdue · ${stats.dueSoonObligationCount} due in 30 days` : "Money Owed register unavailable; check database migration"}
+                icon={Landmark}
+                tone="amber"
+                href="/workspace/finance/money-owed"
+                linkText="View register"
               />
               <MetricCard
                 title="Sales collected this month"
-                value={loading && invoices.length === 0 ? "—" : money(stats.monthlySales)}
-                detail="Invoice payments and direct sales receipts recorded this month"
+                value={
+                  loading && invoices.length === 0
+                    ? "—"
+                    : money(stats.monthlySales)
+                }
+                detail="Paid invoices recorded this month"
                 icon={ChartNoAxesCombined}
                 tone="green"
-                href="/workspace/finance/payments"
               />
               <MetricCard
                 title="Expenses this month"
-                value={loading && expenses.length === 0 ? "—" : money(stats.monthlyExpenses)}
+                value={
+                  loading && expenses.length === 0
+                    ? "—"
+                    : money(stats.monthlyExpenses)
+                }
                 detail="Expense records only; supplier payments are shown separately"
                 icon={Wallet}
-                tone="orange"
-                href="/workspace/finance/expenses"
+                tone="purple"
               />
-              {(planKey === "pro" || isSuperAdmin) && (
-                <MetricCard
-                  title="Supplier payments this month"
-                  value={loading && supplierPayments.length === 0 ? "—" : money(stats.monthlySupplierPayments)}
-                  detail="Cash paid to suppliers this month"
-                  icon={CreditCard}
-                  tone="slate"
-                  href="/workspace/finance/supplier-payments"
-                />
-              )}
+              {(planKey === "pro" || isSuperAdmin) && <MetricCard
+                title="Supplier payments this month"
+                value={
+                  loading && supplierPayments.length === 0
+                    ? "—"
+                    : money(stats.monthlySupplierPayments)
+                }
+                detail="Cash paid to suppliers this month; not added again to expenses"
+                icon={CreditCard}
+                tone="amber"
+              />}
             </section>
 
             <section className="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
@@ -890,7 +1022,7 @@ export default function FinanceDashboardPage() {
                     </div>
                     <SectionTitle title="Performance overview" subtitle="Collected sales compared with recorded expenses" />
                   </div>
-                  <span className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-500">Latest 6 months</span>
+                  <span className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-500">Last 6 months</span>
                 </div>
 
                 <div className="mt-6 flex flex-wrap items-center gap-4 text-xs font-medium text-slate-600">
@@ -915,7 +1047,7 @@ export default function FinanceDashboardPage() {
                   })}
                 </div>
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-                  <span>Data sources: customer payments + direct sales receipts for sales collected; expense records for expenses.</span><span className="flex flex-wrap gap-3 font-semibold"><Link href="/workspace/finance/payments" className="text-[#9f1d35] hover:underline">Payments</Link><Link href="/workspace/finance/sales-receipts" className="text-[#9f1d35] hover:underline">Sales receipts</Link><Link href="/workspace/finance/expenses" className="text-[#9f1d35] hover:underline">Expenses</Link></span>
+                  <span>Figures are based on records available in your workspace.</span>
                   {(planKey === "pro" || isSuperAdmin) && (
                     <Link href="/workspace/finance/reports" className="inline-flex items-center gap-1 font-semibold text-[#9f1d35] hover:text-[#74162a]">
                       Explore reports <ArrowRight size={14} />
@@ -924,78 +1056,431 @@ export default function FinanceDashboardPage() {
                 </div>
               </div>
 
-              <div className="dashboard-insight-panel relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h2 className="text-lg font-bold tracking-tight text-slate-900">Invoice status</h2>
-                    <p className="mt-1 text-sm text-slate-500">Breakdown of active invoices by status</p>
+              <div className="dashboard-insight-panel relative overflow-hidden rounded-2xl border border-rose-100 bg-white p-6 text-slate-900 shadow-sm">
+                <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full border border-rose-100" />
+                <div className="pointer-events-none absolute -right-2 -top-2 h-24 w-24 rounded-full border border-rose-100" />
+                <div className="relative">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="inline-flex items-center gap-2 rounded-full bg-rose-50 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#9f1d35]"><ChartNoAxesCombined size={14} /> Snapshot</span>
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50"><Activity size={18} /></span>
                   </div>
-                  <Link href="/workspace/finance/invoices" className="text-xs font-semibold text-[#9f1d35] hover:underline">View invoices <ArrowRight size={13} className="inline" /></Link>
-                </div>
-                <div className="mt-5 flex flex-col items-center gap-5 sm:flex-row sm:items-center sm:justify-center">
-                  <div className="relative h-40 w-40 shrink-0 rounded-full" style={{ background: invoiceStatusSummary.total ? `conic-gradient(#059669 0% ${invoiceStatusSummary.paidPercent}%, #f59e0b ${invoiceStatusSummary.paidPercent}% ${invoiceStatusSummary.paidPercent + invoiceStatusSummary.sentPercent}%, #e9162b ${invoiceStatusSummary.paidPercent + invoiceStatusSummary.sentPercent}% 100%)` : "#e2e8f0" }} role="img" aria-label={`${invoiceStatusSummary.total} active invoices: ${invoiceStatusSummary.paid} paid, ${invoiceStatusSummary.sent} outstanding, ${invoiceStatusSummary.overdue} overdue`}>
-                    <div className="absolute inset-[22px] flex flex-col items-center justify-center rounded-full bg-white text-center">
-                      <span className="text-3xl font-bold tracking-tight text-slate-950">{invoiceStatusSummary.total.toLocaleString("en-UG")}</span>
-                      <span className="text-xs font-medium text-slate-500">Invoices</span>
+                  <h3 className="mt-5 text-xl font-bold tracking-tight">Your business at a glance</h3>
+                  <p className="mt-2 text-sm leading-6 text-slate-600">A live snapshot of the financial activity recorded in your workspace.</p>
+                  <div className="mt-6 grid grid-cols-2 gap-3">
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 ">
+                      <p className="text-xs text-slate-500">Invoices created</p>
+                      <p className="mt-2 text-2xl font-bold"><AnimatedMetricValue value={stats.invoiceCount.toLocaleString("en-UG")} /></p>
+                    </div>
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 ">
+                      <p className="text-xs text-slate-500">Overdue invoices</p>
+                      <p className="mt-2 text-2xl font-bold"><AnimatedMetricValue value={stats.overdueCount.toLocaleString("en-UG")} /></p>
                     </div>
                   </div>
-                  <div className="w-full max-w-[220px] space-y-3">
-                    {[
-                      { label: "Paid", count: invoiceStatusSummary.paid, percent: invoiceStatusSummary.paidPercent, color: "bg-emerald-500" },
-                      { label: "Outstanding", count: invoiceStatusSummary.sent, percent: invoiceStatusSummary.sentPercent, color: "bg-amber-500" },
-                      { label: "Overdue", count: invoiceStatusSummary.overdue, percent: invoiceStatusSummary.overduePercent, color: "bg-rose-600" },
-                    ].map((item) => (
-                      <div key={item.label} className="flex items-center justify-between gap-3 border-b border-slate-100 pb-2 last:border-0">
-                        <div className="flex items-center gap-2">
-                          <span className={`h-3 w-3 rounded-sm ${item.color}`} />
-                          <span className="text-sm text-slate-700">{item.label}</span>
-                        </div>
-                        <div className="text-right">
-                          <span className="block text-sm font-bold text-slate-900">{item.percent}%</span>
-                          <span className="text-[11px] text-slate-500">{item.count} invoices</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                <div className="mt-5 grid grid-cols-2 gap-3 border-t border-slate-100 pt-4">
-                  <div className="rounded-xl bg-slate-50 p-3">
-                    <p className="text-xs text-slate-500">Outstanding balance</p>
-                    <p className="mt-1 text-base font-bold text-[#9f1d35]">{money(stats.outstanding)}</p>
-                  </div>
-                  <div className="rounded-xl bg-slate-50 p-3">
-                    <p className="text-xs text-slate-500">Overdue amount</p>
-                    <p className="mt-1 text-base font-bold text-slate-900">{money(stats.overdueAmount)}</p>
+                  <div className="mt-5 flex items-center justify-between gap-3 border-t border-slate-200 pt-4">
+                    <div>
+                      <p className="text-xs text-slate-500">Outstanding balance</p>
+                      <p className="mt-1 text-lg font-bold text-[#9f1d35]"><AnimatedMetricValue value={money(stats.outstanding)} /></p>
+                    </div>
+                    <Link href="/workspace/finance/invoices" className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#9f1d35] px-3 py-2.5 text-xs font-bold text-white transition hover:bg-[#74162a]">
+                      Review invoices <ArrowRight size={14} />
+                    </Link>
                   </div>
                 </div>
               </div>
             </section>
 
-            <section className="jbcs-dashboard-actions rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-              <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                  <p className="text-[11px] font-bold uppercase tracking-[.16em] text-[#F3192D]">Quick actions</p>
-                  <h2 className="mt-1 text-lg font-bold tracking-tight text-slate-900">Get things done</h2>
-                  <p className="mt-1 text-sm text-slate-500">Jump straight to a common finance task.</p>
+            <FinanceDashboardCharts invoices={invoices} customers={customers} obligations={obligationsAvailable ? obligations : []} supplierPayments={supplierPayments} />
+
+            <section className="grid gap-6 xl:grid-cols-[1.65fr_1fr]">
+              <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                <SectionTitle
+                  title="Recent invoices"
+                  subtitle="A quick view of your latest billing activity"
+                  href="/workspace/finance/invoices"
+                />
+
+                <div className="mt-5">
+                  <div className="mb-4 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3">
+                    <Search size={17} className="shrink-0 text-slate-400" />
+                    <input
+                      value={search}
+                      onChange={(event) => setSearch(event.target.value)}
+                      placeholder="Search recent invoices..."
+                      aria-label="Search recent invoices"
+                      className="h-10 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400"
+                    />
+                  </div>
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[540px] text-left">
+                      <thead>
+                        <tr className="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                          <th className="pb-3 pr-3">Invoice</th>
+                          <th className="pb-3 pr-3">Customer</th>
+                          <th className="pb-3 pr-3">Date</th>
+                          <th className="pb-3 pr-3">Amount</th>
+                          <th className="pb-3">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {loading && invoices.length === 0 ? (
+                          <tr>
+                            <td colSpan={5} className="py-12 text-center">
+                              <LoaderCircle
+                                size={18}
+                                className="mx-auto animate-spin text-[#F3192D]"
+                              />
+                              <p className="mt-2 text-sm text-slate-500">
+                                Loading invoices...
+                              </p>
+                            </td>
+                          </tr>
+                        ) : filteredInvoices.length === 0 ? (
+                          <tr>
+                            <td colSpan={5} className="py-12 text-center">
+                              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
+                                <FileText size={18} />
+                              </div>
+                              <p className="mt-3 text-sm font-semibold text-slate-700">
+                                No invoices to display
+                              </p>
+                              <p className="mt-1 text-xs text-slate-500">
+                                {search
+                                  ? "Try another search term."
+                                  : "Your recent invoices will appear here."}
+                              </p>
+                            </td>
+                          </tr>
+                        ) : (
+                          filteredInvoices.map((invoice) => (
+                            <tr
+                              key={invoice.id}
+                              className="transition hover:bg-slate-50/80"
+                            >
+                              <td className="py-4 pr-3">
+                                <span className="text-sm font-semibold text-slate-800">
+                                  {invoiceNumber(invoice)}
+                                </span>
+                              </td>
+                              <td className="max-w-[150px] truncate py-4 pr-3 text-sm text-slate-600">
+                                {customerName(invoice)}
+                              </td>
+                              <td className="whitespace-nowrap py-4 pr-3 text-xs text-slate-500">
+                                {dateLabel(
+                                  invoice.issue_date ?? invoice.created_at
+                                )}
+                              </td>
+                              <td className="whitespace-nowrap py-4 pr-3 text-sm font-semibold text-slate-800">
+                                {money(invoiceAmount(invoice), invoice.currency || "UGX")}
+                              </td>
+                              <td className="py-4">
+                                <StatusBadge
+                                  status={
+                                    isOverdue(invoice)
+                                      ? "overdue"
+                                      : invoice.status
+                                  }
+                                />
+                              </td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
-                {(planKey === "pro" || isSuperAdmin) && <Link href="/workspace/finance/reports" className="inline-flex items-center gap-2 text-sm font-semibold text-[#9f1d35] hover:underline">Open financial reports <ArrowRight size={15} /></Link>}
+
+                <Link
+                  href="/workspace/finance/invoices"
+                  className="mt-4 flex items-center justify-center gap-2 rounded-xl border border-slate-200 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                >
+                  Open invoice register
+                  <ArrowRight size={16} />
+                </Link>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                {[
-                  { title: "Record a payment", description: "Register customer money received", icon: CreditCard, href: "/workspace/finance/payments", tone: "bg-rose-50 text-[#F3192D]" },
-                  { title: "Record an expense", description: "Track business spending", icon: Wallet, href: "/workspace/finance/expenses", tone: "bg-amber-50 text-amber-700" },
-                  { title: "Manage customers", description: "Open your customer register", icon: Users, href: "/workspace/finance/customers", tone: "bg-emerald-50 text-emerald-700" },
-                  { title: "Supplier payments", description: "Review and record supplier payments", icon: CreditCard, href: "/workspace/finance/supplier-payments", tone: "bg-slate-100 text-slate-700", pro: true },
-                  { title: "Owner income & commissions", description: "Manage owner records", icon: CircleDollarSign, href: "/workspace/finance/owner-income", tone: "bg-slate-100 text-slate-700", pro: true },
-                ].filter((action) => !action.pro || isSuperAdmin || planKey === "pro").map((action) => {
-                  const Icon = action.icon;
-                  return <Link key={action.title} href={action.href} className="group flex min-w-0 items-center gap-3 rounded-xl border border-slate-200 p-3.5 transition hover:border-rose-200 hover:bg-rose-50/40">
-                    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${action.tone}`}><Icon size={19} /></span>
-                    <span className="min-w-0"><span className="block text-sm font-semibold text-slate-800">{action.title}</span><span className="mt-0.5 block text-xs text-slate-500">{action.description}</span></span>
-                    <ArrowRight size={15} className="ml-auto shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#F3192D]" />
-                  </Link>;
-                })}
+
+              <div className="space-y-6">
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                  <SectionTitle
+                    title="Quick actions"
+                    subtitle="Common tasks for your business"
+                  />
+
+                  <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
+                    {[
+                      {
+                        title: "Create an invoice",
+                        description: "Bill a customer",
+                        icon: FilePlus2,
+                        href: "/workspace/finance/invoices",
+                        tone: "bg-blue-50 text-[#F3192D]",
+                      },
+                      {
+                        title: "Add a customer",
+                        description: "Register a client",
+                        icon: Users,
+                        href: "/workspace/finance/customers",
+                        tone: "bg-emerald-50 text-emerald-700",
+                      },
+                      {
+                        title: "Record an expense",
+                        description: "Track business spending",
+                        icon: Wallet,
+                        href: "/workspace/finance/expenses",
+                        tone: "bg-amber-50 text-amber-700",
+                      },
+                      {
+                        title: "View reports",
+                        description: "Review business performance",
+                        icon: FileBarChart,
+                        href: "/workspace/finance/reports",
+                        tone: "bg-violet-50 text-violet-700",
+                      },
+                    ].filter((action) => isSuperAdmin || planKey === "pro" || action.title !== "View reports").map((action) => {
+                      const Icon = action.icon;
+
+                      return (
+                        <Link
+                          key={action.title}
+                          href={action.href}
+                          className="group flex items-center gap-3 rounded-xl border border-slate-100 p-3 transition hover:border-blue-200 hover:bg-blue-50/40"
+                        >
+                          <div
+                            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${action.tone}`}
+                          >
+                            <Icon size={17} />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-semibold text-slate-800">
+                              {action.title}
+                            </p>
+                            <p className="mt-1 text-xs text-slate-500">
+                              {action.description}
+                            </p>
+                          </div>
+                          <ArrowRight
+                            size={16}
+                            className="shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-[#F3192D]"
+                          />
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="overflow-hidden rounded-2xl bg-gradient-to-br from-blue-800 via-blue-700 to-indigo-800 p-5 text-white shadow-sm sm:p-6">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-medium text-blue-100">
+                        Outstanding payments
+                      </p>
+                      <p className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
+                        {money(stats.outstanding)}
+                      </p>
+                      <p className="mt-2 text-xs leading-5 text-blue-100">
+                        {stats.overdueCount} overdue invoice
+                        {stats.overdueCount === 1 ? "" : "s"} need
+                        {stats.overdueCount === 1 ? "s" : ""} attention.
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-slate-50 p-3">
+                      <Activity size={18} />
+                    </div>
+                  </div>
+                  <Link
+                    href="/workspace/finance/invoices"
+                    className="mt-5 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-blue-800 transition hover:bg-blue-50"
+                  >
+                    Review invoices
+                    <ArrowRight size={16} />
+                  </Link>
+                </div>
               </div>
+            </section>
+
+            <section className="grid gap-6 xl:grid-cols-3">
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                <SectionTitle
+                  title="Recent customers"
+                  subtitle="Latest customers added to your workspace"
+                  href="/workspace/finance/customers"
+                />
+
+                <div className="mt-5 divide-y divide-slate-100">
+                  {loading && customers.length === 0 ? (
+                    <div className="flex items-center justify-center py-10 text-sm text-slate-500">
+                      <LoaderCircle
+                        size={18}
+                        className="mr-2 animate-spin text-[#F3192D]"
+                      />
+                      Loading customers...
+                    </div>
+                  ) : stats.recentCustomers.length === 0 ? (
+                    <div className="py-10 text-center">
+                      <Users
+                        size={19}
+                        className="mx-auto text-slate-300"
+                      />
+                      <p className="mt-3 text-sm font-semibold text-slate-700">
+                        No customers yet
+                      </p>
+                      <p className="mt-1 text-xs text-slate-500">
+                        Add your first customer to get started.
+                      </p>
+                      <Link
+                        href="/workspace/finance/customers"
+                        className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#F3192D] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#CF1022]"
+                      >
+                        <Plus size={16} />
+                        Add customer
+                      </Link>
+                    </div>
+                  ) : (
+                    stats.recentCustomers.map((customer) => (
+                      <div
+                        key={customer.id}
+                        className="flex items-center gap-3 py-4"
+                      >
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-sm font-bold text-[#F3192D]">
+                          {(customer.name?.trim().charAt(0) || "C").toUpperCase()}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-slate-800">
+                            {customer.name || "Unnamed customer"}
+                          </p>
+                          <p className="mt-1 truncate text-xs text-slate-500">
+                            {customer.email || customer.phone || "No contact details"}
+                          </p>
+                        </div>
+                        <p className="shrink-0 text-xs text-slate-400">
+                          {dateLabel(customer.created_at)}
+                        </p>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                <SectionTitle
+                  title="Recent expenses"
+                  subtitle="Latest recorded business spending"
+                  href="/workspace/finance/expenses"
+                />
+
+                <div className="mt-5 divide-y divide-slate-100">
+                  {loading && expenses.length === 0 ? (
+                    <div className="flex items-center justify-center py-10 text-sm text-slate-500">
+                      <LoaderCircle
+                        size={18}
+                        className="mr-2 animate-spin text-[#F3192D]"
+                      />
+                      Loading expenses...
+                    </div>
+                  ) : stats.recentExpenses.length === 0 ? (
+                    <div className="py-10 text-center">
+                      <Wallet
+                        size={19}
+                        className="mx-auto text-slate-300"
+                      />
+                      <p className="mt-3 text-sm font-semibold text-slate-700">
+                        No expenses recorded
+                      </p>
+                      <p className="mt-1 text-xs text-slate-500">
+                        Recorded expenses will appear here.
+                      </p>
+                      <Link
+                        href="/workspace/finance/expenses"
+                        className="mt-4 inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        <Plus size={16} />
+                        Record expense
+                      </Link>
+                    </div>
+                  ) : (
+                    stats.recentExpenses.map((expense) => (
+                      <div
+                        key={expense.id}
+                        className="flex items-center gap-3 py-4"
+                      >
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+                          <ShoppingBag size={19} />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-slate-800">
+                            {expense.description ||
+                              expense.name ||
+                              expense.category ||
+                              "Business expense"}
+                          </p>
+                          <p className="mt-1 text-xs text-slate-500">
+                            {expense.category || "General"} ·{" "}
+                            {dateLabel(
+                              expense.expense_date ??
+                                expense.date ??
+                                expense.created_at
+                            )}
+                          </p>
+                        </div>
+                        <p className="shrink-0 text-sm font-semibold text-slate-800">
+                          {money(expenseAmount(expense))}
+                        </p>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              {(planKey === "pro" || isSuperAdmin) ? (
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                  <SectionTitle
+                    title="Recent supplier payments"
+                    subtitle="Latest payments made to suppliers"
+                    href="/workspace/finance/supplier-payments"
+                  />
+                  <div className="mt-5 divide-y divide-slate-100">
+                    {loading && supplierPayments.length === 0 ? (
+                      <div className="flex items-center justify-center py-10 text-sm text-slate-500">
+                        <LoaderCircle size={18} className="mr-2 animate-spin text-[#F3192D]" />
+                        Loading supplier payments...
+                      </div>
+                    ) : stats.recentSupplierPayments.length === 0 ? (
+                      <div className="py-10 text-center">
+                        <CreditCard size={19} className="mx-auto text-slate-300" />
+                        <p className="mt-3 text-sm font-semibold text-slate-700">No supplier payments recorded</p>
+                        <p className="mt-1 text-xs text-slate-500">Payments made to suppliers will appear here.</p>
+                        <Link href="/workspace/finance/supplier-payments" className="mt-4 inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                          <Plus size={16} />
+                          View supplier payments
+                        </Link>
+                      </div>
+                    ) : (
+                      stats.recentSupplierPayments.map((payment) => (
+                        <div key={payment.id} className="flex items-center gap-3 py-4">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-700">
+                            <CreditCard size={19} />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-semibold text-slate-800">{payment.supplier_name || "Supplier"}</p>
+                            <p className="mt-1 truncate text-xs text-slate-500">
+                              {payment.payment_reference || payment.payment_method || "Supplier payment"} ·{" "}
+                              {dateLabel(payment.payment_date ?? payment.created_at)}
+                            </p>
+                            {(payment.expense_description || payment.invoice_number) && (
+                              <p className="mt-1 truncate text-xs text-slate-400">
+                                {payment.expense_description || (payment.invoice_number ? `Invoice ${payment.invoice_number}` : "")}
+                              </p>
+                            )}
+                          </div>
+                          <p className="shrink-0 text-sm font-semibold text-slate-800">
+                            {money(supplierPaymentAmount(payment), payment.currency || "UGX")}
+                          </p>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              ) : null}
             </section>
 
             <footer className="flex flex-col justify-between gap-2 border-t border-slate-200 py-5 text-xs text-slate-400 sm:flex-row sm:items-center">
@@ -1006,12 +1491,12 @@ export default function FinanceDashboardPage() {
                       hour: "2-digit",
                       minute: "2-digit",
                     })}`
-                  : "Financial overview"}
+                  : "Dashboard"}
               </p>
             </footer>
           </div>
 
-          <nav className="sticky bottom-0 z-20 grid grid-cols-4 border-t border-slate-200 bg-white px-1 py-2 lg:hidden">
+          <nav className="sticky bottom-0 z-20 flex gap-1 overflow-x-auto border-t border-slate-200 bg-white px-1 py-2 lg:hidden">
             {[
               {
                 label: "Home",
@@ -1060,13 +1545,13 @@ export default function FinanceDashboardPage() {
                 <Link
                   key={item.label}
                   href={item.href}
-                  className={`flex flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium ${
+                  className={`flex min-w-[64px] shrink-0 flex-col items-center gap-1 rounded-lg px-2 py-2 text-[10px] font-medium ${
                     item.label === "Home"
                       ? "text-[#F3192D]"
                       : "text-slate-500 hover:text-slate-900"
                   }`}
                 >
-                  <Icon size={19} />
+                  <Icon size={16} />
                   {item.label}
                 </Link>
               );
