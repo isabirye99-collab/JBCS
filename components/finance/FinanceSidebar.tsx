@@ -10,6 +10,7 @@ import {
   FileText,
   LayoutDashboard,
   Landmark,
+  LogOut,
   Package,
   Receipt,
   Settings,
@@ -96,6 +97,15 @@ export default function FinanceSidebar({
               </Link>
             );
           })}
+          <form action="/api/saas/logout" method="post">
+            <button
+              type="submit"
+              className="flex w-full min-w-0 items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-semibold leading-5 text-slate-700 transition-colors hover:bg-[#fff5f5] hover:text-[#C91024] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F3192D]"
+            >
+              <LogOut size={18} strokeWidth={1.9} className="shrink-0" aria-hidden="true" />
+              <span className="min-w-0 flex-1">Log out</span>
+            </button>
+          </form>
         </nav>
         <div className="border-t border-slate-100 px-4 py-4">
           <p className="text-[11px] font-semibold text-slate-700">Johden Business Suite</p>
@@ -117,6 +127,14 @@ export default function FinanceSidebar({
               </Link>
             );
           })}
+          <form action="/api/saas/logout" method="post" className="shrink-0">
+            <button
+              type="submit"
+              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-rose-200 hover:text-[#C91024]"
+            >
+              Log out
+            </button>
+          </form>
         </nav>
       )}
     </>
