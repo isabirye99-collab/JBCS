@@ -393,9 +393,11 @@ export default function InvoicesPage() {
   { label: "Products & Services", href: "/workspace/finance/items", icon: Package },
   { label: "Invoices", href: "/workspace/finance/invoices", icon: FileText },
   { label: "Quotes", href: "/workspace/finance/quotes", icon: FilePlus2 },
-  { label: "Sales Receipts", href: "/workspace/finance/sales-receipts", icon: Receipt },
   { label: "Payments", href: "/workspace/finance/payments", icon: CreditCard },
+  { label: "Receipts", href: "/workspace/finance/sales-receipts", icon: Receipt },
   { label: "Expenses", href: "/workspace/finance/expenses", icon: Wallet },
+  { label: "Loans", href: "/workspace/finance/loans", icon: Wallet },
+  { label: "Money Owed", href: "/workspace/finance/money-owed", icon: Wallet },
   { label: "Supplier Payments", href: "/workspace/finance/supplier-payments", icon: CreditCard },
   { label: "Owner's Income & Commissions", href: "/workspace/finance/owner-income", icon: Wallet },
   { label: "Reports", href: "/workspace/finance/reports", icon: FileBarChart },
@@ -413,7 +415,7 @@ export default function InvoicesPage() {
         <nav className="flex-1 space-y-1 overflow-y-auto px-2 pb-4">
           {navigation.map((item) => {
             const Icon = item.icon;
-            const active = item.label === "Invoices";
+            const active = item.href === "/workspace/finance/invoices";
             return <Link key={item.label} href={item.href} className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition-colors ${active ? "bg-rose-50 text-slate-900" : "text-slate-700 hover:bg-slate-50 hover:text-[#F3192D]"}`}>
               <Icon size={19} strokeWidth={1.9} className={active ? "text-[#F3192D]" : "text-slate-700"} />
               <span className="flex-1">{item.label}</span>
@@ -426,7 +428,7 @@ export default function InvoicesPage() {
 
       <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8 md:ml-[264px] jbcs-finance-consistent-main">
         <nav aria-label="Workspace navigation" className="mb-5 flex flex-wrap gap-2 md:hidden">
-          {navigation.map((item) => <Link key={item.label} href={item.href} className={`rounded-lg border px-3 py-2 text-xs font-semibold ${item.label === "Invoices" ? "border-rose-200 bg-rose-50 text-[#F3192D]" : "border-slate-200 bg-white text-slate-700"}`}>{item.label}</Link>)}
+          {navigation.map((item) => <Link key={item.label} href={item.href} className={`rounded-lg border px-3 py-2 text-xs font-semibold ${item.href === "/workspace/finance/invoices" ? "border-rose-200 bg-rose-50 text-[#F3192D]" : "border-slate-200 bg-white text-slate-700"}`}>{item.label}</Link>)}
         </nav>
         <div className="mx-auto max-w-[1440px] space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
