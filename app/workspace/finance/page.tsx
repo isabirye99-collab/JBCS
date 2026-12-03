@@ -758,17 +758,12 @@ export default function FinanceDashboardPage() {
           <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
             <div className="flex min-h-[76px] items-center justify-between gap-4 px-4 py-3 sm:px-6 xl:px-10">
               <div className="flex min-w-0 items-center gap-3">
-                <img
-                  src="/johden-logo.svg"
-                  alt="Johden Business Consultancy Services logo"
-                  className="h-10 w-10 shrink-0 object-contain sm:h-12 sm:w-12"
-                />
                 <div className="min-w-0">
-                  <p className="text-xs font-medium text-slate-500">
-                    Johden Business Consultancy Services
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#9f1d35]">
+                    Johden Business Suite
                   </p>
                   <h1 className="truncate text-lg font-bold tracking-tight sm:text-xl">
-                    Dashboard
+                    Overview
                   </h1>
                 </div>
               </div>
@@ -933,93 +928,6 @@ export default function FinanceDashboardPage() {
                 icon={Wallet}
                 tone="purple"
               />
-              {(planKey === "pro" || isSuperAdmin) && <MetricCard
-                title="Supplier payments this month"
-                value={
-                  loading && supplierPayments.length === 0
-                    ? "—"
-                    : money(stats.monthlySupplierPayments)
-                }
-                detail="Cash paid to suppliers this month; not added again to expenses"
-                icon={CreditCard}
-                tone="amber"
-              />}
-            </section>
-
-            <section className="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
-              <div className="dashboard-chart-panel min-w-0 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div>
-                    <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#9f1d35]">
-                      <Activity size={13} /> Business pulse
-                    </div>
-                    <SectionTitle title="Performance overview" subtitle="Collected sales compared with recorded expenses" />
-                  </div>
-                  <span className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-500">Last 6 months</span>
-                </div>
-
-                <div className="mt-6 flex flex-wrap items-center gap-4 text-xs font-medium text-slate-600">
-                  <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-[#9f1d35]" /> Sales collected</span>
-                  <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-rose-200" /> Expenses recorded</span>
-                </div>
-
-                <div className="dashboard-chart-grid mt-5 grid h-52 grid-cols-6 gap-2 border-b border-slate-100 sm:gap-4">
-                  {monthlyTrend.map((month, index) => {
-                    const maxValue = Math.max(1, ...monthlyTrend.flatMap((item) => [item.sales, item.expenses]));
-                    const salesHeight = month.sales > 0 ? Math.max(5, (month.sales / maxValue) * 100) : 0;
-                    const expensesHeight = month.expenses > 0 ? Math.max(5, (month.expenses / maxValue) * 100) : 0;
-                    return (
-                      <div key={month.label + index} className="flex min-w-0 flex-col items-center justify-end">
-                        <div className="flex h-[calc(100%_-_28px)] w-full items-end justify-center gap-1 sm:gap-2">
-                          <div className="dashboard-chart-bar w-[42%] max-w-7 rounded-t-md bg-[#9f1d35] shadow-sm shadow-rose-900/10" style={{ height: `${salesHeight}%`, animationDelay: `${index * 90}ms` }} title={`Sales: ${money(month.sales)}`} />
-                          <div className="dashboard-chart-bar w-[42%] max-w-7 rounded-t-md bg-rose-200" style={{ height: `${expensesHeight}%`, animationDelay: `${index * 90 + 60}ms` }} title={`Expenses: ${money(month.expenses)}`} />
-                        </div>
-                        <span className="pb-2 pt-2 text-[10px] font-semibold text-slate-500 sm:text-xs">{month.label}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-                  <span>Figures are based on records available in your workspace.</span>
-                  {(planKey === "pro" || isSuperAdmin) && (
-                    <Link href="/workspace/finance/reports" className="inline-flex items-center gap-1 font-semibold text-[#9f1d35] hover:text-[#74162a]">
-                      Explore reports <ArrowRight size={14} />
-                    </Link>
-                  )}
-                </div>
-              </div>
-
-              <div className="dashboard-insight-panel relative overflow-hidden rounded-2xl border border-rose-100 bg-white p-6 text-slate-900 shadow-sm">
-                <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full border border-rose-100" />
-                <div className="pointer-events-none absolute -right-2 -top-2 h-24 w-24 rounded-full border border-rose-100" />
-                <div className="relative">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="inline-flex items-center gap-2 rounded-full bg-rose-50 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#9f1d35]"><ChartNoAxesCombined size={14} /> Snapshot</span>
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50"><Activity size={18} /></span>
-                  </div>
-                  <h3 className="mt-5 text-xl font-bold tracking-tight">Your business at a glance</h3>
-                  <p className="mt-2 text-sm leading-6 text-slate-600">A live snapshot of the financial activity recorded in your workspace.</p>
-                  <div className="mt-6 grid grid-cols-2 gap-3">
-                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 ">
-                      <p className="text-xs text-slate-500">Invoices created</p>
-                      <p className="mt-2 text-2xl font-bold"><AnimatedMetricValue value={stats.invoiceCount.toLocaleString("en-UG")} /></p>
-                    </div>
-                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 ">
-                      <p className="text-xs text-slate-500">Overdue invoices</p>
-                      <p className="mt-2 text-2xl font-bold"><AnimatedMetricValue value={stats.overdueCount.toLocaleString("en-UG")} /></p>
-                    </div>
-                  </div>
-                  <div className="mt-5 flex items-center justify-between gap-3 border-t border-slate-200 pt-4">
-                    <div>
-                      <p className="text-xs text-slate-500">Outstanding balance</p>
-                      <p className="mt-1 text-lg font-bold text-[#9f1d35]"><AnimatedMetricValue value={money(stats.outstanding)} /></p>
-                    </div>
-                    <Link href="/workspace/finance/invoices" className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#9f1d35] px-3 py-2.5 text-xs font-bold text-white transition hover:bg-[#74162a]">
-                      Review invoices <ArrowRight size={14} />
-                    </Link>
-                  </div>
-                </div>
-              </div>
             </section>
 
             <FinanceDashboardCharts invoices={invoices} customers={customers} obligations={obligationsAvailable ? obligations : []} supplierPayments={supplierPayments} />
