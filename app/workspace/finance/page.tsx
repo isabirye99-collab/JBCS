@@ -4,6 +4,7 @@
 
 import "./finance.css";
 import FinanceDashboardCharts from "./FinanceDashboardCharts";
+import FinanceSidebar from "@/components/finance/FinanceSidebar";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -752,68 +753,8 @@ export default function FinanceDashboardPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
-      <div className="flex min-h-screen">
-        <aside className="hidden h-screen w-64 shrink-0 sticky top-0 flex-col border-r border-slate-200 bg-white text-slate-900 lg:flex">
-          <Link
-            href="/workspace/finance"
-            className="flex items-center gap-3 border-b border-slate-100 px-6 py-5"
-          >
-            <img src="/johden-logo.svg" alt="Johden Business Consultancy Services" className="h-14 w-14 shrink-0 object-contain" />
-            <div className="min-w-0">
-              <p className="truncate text-base font-bold tracking-tight">
-                JOH DEN
-              </p>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Business Finance
-              </p>
-            </div>
-          </Link>
-
-          <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6">
-            <nav aria-label="Main navigation" className="space-y-1">
-              {navigation.flatMap((group) => group.items).filter((item) => isSuperAdmin || planKey === "pro" || !["Owner's Income & Commissions", "Reports"].includes(item.label)).map((item) => {
-                const Icon = item.icon;
-                const active = item.label === "Dashboard";
-
-                return (
-                  <Link
-                    key={item.label}
-                    href={item.href}
-                    aria-current={active ? "page" : undefined}
-                    className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
-                      active ? "bg-[#fff0f1] text-[#9f1d35]" : "text-slate-600 hover:bg-[#fff5f5] hover:text-[#9f1d35]"
-                    }`}
-                  >
-                    <Icon
-                      size={18}
-                      className={
-                        active ? "text-[#9f1d35]" : "text-slate-400"
-                      }
-                    />
-                    <span>{item.label}</span>
-                    {active && (
-                      <span className="ml-auto h-1.5 w-1.5 rounded-full bg-[#F3192D]" />
-                    )}
-                  </Link>
-                );
-              })}
-            </nav>
-          </div>
-
-          <div className="border-t border-slate-100 p-4">
-            <Link
-              href="/workspace/settings"
-              className="flex items-center gap-3 rounded-xl px-3 py-3 text-[13px] font-medium text-slate-600 hover:bg-[#fff5f5] hover:text-[#9f1d35]"
-            >
-              <Settings size={18} className="text-slate-400" />
-              Settings
-              <ArrowRight size={15} className="ml-auto" />
-            </Link>
-
-          </div>
-        </aside>
-
-        <main className="min-w-0 flex-1 jbcs-finance-consistent-main">
+      <FinanceSidebar activeHref="/workspace/finance" showMobileNav={true} desktopFrom="lg" />
+      <main className="min-w-0 min-h-screen lg:ml-[264px] jbcs-finance-consistent-main">
           <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
             <div className="flex min-h-[76px] items-center justify-between gap-4 px-4 py-3 sm:px-6 xl:px-10">
               <div className="flex min-w-0 items-center gap-3">
@@ -1488,68 +1429,7 @@ export default function FinanceDashboardPage() {
             </footer>
           </div>
 
-          <nav className="sticky bottom-0 z-20 flex gap-1 overflow-x-auto border-t border-slate-200 bg-white px-1 py-2 lg:hidden">
-            {[
-              {
-                label: "Home",
-                href: "/workspace/finance",
-                icon: LayoutDashboard,
-              },
-              {
-                label: "Customers",
-                href: "/workspace/finance/customers",
-                icon: Users,
-              },
-              {
-                label: "Invoices",
-                href: "/workspace/finance/invoices",
-                icon: FileText,
-              },
-              {
-                label: "Expenses",
-                href: "/workspace/finance/expenses",
-                icon: Wallet,
-              },
-              {
-                label: "Loans",
-                href: "/workspace/finance/loans",
-                icon: Landmark,
-              },
-              {
-                label: "Money Owed",
-                href: "/workspace/finance/money-owed",
-                icon: Receipt,
-              },
-              {
-                label: "Owner Income",
-                href: "/workspace/finance/owner-income",
-                icon: Wallet,
-              },
-              {
-                label: "Reports",
-                href: "/workspace/finance/reports",
-                icon: FileBarChart,
-              },
-            ].filter((item) => isSuperAdmin || planKey === "pro" || !["Owner Income", "Reports"].includes(item.label)).map((item) => {
-              const Icon = item.icon;
 
-              return (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  className={`flex min-w-[64px] shrink-0 flex-col items-center gap-1 rounded-lg px-2 py-2 text-[10px] font-medium ${
-                    item.label === "Home"
-                      ? "text-[#F3192D]"
-                      : "text-slate-500 hover:text-slate-900"
-                  }`}
-                >
-                  <Icon size={16} />
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
-        </main>
       </div>
     </div>
   );
