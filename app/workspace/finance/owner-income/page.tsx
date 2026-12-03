@@ -19,9 +19,11 @@ const nav = [
   { label: "Products & Services", href: "/workspace/finance/items", icon: Package },
   { label: "Invoices", href: "/workspace/finance/invoices", icon: FileText },
   { label: "Quotes", href: "/workspace/finance/quotes", icon: FilePlus2 },
-  { label: "Sales Receipts", href: "/workspace/finance/sales-receipts", icon: Receipt },
   { label: "Payments", href: "/workspace/finance/payments", icon: CreditCard },
+  { label: "Receipts", href: "/workspace/finance/sales-receipts", icon: Receipt },
   { label: "Expenses", href: "/workspace/finance/expenses", icon: Wallet },
+  { label: "Loans", href: "/workspace/finance/loans", icon: Wallet },
+  { label: "Money Owed", href: "/workspace/finance/money-owed", icon: Wallet },
   { label: "Supplier Payments", href: "/workspace/finance/supplier-payments", icon: CreditCard },
   { label: "Owner's Income & Commissions", href: "/workspace/finance/owner-income", icon: CircleDollarSign },
   { label: "Reports", href: "/workspace/finance/reports", icon: FileBarChart },
@@ -110,6 +112,7 @@ export default function OwnerIncomePage() {
         <button onClick={() => { setEntryForm({ ...emptyEntry, earned_date: today() }); setMessage(""); setModal("entry"); }} className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#F3192D] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#c91527]"><Plus size={16}/> Add record</button>
       </header>
       <section className="space-y-6 p-4 md:p-8">
+        <nav aria-label="Finance navigation" className="flex flex-wrap gap-2 md:hidden">{[{label:"Invoices",href:"/workspace/finance/invoices"},{label:"Payments",href:"/workspace/finance/payments"},{label:"Receipts",href:"/workspace/finance/sales-receipts"},{label:"Expenses",href:"/workspace/finance/expenses"},{label:"Loans",href:"/workspace/finance/loans"},{label:"Money Owed",href:"/workspace/finance/money-owed"},{label:"Owner Income",href:"/workspace/finance/owner-income"}].map(item => <Link key={item.href} href={item.href} aria-current={item.href === "/workspace/finance/owner-income" ? "page" : undefined} className={`rounded-lg border px-3 py-2 text-xs font-semibold ${item.href === "/workspace/finance/owner-income" ? "border-rose-200 bg-rose-50 text-[#9f1d35]" : "border-slate-200 bg-white text-slate-700"}`}>{item.label}</Link>)}</nav>
         {message && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{message}</div>}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <Summary title="Total records" value={String(entries.length)} detail="Owner income and commissions"/>
