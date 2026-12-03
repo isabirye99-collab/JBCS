@@ -61,7 +61,7 @@ type CustomerInvoice = {
 };
 
 const navigation = [
-  { label: "Dashboard", href: "/workspace/finance", icon: LayoutDashboard },
+  { label: "Overview", href: "/workspace/finance", icon: LayoutDashboard },
   { label: "Customers", href: "/workspace/finance/customers", icon: UsersRound },
   { label: "Products & Services", href: "/workspace/finance/items", icon: Package },
   { label: "Invoices", href: "/workspace/finance/invoices", icon: FileText },
