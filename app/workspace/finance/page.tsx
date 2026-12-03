@@ -1428,7 +1428,8 @@ export default function FinanceDashboardPage() {
               </p>
             </footer>
           </div>
-      </div>
+      </main>
+    </div>
   );
 }
 
