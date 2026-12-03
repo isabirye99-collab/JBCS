@@ -3,6 +3,7 @@
 
 
 import "./finance.css";
+import FinanceDashboardCharts from "./FinanceDashboardCharts";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -74,6 +75,8 @@ type Expense = {
   date?: string | null;
   created_at?: string | null;
 };
+
+type DashboardObligation = { id: string; currency: string; outstanding_amount: number | string; due_date?: string | null; status: string; };
 
 type SupplierPayment = {
   id: string;
@@ -154,6 +157,11 @@ const navigation: { heading: string; items: NavItem[] }[] = [
         label: "Loans",
         href: "/workspace/finance/loans",
         icon: Landmark,
+      },
+      {
+        label: "Money Owed",
+        href: "/workspace/finance/money-owed",
+        icon: Receipt,
       },
       {
         label: "Reports",
@@ -330,15 +338,18 @@ function AnimatedMetricValue({ value }: { value: string }) {
 function MetricCard({
   title,
   value,
-  detail,
   icon: Icon,
   tone,
+  href,
+  linkText,
 }: {
   title: string;
   value: string;
-  detail: string;
+  detail?: string;
   icon: typeof Users;
   tone: "blue" | "green" | "amber" | "purple";
+  href?: string;
+  linkText?: string;
 }) {
   const tones = {
     blue: "bg-rose-50 text-[#9f1d35]",
@@ -348,22 +359,23 @@ function MetricCard({
   };
 
   return (
-    <div className="dashboard-metric-card group rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-rose-200 hover:shadow-lg hover:shadow-rose-950/5">
-      <div className="flex items-start justify-between gap-3">
+    <div className="dashboard-metric-card group flex min-h-[112px] flex-col rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-rose-200 hover:shadow-md sm:p-4">
+      <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-sm font-medium text-slate-500">{title}</p>
-          <p className="mt-3 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+          <p className="text-sm font-semibold text-slate-600">{title}</p>
+          <p className="mt-2 break-words text-xl font-bold leading-tight tracking-tight text-slate-950 sm:text-2xl">
             <AnimatedMetricValue value={value} />
           </p>
         </div>
-        <div className={`rounded-xl p-3 transition duration-300 group-hover:scale-110 ${tones[tone]}`}>
-          <Icon size={21} />
+        <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset ring-black/[0.03] transition duration-200 group-hover:scale-105 ${tones[tone]}`}>
+          <Icon size={15} strokeWidth={2} />
         </div>
       </div>
-      <p className="mt-4 text-xs leading-5 text-slate-500">{detail}</p>
-      <div className="dashboard-metric-glow mt-4 h-1 overflow-hidden rounded-full bg-slate-100">
-        <div className={`dashboard-metric-glow-fill h-full rounded-full ${tone === "green" ? "bg-emerald-500" : tone === "amber" ? "bg-amber-500" : tone === "purple" ? "bg-violet-500" : "bg-[#F3192D]"}`} />
-      </div>
+      {href && (
+          <Link href={href} className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#9f1d35] hover:gap-2.5 hover:underline">
+            {linkText || "View details"} <ArrowRight size={13} />
+          </Link>
+      )}
     </div>
   );
 }
@@ -404,6 +416,8 @@ export default function FinanceDashboardPage() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [obligations, setObligations] = useState<DashboardObligation[]>([]);
+  const [obligationsAvailable, setObligationsAvailable] = useState(false);
   const [supplierPayments, setSupplierPayments] = useState<SupplierPayment[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -557,6 +571,23 @@ export default function FinanceDashboardPage() {
         errors.push("Supplier payment records could not be loaded. Check the supplier payments database setup.");
       }
 
+      // Optional until the Money Owed migration is applied; do not let its absence
+      // block the rest of the finance dashboard.
+      try {
+        const obligationResponse = await fetch("/api/saas/obligations", { cache: "no-store", credentials: "same-origin" });
+        if (obligationResponse.ok) {
+          const obligationPayload = await obligationResponse.json();
+          setObligations(Array.isArray(obligationPayload?.obligations) ? obligationPayload.obligations : []);
+          setObligationsAvailable(true);
+        } else {
+          setObligations([]);
+          setObligationsAvailable(false);
+        }
+      } catch {
+        setObligations([]);
+        setObligationsAvailable(false);
+      }
+
       setLastUpdated(new Date());
 
       if (errors.length) setError([...new Set(errors)].join(" "));
@@ -624,10 +655,28 @@ export default function FinanceDashboardPage() {
         new Date(a.created_at ?? a.issue_date ?? 0).getTime()
     );
 
+    const outstandingByCurrency = obligations.reduce<Record<string, number>>((totals, item) => {
+      const currency = item.currency || "UGX";
+      totals[currency] = (totals[currency] || 0) + Math.max(0, asNumber(item.outstanding_amount));
+      return totals;
+    }, {});
+    const outstandingObligationsLabel = Object.entries(outstandingByCurrency)
+      .filter(([, value]) => value > 0)
+      .map(([currency, value]) => money(value, currency))
+      .join(" · ") || money(0);
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const dueSoonKey = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+    const activeObligations = obligations.filter(item => asNumber(item.outstanding_amount) > 0 && !["settled", "written off"].includes(normalStatus(item.status)));
+    const overdueObligationCount = activeObligations.filter(item => Boolean(item.due_date) && String(item.due_date) < todayKey && normalStatus(item.status) !== "disputed").length;
+    const dueSoonObligationCount = activeObligations.filter(item => Boolean(item.due_date) && String(item.due_date) >= todayKey && String(item.due_date) <= dueSoonKey).length;
+
     return {
       customerCount: customers.length,
       invoiceCount: invoices.length,
       outstanding,
+      outstandingObligationsLabel,
+      overdueObligationCount,
+      dueSoonObligationCount,
       overdueCount: overdueInvoices.length,
       overdueAmount: overdueInvoices.reduce(
         (sum, invoice) => sum + invoiceAmount(invoice),
@@ -657,7 +706,7 @@ export default function FinanceDashboardPage() {
         )
         .slice(0, 5),
     };
-  }, [customers, invoices, expenses, supplierPayments]);
+  }, [customers, invoices, expenses, supplierPayments, obligations]);
 
   const monthlyTrend = useMemo(() => {
     const now = new Date();
@@ -769,14 +818,6 @@ export default function FinanceDashboardPage() {
               <ArrowRight size={15} className="ml-auto" />
             </Link>
 
-            <div className="mt-3 rounded-xl bg-slate-50 p-3">
-              <p className="text-xs font-semibold text-slate-700">
-                Johden Finance
-              </p>
-              <p className="mt-1 text-[11px] leading-4 text-slate-500">
-                Manage your business finances in one place.
-              </p>
-            </div>
           </div>
         </aside>
 
@@ -784,7 +825,11 @@ export default function FinanceDashboardPage() {
           <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
             <div className="flex min-h-[76px] items-center justify-between gap-4 px-4 py-3 sm:px-6 xl:px-10">
               <div className="flex min-w-0 items-center gap-3">
-                
+                <img
+                  src="/johden-logo.svg"
+                  alt="Johden Business Consultancy Services logo"
+                  className="h-10 w-10 shrink-0 object-contain sm:h-12 sm:w-12"
+                />
                 <div className="min-w-0">
                   <p className="text-xs font-medium text-slate-500">
                     Johden Business Consultancy Services
@@ -901,7 +946,7 @@ export default function FinanceDashboardPage() {
               </div>
             )}
 
-            <section className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-5">
+            <section aria-label="Key business and finance metrics" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 xl:gap-5">
               <MetricCard
                 title="Total customers"
                 value={
@@ -923,6 +968,15 @@ export default function FinanceDashboardPage() {
                 detail={`${stats.overdueCount} overdue invoice${stats.overdueCount === 1 ? "" : "s"}`}
                 icon={CircleDollarSign}
                 tone="amber"
+              />
+              <MetricCard
+                title="Money owed"
+                value={obligationsAvailable ? stats.outstandingObligationsLabel : "—"}
+                detail={obligationsAvailable ? `${stats.overdueObligationCount} overdue · ${stats.dueSoonObligationCount} due in 30 days` : "Money Owed register unavailable; check database migration"}
+                icon={Landmark}
+                tone="amber"
+                href="/workspace/finance/money-owed"
+                linkText="View register"
               />
               <MetricCard
                 title="Sales collected this month"
@@ -1035,6 +1089,8 @@ export default function FinanceDashboardPage() {
               </div>
             </section>
 
+            <FinanceDashboardCharts invoices={invoices} customers={customers} obligations={obligationsAvailable ? obligations : []} supplierPayments={supplierPayments} />
+
             <section className="grid gap-6 xl:grid-cols-[1.65fr_1fr]">
               <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
                 <SectionTitle
@@ -1071,7 +1127,7 @@ export default function FinanceDashboardPage() {
                           <tr>
                             <td colSpan={5} className="py-12 text-center">
                               <LoaderCircle
-                                size={22}
+                                size={18}
                                 className="mx-auto animate-spin text-[#F3192D]"
                               />
                               <p className="mt-2 text-sm text-slate-500">
@@ -1083,7 +1139,7 @@ export default function FinanceDashboardPage() {
                           <tr>
                             <td colSpan={5} className="py-12 text-center">
                               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
-                                <FileText size={23} />
+                                <FileText size={18} />
                               </div>
                               <p className="mt-3 text-sm font-semibold text-slate-700">
                                 No invoices to display
@@ -1192,7 +1248,7 @@ export default function FinanceDashboardPage() {
                           <div
                             className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${action.tone}`}
                           >
-                            <Icon size={20} />
+                            <Icon size={17} />
                           </div>
                           <div className="min-w-0 flex-1">
                             <p className="text-sm font-semibold text-slate-800">
@@ -1228,7 +1284,7 @@ export default function FinanceDashboardPage() {
                       </p>
                     </div>
                     <div className="rounded-xl bg-slate-50 p-3">
-                      <Activity size={22} />
+                      <Activity size={18} />
                     </div>
                   </div>
                   <Link
@@ -1262,7 +1318,7 @@ export default function FinanceDashboardPage() {
                   ) : stats.recentCustomers.length === 0 ? (
                     <div className="py-10 text-center">
                       <Users
-                        size={25}
+                        size={19}
                         className="mx-auto text-slate-300"
                       />
                       <p className="mt-3 text-sm font-semibold text-slate-700">
@@ -1324,7 +1380,7 @@ export default function FinanceDashboardPage() {
                   ) : stats.recentExpenses.length === 0 ? (
                     <div className="py-10 text-center">
                       <Wallet
-                        size={25}
+                        size={19}
                         className="mx-auto text-slate-300"
                       />
                       <p className="mt-3 text-sm font-semibold text-slate-700">
@@ -1390,7 +1446,7 @@ export default function FinanceDashboardPage() {
                       </div>
                     ) : stats.recentSupplierPayments.length === 0 ? (
                       <div className="py-10 text-center">
-                        <CreditCard size={25} className="mx-auto text-slate-300" />
+                        <CreditCard size={19} className="mx-auto text-slate-300" />
                         <p className="mt-3 text-sm font-semibold text-slate-700">No supplier payments recorded</p>
                         <p className="mt-1 text-xs text-slate-500">Payments made to suppliers will appear here.</p>
                         <Link href="/workspace/finance/supplier-payments" className="mt-4 inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
@@ -1440,7 +1496,7 @@ export default function FinanceDashboardPage() {
             </footer>
           </div>
 
-          <nav className="sticky bottom-0 z-20 grid grid-cols-3 border-t border-slate-200 bg-white px-1 py-2 lg:hidden">
+          <nav className="sticky bottom-0 z-20 flex gap-1 overflow-x-auto border-t border-slate-200 bg-white px-1 py-2 lg:hidden">
             {[
               {
                 label: "Home",
@@ -1463,6 +1519,16 @@ export default function FinanceDashboardPage() {
                 icon: Wallet,
               },
               {
+                label: "Loans",
+                href: "/workspace/finance/loans",
+                icon: Landmark,
+              },
+              {
+                label: "Money Owed",
+                href: "/workspace/finance/money-owed",
+                icon: Receipt,
+              },
+              {
                 label: "Owner Income",
                 href: "/workspace/finance/owner-income",
                 icon: Wallet,
@@ -1479,13 +1545,13 @@ export default function FinanceDashboardPage() {
                 <Link
                   key={item.label}
                   href={item.href}
-                  className={`flex flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium ${
+                  className={`flex min-w-[64px] shrink-0 flex-col items-center gap-1 rounded-lg px-2 py-2 text-[10px] font-medium ${
                     item.label === "Home"
                       ? "text-[#F3192D]"
                       : "text-slate-500 hover:text-slate-900"
                   }`}
                 >
-                  <Icon size={19} />
+                  <Icon size={16} />
                   {item.label}
                 </Link>
               );

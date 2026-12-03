@@ -5,6 +5,20 @@ import { getSaasContext } from "@/lib/saas-context";
 
 export const dynamic = "force-dynamic";
 
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const ctx = await getSaasContext();
+  if ("error" in ctx) return { title: "Invoice" };
+  const response = await fetch(
+    `${ctx.url}/rest/v1/invoices?id=eq.${encodeURIComponent(id)}&workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}&select=invoice_number&limit=1`,
+    { headers: { apikey: ctx.serviceKey, Authorization: `Bearer ${ctx.serviceKey}` }, cache: "no-store" },
+  );
+  if (!response.ok) return { title: "Invoice" };
+  const rows = await response.json();
+  const number = Array.isArray(rows) ? rows[0]?.invoice_number : null;
+  return { title: number ? `Invoice ${number}` : `Invoice ${id.slice(0, 8).toUpperCase()}` };
+}
+
 type Branding = Record<string, any>;
 
 export default async function PrintableInvoicePage({
@@ -383,16 +397,36 @@ export default async function PrintableInvoicePage({
             background: #fff !important;
           }
 
-          main {
-            padding: 12mm !important;
-            margin: 0 !important;
+          @page {
+            size: A4 portrait;
+            margin: 10mm;
+          }
+
+          .invoice-print-page {
+            width: 100% !important;
             max-width: none !important;
+            margin: 0 !important;
+            padding: 7mm !important;
             min-height: 0 !important;
             box-shadow: none !important;
             border-radius: 0 !important;
+            overflow: visible !important;
+            font-size: 11pt !important;
+            line-height: 1.4 !important;
+            
             print-color-adjust: exact;
             -webkit-print-color-adjust: exact;
           }
+
+          .invoice-print-page h1 { font-size: 28px !important; margin: 0 0 10px !important; }
+          .invoice-print-page h2, .invoice-print-page h3 { font-size: 14px !important; margin: 12px 0 6px !important; }
+          .invoice-print-page table th, .invoice-print-page table td { padding: 7px 8px !important; font-size: 10pt !important; }
+          .invoice-print-page p { margin-top: 6px !important; margin-bottom: 6px !important; }
+          .invoice-print-page section { margin-top: 12px !important; }
+          .invoice-print-page footer { margin-top: 16px !important; padding-top: 10px !important; }
+          .invoice-print-page table { border-collapse: collapse !important; }
+          .invoice-print-page .invoice-summary-grid { gap: 12px !important; margin-top: 16px !important; }
+          .invoice-print-page img { max-height: 60px !important; object-fit: contain !important; }
 
           .no-print {
             display: none !important;
@@ -417,10 +451,7 @@ export default async function PrintableInvoicePage({
           }
         }
 
-        @page {
-          size: auto;
-          margin: 10mm;
-        }
+
       `}</style>
 
       <div
@@ -511,7 +542,7 @@ export default async function PrintableInvoicePage({
         </div>
 
         <div style={{ textAlign: "right" }}>
-          <strong>{invoice.invoice_number}</strong>
+          <strong>Invoice: {invoice.invoice_number || `INV-${String(invoice.id).slice(0, 8).toUpperCase()}`}</strong>
           <p>Issue date: {invoice.issue_date}</p>
           <p>Due date: {invoice.due_date || "Not specified"}</p>
           <p>Status: {invoice.status}</p>
