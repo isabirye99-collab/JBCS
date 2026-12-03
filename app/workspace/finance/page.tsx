@@ -103,7 +103,7 @@ const navigation: { heading: string; items: NavItem[] }[] = [
     heading: "WORKSPACE",
     items: [
       {
-        label: "Dashboard",
+        label: "Overview",
         href: "/workspace/finance",
         icon: LayoutDashboard,
       },
