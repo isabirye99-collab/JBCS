@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import FinanceSidebar from "@/components/finance/FinanceSidebar";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { ArrowLeft, RefreshCw, Landmark, CalendarDays, CircleDollarSign, CheckCircle2, Clock3, Search, X } from "lucide-react";
 
@@ -70,20 +71,9 @@ export default function LoansPage() {
   }
 
   return <main style={{minHeight:"100vh",background:"#f7f7f8",padding:"26px clamp(14px,3vw,34px)",color:"#211f22"}}>
-    <aside aria-label="Finance navigation" className="fixed inset-y-0 left-0 z-30 hidden w-[264px] flex-col border-r border-slate-200 bg-white md:flex">
-      <Link href="/workspace/finance" className="flex min-h-[98px] items-center gap-3 border-b border-slate-100 px-4"><span className="flex h-11 w-11 items-center justify-center rounded-xl border border-rose-100 bg-white"><img src="/johden-logo.svg" alt="Johden logo" className="h-full w-full object-contain" /></span><span><strong className="block">JOHDEN</strong><span className="text-xs text-slate-500">Business Consultancy &amp; Finance</span></span></Link>
-      <nav className="flex-1 space-y-1 overflow-y-auto px-2 pb-4 pt-5">
-        <p className="px-3 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[.16em] text-slate-400">Workspace</p>
-        {[["Dashboard","/workspace/finance"],["Customers","/workspace/finance/customers"]].map(([label,href]) => <Link key={href} href={href} className="block rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">{label}</Link>)}
-        <p className="px-3 pb-1 pt-4 text-[10px] font-bold uppercase tracking-[.16em] text-slate-400">Sales</p>
-        {[["Invoices","/workspace/finance/invoices"],["Quotes","/workspace/finance/quotes"],["Payments","/workspace/finance/payments"],["Receipts","/workspace/finance/sales-receipts"]].map(([label,href]) => <Link key={href} href={href} aria-current={href === "/workspace/finance/loans" ? "page" : undefined} className="block rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">{label}</Link>)}
-        <p className="px-3 pb-1 pt-4 text-[10px] font-bold uppercase tracking-[.16em] text-slate-400">Finance</p>
-        {[["Expenses","/workspace/finance/expenses"],["Loans","/workspace/finance/loans"],["Money Owed","/workspace/finance/money-owed"],["Owner’s Income & Commissions","/workspace/finance/owner-income"],["Reports","/workspace/finance/reports"]].map(([label,href]) => { const active = href === "/workspace/finance/loans"; return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`block rounded-xl px-3 py-2.5 text-sm font-semibold ${active ? "bg-rose-50 text-[#9f1d35]" : "text-slate-700 hover:bg-slate-50"}`}>{label}</Link>; })}
-      </nav>
-      <div className="border-t border-slate-100 px-4 py-4 text-xs text-slate-400">Johden Business Suite</div>
-    </aside>
+    <FinanceSidebar activeHref="/workspace/finance/loans" />
       <div className="w-full md:ml-[280px] md:w-[calc(100%-280px)]" style={{maxWidth:1440}}>
-      <nav aria-label="Finance navigation" className="mb-5 flex flex-wrap gap-2 md:hidden">{[["Invoices","/workspace/finance/invoices"],["Payments","/workspace/finance/payments"],["Receipts","/workspace/finance/sales-receipts"],["Expenses","/workspace/finance/expenses"],["Loans","/workspace/finance/loans"],["Money Owed","/workspace/finance/money-owed"],["Owner Income","/workspace/finance/owner-income"]].map(([label,href]) => <Link key={href} href={href} className={`rounded-lg border px-3 py-2 text-xs font-semibold ${href === "/workspace/finance/loans" ? "border-rose-200 bg-rose-50 text-[#9f1d35]" : "border-slate-200 bg-white text-slate-700"}`}>{label}</Link>)}</nav>
+
       <div style={{display:"flex",gap:16,alignItems:"center",flexWrap:"wrap",marginBottom:18}}><Link href="/workspace/finance" style={{display:"inline-flex",alignItems:"center",gap:7,color:"#7b2438",textDecoration:"none",fontWeight:700,fontSize:13}}><ArrowLeft size={16}/> Finance overview</Link><Link href="/workspace/finance/money-owed" style={{display:"inline-flex",alignItems:"center",gap:7,color:"#7b2438",textDecoration:"none",fontWeight:700,fontSize:13}}>All loans &amp; money owed →</Link></div>
       <header style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:16,flexWrap:"wrap",marginBottom:22}}>
         <div><p style={{fontSize:11,fontWeight:800,letterSpacing:".16em",color:"#9f1d35",margin:"0 0 8px"}}>FINANCE / BORROWING</p><h1 style={{fontSize:"clamp(27px,3vw,36px)",margin:0,letterSpacing:"-.04em"}}>Loans</h1><p style={{color:"#77717a",fontSize:14,margin:"8px 0 0"}}>Track loan terms, scheduled instalments and confirmed payments.</p></div>
