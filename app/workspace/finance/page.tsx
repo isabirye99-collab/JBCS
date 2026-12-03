@@ -770,42 +770,34 @@ export default function FinanceDashboardPage() {
           </Link>
 
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6">
-            {navigation.map((group) => (
-              <div key={group.heading} className="mb-7">
-                <p className="mb-3 px-3 text-[10px] font-bold tracking-[0.18em] text-slate-400">
-                  {group.heading}
-                </p>
+            <nav aria-label="Main navigation" className="space-y-1">
+              {navigation.flatMap((group) => group.items).filter((item) => isSuperAdmin || planKey === "pro" || !["Owner's Income & Commissions", "Reports"].includes(item.label)).map((item) => {
+                const Icon = item.icon;
+                const active = item.label === "Dashboard";
 
-                <nav className="space-y-1">
-                  {group.items.filter((item) => isSuperAdmin || planKey === "pro" || !["Owner's Income & Commissions", "Reports"].includes(item.label)).map((item) => {
-                    const Icon = item.icon;
-                    const active = item.label === "Dashboard";
-
-                    return (
-                      <Link
-                        key={item.label}
-                        href={item.href}
-                        aria-current={active ? "page" : undefined}
-                        className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
-                          active ? "bg-[#fff0f1] text-[#9f1d35]" : "text-slate-600 hover:bg-[#fff5f5] hover:text-[#9f1d35]"
-                        }`}
-                      >
-                        <Icon
-                          size={18}
-                          className={
-                            active ? "text-[#9f1d35]" : "text-slate-400"
-                          }
-                        />
-                        <span>{item.label}</span>
-                        {active && (
-                          <span className="ml-auto h-1.5 w-1.5 rounded-full bg-[#F3192D]" />
-                        )}
-                      </Link>
-                    );
-                  })}
-                </nav>
-              </div>
-            ))}
+                return (
+                  <Link
+                    key={item.label}
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+                      active ? "bg-[#fff0f1] text-[#9f1d35]" : "text-slate-600 hover:bg-[#fff5f5] hover:text-[#9f1d35]"
+                    }`}
+                  >
+                    <Icon
+                      size={18}
+                      className={
+                        active ? "text-[#9f1d35]" : "text-slate-400"
+                      }
+                    />
+                    <span>{item.label}</span>
+                    {active && (
+                      <span className="ml-auto h-1.5 w-1.5 rounded-full bg-[#F3192D]" />
+                    )}
+                  </Link>
+                );
+              })}
+            </nav>
           </div>
 
           <div className="border-t border-slate-100 p-4">
