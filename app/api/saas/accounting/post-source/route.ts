@@ -68,6 +68,14 @@ export async function POST(request: NextRequest) {
     console.error("[Accounting source posting]", { sourceType, status: response.status, detail: detail.slice(0, 800) });
     const message = detail.includes("Post the linked invoice first")
       ? "Post the linked invoice first, then post this payment."
+      : detail.includes("Post the original loan receipt")
+        ? "Post the original loan receipt before posting a loan installment."
+        : detail.includes("Post the original obligation")
+          ? "Post the original money-owed obligation before posting its payment."
+          : detail.includes("linked expense must be posted to Accounts Payable")
+            ? "Post the linked expense to Accounts Payable (2000) before recording this payment."
+            : detail.includes("payment must debit Accounts Payable")
+              ? "Choose Accounts Payable (2000) as the debit account for this linked obligation payment."
       : detail.includes("Post the linked expense first")
         ? "Post the linked expense to the ledger first, then post its supplier payment."
         : detail.includes("Accounts Payable (2000)")
