@@ -2,18 +2,11 @@
 
 import FinanceSidebar from "@/components/finance/FinanceSidebar";
 
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { LayoutDashboard, UsersRound, Package, FileText, FilePlus2, Receipt, CreditCard, Search, RefreshCw, Printer, ArrowLeft, CheckCircle2, Wallet, FileBarChart, Settings, Plus, X } from "lucide-react";
-import { Suspense, useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 
 const today = () => { const date = new Date(); date.setMinutes(date.getMinutes() - date.getTimezoneOffset()); return date.toISOString().slice(0, 10); };
 
-type Payment = {
-  id: string; invoice_id?: string | null; receipt_number?: string | null; payment_reference?: string | null; payment_date?: string | null;
-  amount?: number | string | null; currency?: string | null; exchange_rate?: number | string | null; method?: string | null; notes?: string | null; created_at?: string | null;
-  invoices?: { id?: string; invoice_number?: string | null; issue_date?: string | null; due_date?: string | null; total?: number | string | null; amount_paid?: number | string | null; status?: string | null; business_contacts?: { name?: string | null; email?: string | null; phone?: string | null } | null } | null;
-};
 type ReceiptCustomer = { id: string; name: string; email?: string | null; phone?: string | null; address?: string | null };
 type DirectReceiptItem = { description: string; quantity: string; unit_price: string; tax_rate: string };
 type DirectReceipt = {
@@ -40,16 +33,12 @@ const navigation = [
 function money(value: unknown, currency = "UGX") { const amount = Number(value ?? 0); try { return new Intl.NumberFormat("en-UG", { style: "currency", currency, maximumFractionDigits: currency === "UGX" ? 0 : 2 }).format(Number.isFinite(amount) ? amount : 0); } catch { return `${currency} ${Number.isFinite(amount) ? amount.toLocaleString() : "0"}`; } }
 function methodLabel(value?: string | null) { return ({ cash: "Cash", bank_transfer: "Bank transfer", mobile_money: "Mobile money", card: "Card", cheque: "Cheque", other: "Other" } as Record<string, string>)[value || ""] || value || "—"; }
 function ReceiptsContent() {
-  const params = useSearchParams();
-  const requestedPayment = params.get("payment") || "";
-  const [payments, setPayments] = useState<Payment[]>([]);
   const [directReceipts, setDirectReceipts] = useState<DirectReceipt[]>([]);
   const [customers, setCustomers] = useState<ReceiptCustomer[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
-  const [selectedId, setSelectedId] = useState(requestedPayment);
   const [directFormOpen, setDirectFormOpen] = useState(false);
   const [directBusy, setDirectBusy] = useState(false);
   const [selectedDirectId, setSelectedDirectId] = useState("");
@@ -67,28 +56,22 @@ function ReceiptsContent() {
   const [directNotes, setDirectNotes] = useState("");
   const [directLines, setDirectLines] = useState<DirectReceiptItem[]>([{ description: "", quantity: "1", unit_price: "", tax_rate: "0" }]);
   const load = useCallback(async () => { setLoading(true); setError(""); try {
-    const [paymentRes, directRes, customerRes] = await Promise.all([
-      fetch("/api/saas/payments", { cache: "no-store" }),
+    const [directRes, customerRes] = await Promise.all([
       fetch("/api/saas/sales-receipts", { cache: "no-store" }),
       fetch("/api/saas/customers", { cache: "no-store" }),
     ]);
-    const [paymentData, directData, customerData] = await Promise.all([paymentRes.json(), directRes.json(), customerRes.json()]);
-    if (!paymentRes.ok) throw new Error(paymentData.error || "Could not load invoice payment receipts.");
+    const [directData, customerData] = await Promise.all([directRes.json(), customerRes.json()]);
     if (!directRes.ok) throw new Error(directData.error || "Could not load direct sales receipts.");
     if (!customerRes.ok) throw new Error(customerData.error || "Could not load customers.");
-    setPayments(Array.isArray(paymentData.payments) ? paymentData.payments : []);
     setDirectReceipts(Array.isArray(directData.receipts) ? directData.receipts : []);
     setCustomers(Array.isArray(customerData.customers) ? customerData.customers : []);
   } catch (e) { setError(e instanceof Error ? e.message : "Unable to load receipts."); } finally { setLoading(false); } }, []);
   useEffect(() => { void load(); }, [load]);
-  useEffect(() => { if (requestedPayment) setSelectedId(requestedPayment); }, [requestedPayment]);
   const filtered = useMemo(() => { const q = search.trim().toLowerCase(); return directReceipts.filter((r) => !q || r.receipt_number.toLowerCase().includes(q) || (r.payment_reference || "").toLowerCase().includes(q) || (r.business_contacts?.name || "").toLowerCase().includes(q)); }, [directReceipts, search]);
-  const selected = payments.find((p) => p.id === selectedId) || null;
   const selectedDirect = directReceipts.find((r) => r.id === selectedDirectId) || null;
   const directSubtotal = directLines.reduce((sum, item) => sum + Math.max(0, Number(item.quantity) || 0) * Math.max(0, Number(item.unit_price) || 0), 0);
   const directTax = directLines.reduce((sum, item) => sum + Math.max(0, Number(item.quantity) || 0) * Math.max(0, Number(item.unit_price) || 0) * Math.min(100, Math.max(0, Number(item.tax_rate) || 0)) / 100, 0);
   const directTotal = directSubtotal + directTax;
-  const receiptNumber = (p: Payment) => p.receipt_number || `LEGACY-P-${p.id.replace(/-/g, "").slice(0, 10).toUpperCase()}`;
   function startEditDirectReceipt(receipt: DirectReceipt) {
     setEditingDirectId(receipt.id); setEditDirectCustomerId(receipt.contact_id || "");
     setEditDirectDate(receipt.sale_date); setEditDirectMethod(receipt.payment_method || "cash");
@@ -140,8 +123,14 @@ function ReceiptsContent() {
       {notice && <div role="status" className="print:hidden rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</div>}
       <section className="jbcs-direct-receipts-panel direct-sales-section overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4 sm:p-5"><div><p className="text-xs font-bold uppercase tracking-widest text-[#F3192D]">DIRECT SALES</p><h2 className="mt-1 text-lg font-bold">Sales receipts</h2><p className="mt-1 text-sm text-slate-500">Record a sale paid directly, without creating an invoice or invoice payment.</p></div><button type="button" onClick={() => setDirectFormOpen(true)} className="rounded-xl bg-[#F3192D] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#CF1022]"><Plus size={15} className="mr-1 inline"/>New sales receipt</button></div>
+        <div className="border-b border-slate-100 px-4 pb-4">
+          <div className="relative max-w-xl">
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search sales receipt, customer or reference" className="w-full rounded-xl border border-slate-200 py-2.5 pl-9 pr-3 text-sm outline-none focus:border-[#F3192D]" />
+          </div>
+        </div>
         <div className="grid gap-0 xl:grid-cols-[minmax(0,1fr)_minmax(320px,0.8fr)]">
-          <div className="direct-sales-register max-h-[360px] overflow-y-auto divide-y divide-slate-100">{loading ? <p className="p-6 text-sm text-slate-500">Loading direct sales…</p> : directReceipts.length === 0 ? <p className="p-6 text-sm text-slate-500">No direct sales receipts recorded yet.</p> : directReceipts.map((r) => <button type="button" key={r.id} onClick={() => setSelectedDirectId(r.id)} className={`block w-full p-4 text-left hover:bg-slate-50 ${selectedDirectId === r.id ? "bg-rose-50" : ""}`}><div className="flex items-start justify-between gap-3"><div><p className="font-bold">{r.receipt_number}</p><p className="mt-1 text-sm text-slate-600">{r.business_contacts?.name || "Walk-in customer"}</p><p className="mt-1 text-xs text-slate-400">{r.sale_date}</p></div><strong>{money(r.total,r.currency || "UGX")}</strong></div></button>)}</div>
+          <div className="direct-sales-register max-h-[360px] overflow-y-auto divide-y divide-slate-100">{loading ? <p className="p-6 text-sm text-slate-500">Loading direct sales…</p> : filtered.length === 0 ? <p className="p-6 text-sm text-slate-500">{search.trim() ? "No sales receipts match your search." : "No direct sales receipts recorded yet."}</p> : filtered.map((r) => <button type="button" key={r.id} onClick={() => setSelectedDirectId(r.id)} className={`block w-full p-4 text-left hover:bg-slate-50 ${selectedDirectId === r.id ? "bg-rose-50" : ""}`}><div className="flex items-start justify-between gap-3"><div><p className="font-bold">{r.receipt_number}</p><p className="mt-1 text-sm text-slate-600">{r.business_contacts?.name || "Walk-in customer"}</p><p className="mt-1 text-xs text-slate-400">{r.sale_date}</p></div><strong>{money(r.total,r.currency || "UGX")}</strong></div></button>)}</div>
           <div className="border-t border-slate-100 p-4 sm:p-5 xl:border-l xl:border-t-0">{selectedDirect ? <div className="direct-sales-print"><div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4"><div><img src="/johden-logo.svg" alt="Johden Business Consultancy Services" className="mb-3 h-10 max-w-[200px] object-contain object-left"/><p className="text-xs font-bold uppercase tracking-widest text-[#F3192D]">Direct sales receipt</p><h3 className="mt-1 text-xl font-bold">{selectedDirect.receipt_number}</h3><p className="mt-1 text-xs text-slate-500">Date: {selectedDirect.sale_date}</p></div><div className="print:hidden flex flex-wrap gap-2"><button type="button" onClick={() => startEditDirectReceipt(selectedDirect)} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold">Edit details</button><button type="button" onClick={() => { const oldTitle=document.title; document.title=selectedDirect.receipt_number.replace(/\s+/g,"-"); window.print(); window.setTimeout(() => { document.title=oldTitle; },1500); }} className="rounded-lg bg-[#F3192D] px-3 py-2 text-sm font-semibold text-white"><Printer size={14} className="mr-1 inline"/>Print / PDF</button></div></div><div className="mt-4"><p className="text-xs uppercase tracking-wide text-slate-400">Customer</p><p className="mt-1 font-semibold">{selectedDirect.business_contacts?.name || "Walk-in customer"}</p></div><table className="mt-5 w-full text-sm"><thead><tr className="border-b border-slate-200 text-left text-xs text-slate-500"><th className="py-2">Description</th><th className="py-2 text-right">Qty</th><th className="py-2 text-right">Amount</th></tr></thead><tbody>{(selectedDirect.sales_receipt_items || []).map((item) => <tr key={item.id} className="border-b border-slate-100"><td className="py-2">{item.description}<span className="block text-xs text-slate-400">Tax {Number(item.tax_rate || 0)}%</span></td><td className="py-2 text-right">{Number(item.quantity).toLocaleString()}</td><td className="py-2 text-right">{money(item.line_total,selectedDirect.currency || "UGX")}</td></tr>)}</tbody></table><div className="ml-auto mt-4 max-w-xs space-y-2 text-sm"><div className="flex justify-between"><span>Subtotal</span><strong>{money(selectedDirect.subtotal,selectedDirect.currency || "UGX")}</strong></div><div className="flex justify-between"><span>Tax</span><strong>{money(selectedDirect.tax_amount,selectedDirect.currency || "UGX")}</strong></div><div className="flex justify-between border-t border-slate-200 pt-2 text-base"><span>Total paid</span><strong>{money(selectedDirect.total,selectedDirect.currency || "UGX")}</strong></div></div><p className="mt-4 text-sm text-slate-600">Payment method: {methodLabel(selectedDirect.payment_method)}</p>{selectedDirect.payment_reference && <p className="mt-1 text-sm text-slate-600">Reference: {selectedDirect.payment_reference}</p>}{selectedDirect.notes && <p className="mt-3 whitespace-pre-wrap text-sm text-slate-600">{selectedDirect.notes}</p>}<p className="mt-8 border-t border-dashed border-slate-300 pt-4 text-center text-sm font-semibold">Thank you for your business.</p></div> : <div className="py-10 text-center text-sm text-slate-500">Select a direct sales receipt to preview and print it.</div>}</div>
         </div>
       </section>
@@ -162,4 +151,4 @@ function ReceiptsContent() {
       }`}</style>
     </div>;
 }
-export default function SalesReceiptsPage() { return <Suspense fallback={<div className="min-h-screen bg-[#F7F8FA] p-10 text-slate-500">Loading receipts…</div>}><ReceiptsContent /></Suspense>; }
+export default function SalesReceiptsPage() { return <ReceiptsContent />; }
