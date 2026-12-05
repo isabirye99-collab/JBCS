@@ -4,6 +4,13 @@ import { hasSaasFeature, saasFeatureError } from "@/lib/saas-entitlements";
 
 export const dynamic = "force-dynamic";
 const headers = (ctx: { serviceKey: string }) => ({ apikey: ctx.serviceKey, Authorization: `Bearer ${ctx.serviceKey}` });
+async function readJson<T>(response: Response): Promise<T> {
+  const raw = await response.text();
+  if (!raw.trim()) throw new Error(`Empty response body (HTTP ${response.status})`);
+  try { return JSON.parse(raw) as T; }
+  catch { throw new Error(`Invalid JSON response (HTTP ${response.status})`); }
+}
+
 
 export async function GET() {
   const ctx = await getSaasContext();
@@ -33,31 +40,36 @@ export async function GET() {
     console.error("[Accounting source review] failed loading data", bad?.status);
     return NextResponse.json({ error: "Unable to load accounting source records. Please refresh and try again." }, { status: 502 });
   }
-  const accounts = await requests[0].json() as Array<Record<string, unknown>>;
-  const links = await requests[1].json() as Array<{ source_table: string; source_id: string }>;
-  const posted = new Set(links.map(x => `${x.source_table}:${x.source_id}`));
-  const sources: Array<Record<string, unknown>> = [];
-  const loanRows = await requests[4].json() as Array<Record<string, unknown>>;
-  const loanLookup = new Map(loanRows.map(row => [String(row.id), { currency: String(row.currency || "UGX").trim(), name: String(row.loan_name || "") }]));
-  for (let i = 0; i < specs.length; i++) {
-    const [table] = specs[i];
-    const rows = await requests[i + 2].json() as Array<Record<string, unknown>>;
-    for (const row of rows) {
-      if (posted.has(`${table}:${String(row.id)}`)) continue;
-      if (table === "business_loan_installments" && Number(row.amount_paid || 0) <= 0) continue;
-      if (table === "owner_income_entries" && Number(row.amount_received || 0) <= 0) continue;
-      const amount = table === "business_loans" ? Number(row.original_principal || 0)
-        : table === "owner_income_entries" ? Number(row.amount_received || 0)
-        : table === "sales_receipts" ? Number(row.total || 0)
-        : table === "business_obligations" ? Number(row.original_amount || 0)
-        : Number(row.amount_paid ?? row.amount ?? 0);
-      const date = String(row.expense_date || row.payment_date || row.start_date || row.paid_date || row.due_date || row.earned_date || row.sale_date || row.received_or_incurred_date || "");
-      const loan = table === "business_loan_installments" ? loanLookup.get(String(row.loan_id)) : undefined;
-      const currency = String(row.currency || loan?.currency || "UGX").trim();
-      const reference = String(row.receipt_number || row.payment_reference || row.loan_name || loan?.name || row.description || row.category || row.lender_name || row.recipient || row.id || "");
-      sources.push({ source_table: table, source_id: row.id, amount, currency, date, reference, details: row });
+  try {
+    const accounts = await readJson<Array<Record<string, unknown>>>(requests[0]);
+    const links = await readJson<Array<{ source_table: string; source_id: string }>>(requests[1]);
+    const posted = new Set(links.map(x => `${x.source_table}:${x.source_id}`));
+    const sources: Array<Record<string, unknown>> = [];
+    const loanRows = await readJson<Array<Record<string, unknown>>>(requests[4]);
+    const loanLookup = new Map(loanRows.map(row => [String(row.id), { currency: String(row.currency || "UGX").trim(), name: String(row.loan_name || "") }]));
+    for (let i = 0; i < specs.length; i++) {
+      const [table] = specs[i];
+      const rows = await readJson<Array<Record<string, unknown>>>(requests[i + 2]);
+      for (const row of rows) {
+        if (posted.has(`${table}:${String(row.id)}`)) continue;
+        if (table === "business_loan_installments" && Number(row.amount_paid || 0) <= 0) continue;
+        if (table === "owner_income_entries" && Number(row.amount_received || 0) <= 0) continue;
+        const amount = table === "business_loans" ? Number(row.original_principal || 0)
+          : table === "owner_income_entries" ? Number(row.amount_received || 0)
+          : table === "sales_receipts" ? Number(row.total || 0)
+          : table === "business_obligations" ? Number(row.original_amount || 0)
+          : Number(row.amount_paid ?? row.amount ?? 0);
+        const date = String(row.expense_date || row.payment_date || row.start_date || row.paid_date || row.due_date || row.earned_date || row.sale_date || row.received_or_incurred_date || "");
+        const loan = table === "business_loan_installments" ? loanLookup.get(String(row.loan_id)) : undefined;
+        const currency = String(row.currency || loan?.currency || "UGX").trim();
+        const reference = String(row.receipt_number || row.payment_reference || row.loan_name || loan?.name || row.description || row.category || row.lender_name || row.recipient || row.id || "");
+        sources.push({ source_table: table, source_id: row.id, amount, currency, date, reference, details: row });
+      }
     }
+    sources.sort((a,b) => String(b.date).localeCompare(String(a.date)));
+    return NextResponse.json({ accounts, sources });
+  } catch (error) {
+    console.error("[Accounting source review] invalid upstream response", error instanceof Error ? error.message : error);
+    return NextResponse.json({ error: "The accounting data service returned an incomplete response. Please refresh and try again." }, { status: 502 });
   }
-  sources.sort((a,b) => String(b.date).localeCompare(String(a.date)));
-  return NextResponse.json({ accounts, sources });
 }
