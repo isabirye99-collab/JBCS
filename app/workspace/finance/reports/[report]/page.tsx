@@ -18,12 +18,13 @@ const reportOptions = [
   { slug: "supplier-payments", title: "Supplier Payments", description: "Supplier disbursements and payment history.", source: "Supplier payment records" },
   { slug: "owner-income", title: "Owner Income & Commissions", description: "Payments received against owner-income and commission entries.", source: "Owner-income entries and payment transactions" },
   { slug: "customer-statements", title: "Customer Statements", description: "Customer invoices, payments and outstanding balances.", source: "Customer, invoice and payment records" },
-  { slug: "profit-loss", title: "Profit & Loss", description: "Management view of sales and recorded expenses.", source: "Invoices, direct sales receipts and expenses" },
-  { slug: "balance-sheet", title: "Balance Sheet", description: "Review available financial position data and reconciliation gaps.", source: "Available finance records; not a reconciled general ledger" },
+  { slug: "profit-loss", title: "Profit & Loss", description: "Income and expenses from posted general-ledger entries.", source: "Posted general ledger only" },
+  { slug: "balance-sheet", title: "Balance Sheet", description: "Assets, liabilities and equity from posted general-ledger entries.", source: "Posted general ledger only; opening balances may be incomplete" },
+  { slug: "trial-balance", title: "Trial Balance", description: "Debit and credit balances for all accounts from posted journal entries.", source: "Posted general ledger only" },
 ];
 
 const amountOf = (r: Row) => Number(r.total_amount ?? r.total ?? r.amount ?? r.paid_amount ?? r.amount_due ?? 0) || 0;
-const dateOf = (r: Row) => String(r.issue_date ?? r.payment_date ?? r.expense_date ?? r.sale_date ?? r.earned_date ?? r.date ?? r.created_at ?? "").slice(0, 10);
+const dateOf = (r: Row) => String(r.entry_date ?? r.issue_date ?? r.payment_date ?? r.expense_date ?? r.sale_date ?? r.earned_date ?? r.received_or_incurred_date ?? r.date ?? r.created_at ?? "").slice(0, 10);
 const textOf = (r: Row, ...keys: string[]) => {
   for (const key of keys) {
     const value = r[key];
@@ -46,6 +47,7 @@ export default function FinanceReportDetailPage() {
   const [ownerEntries, setOwnerEntries] = useState<Row[]>([]);
   const [ownerPayments, setOwnerPayments] = useState<Row[]>([]);
   const [salesReceipts, setSalesReceipts] = useState<Row[]>([]);
+  const [ledgerRows, setLedgerRows] = useState<Row[]>([]);
   const [customerId, setCustomerId] = useState("");
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
@@ -76,6 +78,14 @@ export default function FinanceReportDetailPage() {
         setOwnerEntries(Array.isArray(data[5].entries) ? data[5].entries : []);
         setOwnerPayments(Array.isArray(data[5].payments) ? data[5].payments : []);
         setSalesReceipts(Array.isArray(data[6].receipts) ? data[6].receipts : []);
+        if (["profit-loss", "balance-sheet", "trial-balance"].includes(slug)) {
+          const ledgerResponse = await fetch("/api/saas/accounting/reports", { cache: "no-store" });
+          const ledgerData = await ledgerResponse.json();
+          if (!ledgerResponse.ok) throw new Error(ledgerData.error || "Could not load posted-ledger report data.");
+          if (active) setLedgerRows(Array.isArray(ledgerData.rows) ? ledgerData.rows : []);
+        } else {
+          setLedgerRows([]);
+        }
       } catch (cause) {
         if (active) setError(cause instanceof Error ? cause.message : "Unable to load report data.");
       } finally {
@@ -84,7 +94,7 @@ export default function FinanceReportDetailPage() {
     }
     void load();
     return () => { active = false; };
-  }, []);
+  }, [slug]);
 
   const inPeriod = (row: Row) => {
     const date = dateOf(row);
@@ -109,6 +119,39 @@ export default function FinanceReportDetailPage() {
   const totalSupplierPaid = periodSupplierPayments.reduce((sum, row) => sum + amountOf(row), 0);
   const totalOwnerReceived = periodOwnerPayments.reduce((sum, row) => sum + amountOf(row), 0);
   const statementBalance = customerInvoices.reduce((sum, row) => sum + outstandingFor(row), 0);
+  const periodLedgerRows = useMemo(() => ledgerRows.filter(inPeriod), [ledgerRows, start, end]);
+  const ledgerAccountTotals = useMemo(() => {
+    const grouped = new Map<string, Row>();
+    for (const line of periodLedgerRows) {
+      const key = `${String(line.account_id)}:${String(line.currency || "UGX")}`;
+      const current = grouped.get(key) || {
+        id: key, account_id: line.account_id, account_code: line.account_code, account_name: line.account_name,
+        account_type: line.account_type, currency: line.currency || "UGX", debit: 0, credit: 0,
+      };
+      current.debit = Number(current.debit || 0) + Number(line.debit || 0);
+      current.credit = Number(current.credit || 0) + Number(line.credit || 0);
+      grouped.set(key, current);
+    }
+    return [...grouped.values()].map(row => ({
+      ...row,
+      balance: ["asset", "expense"].includes(String(row.account_type))
+        ? Number(row.debit || 0) - Number(row.credit || 0)
+        : Number(row.credit || 0) - Number(row.debit || 0),
+    })).sort((a,b) => String(a.account_code).localeCompare(String(b.account_code)));
+  }, [periodLedgerRows]);
+  const ledgerRevenue = ledgerAccountTotals.filter(row => row.account_type === "income").reduce((sum,row)=>sum+Number(row.balance||0),0);
+  const ledgerExpenses = ledgerAccountTotals.filter(row => row.account_type === "expense").reduce((sum,row)=>sum+Number(row.balance||0),0);
+  const ledgerNetIncome = ledgerRevenue - ledgerExpenses;
+  const ledgerAssets = ledgerAccountTotals.filter(row => row.account_type === "asset").reduce((sum,row)=>sum+Number(row.balance||0),0);
+  const ledgerLiabilities = ledgerAccountTotals.filter(row => row.account_type === "liability").reduce((sum,row)=>sum+Number(row.balance||0),0);
+  const ledgerEquityAccounts = ledgerAccountTotals.filter(row => row.account_type === "equity").reduce((sum,row)=>sum+Number(row.balance||0),0);
+  const ledgerTrialDebits = ledgerAccountTotals.reduce((sum,row)=>sum+Number(row.debit||0),0);
+  const ledgerTrialCredits = ledgerAccountTotals.reduce((sum,row)=>sum+Number(row.credit||0),0);
+  const ledgerReportRows: Row[] = report.slug === "profit-loss"
+    ? ledgerAccountTotals.filter(row => ["income","expense"].includes(String(row.account_type)))
+    : report.slug === "balance-sheet"
+      ? [...ledgerAccountTotals.filter(row => ["asset","liability","equity"].includes(String(row.account_type))), { id:"current-period-earnings", account_code:"", account_name:"Current period earnings", account_type:"equity", currency:"UGX", balance:ledgerNetIncome, debit:0, credit:0 }]
+      : ledgerAccountTotals;
   const expenseCategories = useMemo(() => {
     const grouped = new Map<string, number>();
     for (const expense of periodExpenses) {
@@ -118,12 +161,14 @@ export default function FinanceReportDetailPage() {
     return [...grouped.entries()].sort((a, b) => b[1] - a[1]) as [string, number][];
   }, [periodExpenses]);
 
-  const rows: Row[] = report.slug === "sales"
-    ? [...periodInvoices.map(row => ({ ...row, __kind: "Invoice" })), ...periodSalesReceipts.map(row => ({ ...row, __kind: "Sales receipt" }))]
-    : report.slug === "expenses" ? periodExpenses
-    : report.slug === "supplier-payments" ? periodSupplierPayments
-    : report.slug === "owner-income" ? periodOwnerPayments.map(payment => ({ ...payment, __entry: ownerEntries.find(entry => entry.id === payment.entry_id) }))
-    : [];
+  const rows: Row[] = ["profit-loss","balance-sheet","trial-balance"].includes(report.slug)
+    ? ledgerReportRows
+    : report.slug === "sales"
+      ? [...periodInvoices.map(row => ({ ...row, __kind: "Invoice" })), ...periodSalesReceipts.map(row => ({ ...row, __kind: "Sales receipt" }))]
+      : report.slug === "expenses" ? periodExpenses
+      : report.slug === "supplier-payments" ? periodSupplierPayments
+      : report.slug === "owner-income" ? periodOwnerPayments.map(payment => ({ ...payment, __entry: ownerEntries.find(entry => entry.id === payment.entry_id) }))
+      : [];
 
   const summary: [string, string][] = report.slug === "sales"
     ? [["Sales invoiced", money(totalInvoiced)], ["Direct receipts", money(totalDirectSales)], ["Customer collections", money(totalCollections)], ["Outstanding invoices", money(outstanding)]]
@@ -136,8 +181,12 @@ export default function FinanceReportDetailPage() {
     : report.slug === "customer-statements"
     ? [["Customer", customer?.name || "Not selected"], ["Invoices", String(customerInvoices.length)], ["Payments", money(customerPayments.reduce((sum, row) => sum + amountOf(row), 0))], ["Outstanding", money(statementBalance)]]
     : report.slug === "profit-loss"
-    ? [["Sales revenue", money(totalInvoiced + totalDirectSales)], ["Recorded expenses", money(totalExpenses)], ["Net before other adjustments", money(totalInvoiced + totalDirectSales - totalExpenses)], ["Expense records", String(periodExpenses.length)]]
-    : [["Invoice receivables", money(outstanding)], ["Cash collections", money(totalCollections)], ["Supplier payments", money(totalSupplierPaid)], ["Owner income received", money(totalOwnerReceived)]];
+    ? [["Posted revenue", money(ledgerRevenue)], ["Posted expenses", money(ledgerExpenses)], ["Net income", money(ledgerNetIncome)], ["Ledger lines", String(periodLedgerRows.length)]]
+    : report.slug === "balance-sheet"
+      ? [["Assets", money(ledgerAssets)], ["Liabilities", money(ledgerLiabilities)], ["Equity incl. current earnings", money(ledgerEquityAccounts + ledgerNetIncome)], ["Difference", money(ledgerAssets - ledgerLiabilities - ledgerEquityAccounts - ledgerNetIncome)]]
+      : report.slug === "trial-balance"
+        ? [["Total debits", money(ledgerTrialDebits)], ["Total credits", money(ledgerTrialCredits)], ["Difference", money(ledgerTrialDebits-ledgerTrialCredits)], ["Accounts with activity", String(ledgerAccountTotals.length)]]
+        : [["Invoice receivables", money(outstanding)], ["Cash collections", money(totalCollections)], ["Supplier payments", money(totalSupplierPaid)], ["Owner income received", money(totalOwnerReceived)]];
 
   const columns: Column[] = report.slug === "sales"
     ? [["__kind", "Type"], ["invoice_number", "Invoice"], ["receipt_number", "Receipt"], ["contact_name", "Customer"], ["issue_date", "Date"], ["sale_date", "Sale date"], ["amount", "Amount"], ["status", "Status"]]
@@ -145,7 +194,11 @@ export default function FinanceReportDetailPage() {
     ? [["expense_date", "Date"], ["category", "Category"], ["description", "Description"], ["supplier_name", "Supplier"], ["amount", "Amount"], ["currency", "Currency"]]
     : report.slug === "supplier-payments"
     ? [["payment_date", "Date"], ["supplier_name", "Supplier"], ["expense_description", "Expense"], ["invoice_number", "Invoice / job"], ["amount", "Amount"], ["currency", "Currency"], ["payment_method", "Method"]]
-    : [["payment_date", "Payment date"], ["__entry", "Income / commission"], ["amount", "Amount"], ["currency", "Currency"], ["payment_method", "Method"], ["payment_reference", "Reference"]];
+    : ["profit-loss","balance-sheet"].includes(report.slug)
+      ? [["account_code","Code"],["account_name","Account"],["account_type","Type"],["balance","Balance"],["currency","Currency"]]
+      : report.slug === "trial-balance"
+        ? [["account_code","Code"],["account_name","Account"],["account_type","Type"],["debit","Debit"],["credit","Credit"],["currency","Currency"]]
+        : [["payment_date", "Payment date"], ["__entry", "Income / commission"], ["amount", "Amount"], ["currency", "Currency"], ["payment_method", "Method"], ["payment_reference", "Reference"]];
 
   function exportCSV() {
     const exportRows: Row[] = report.slug === "customer-statements"
@@ -203,7 +256,7 @@ export default function FinanceReportDetailPage() {
                 <option value="owner-income">Owner Income &amp; Commissions</option>
                 <option value="customer-statements">Customer Statements</option>
                 <option value="profit-loss">Profit &amp; Loss</option>
-                <option value="balance-sheet">Balance Sheet</option>
+                <option value="balance-sheet">Balance Sheet</option>\n                <option value="trial-balance">Trial Balance</option>
               </select>
             </label>
             <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-500"><span className="block font-bold uppercase tracking-wide text-slate-400">Data source</span><span className="mt-1 block font-semibold text-slate-700">{report.source}</span></div>
@@ -227,9 +280,9 @@ export default function FinanceReportDetailPage() {
 
             {report.slug === "customer-statements" && (customerId ? <section className="mb-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><h2 className="font-bold">{customer?.name} — account statement</h2><p className="mt-1 text-xs text-slate-500">Source: invoices and customer payments linked to this customer, within the selected dates.</p><DataTable rows={[...customerInvoices.map(row => ({ ...row, __kind: "Invoice" })), ...customerPayments.map(row => ({ ...row, __kind: "Payment" }))].sort((a, b) => dateOf(a).localeCompare(dateOf(b)))} columns={[["__kind", "Type"], ["invoice_number", "Invoice / reference"], ["issue_date", "Invoice date"], ["payment_date", "Payment date"], ["amount", "Amount"], ["status", "Status"]]} /></section> : <EmptyState message="Choose a customer to view their statement." />)}
 
-            {report.slug === "profit-loss" && <section className="mb-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><h2 className="font-bold">Management Profit & Loss</h2><p className="mt-1 text-xs text-slate-500">Source: invoice totals and direct sales receipts less recorded expense entries. This is not a full general-ledger statement.</p><DataTable rows={[{ label: "Invoice revenue", amount: totalInvoiced }, { label: "Direct sales receipts", amount: totalDirectSales }, { label: "Total revenue", amount: totalInvoiced + totalDirectSales }, { label: "Recorded expenses", amount: -totalExpenses }, { label: "Net before other adjustments", amount: totalInvoiced + totalDirectSales - totalExpenses }]} columns={[["label", "Measure"], ["amount", "Amount (UGX)"]]} /></section>}
+            {report.slug === "profit-loss" && <section className="mb-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><h2 className="font-bold">General-ledger Profit & Loss</h2><p className="mt-1 text-xs text-slate-500">Calculated only from posted journal entries in the selected period. Unposted source transactions are excluded.</p><DataTable rows={ledgerReportRows} columns={columns} /></section>}
 
-            {report.slug === "balance-sheet" && <section className="mb-5 rounded-2xl border border-amber-200 bg-white p-5 shadow-sm"><h2 className="font-bold">Balance Sheet setup</h2><p className="mt-2 text-sm text-amber-800">The current finance registers do not yet form a reconciled general ledger. Set up the Chart of Accounts and enter verified opening balances before relying on a complete balance sheet. Existing invoices, expenses and payments will remain unchanged.</p><div className="mt-4 flex flex-wrap gap-3"><Link href="/workspace/finance/accounts" className="inline-flex items-center rounded-lg bg-[#F3192D] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#d81427]">Set up Chart of Accounts</Link><Link href="/workspace/finance" className="inline-flex items-center rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700">Review finance records</Link></div><h3 className="mt-6 mb-3 text-sm font-bold text-slate-800">Available indicators only — not a statutory balance sheet</h3><DataTable rows={[{ label: "Estimated invoice receivables", amount: outstanding }, { label: "Customer collections in period", amount: totalCollections }, { label: "Supplier payments in period", amount: totalSupplierPaid }, { label: "Owner income received in period", amount: totalOwnerReceived }]} columns={[["label", "Available measure"], ["amount", "Amount (UGX)"]]} /></section>}
+            {["balance-sheet","trial-balance"].includes(report.slug) && <section className="mb-5 rounded-2xl border border-amber-200 bg-amber-50/40 p-4"><h2 className="font-bold">{report.slug === "balance-sheet" ? "Balance-sheet completeness" : "Trial-balance control"}</h2><p className="mt-1 text-sm text-slate-600">{report.slug === "balance-sheet" ? "Balances reflect posted entries only. Opening balances have not been loaded, so this is not yet a complete statutory balance sheet." : "A balanced trial balance confirms posted journal debits equal credits; it does not by itself confirm every source transaction has been entered."}</p><div className="mt-3 flex flex-wrap gap-2"><Link href="/workspace/finance/accounting-review" className="rounded-lg bg-[#F3192D] px-3 py-2 text-xs font-semibold text-white">Review unposted transactions</Link><Link href="/workspace/finance/journal-entries" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700">Journal entries</Link></div></section>}
 
             {["sales", "expenses", "supplier-payments", "owner-income"].includes(report.slug) && <section className="mb-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="mb-4 flex items-start justify-between gap-3"><div><h2 className="font-bold">{report.title} register</h2><p className="mt-1 text-xs text-slate-500">Source: {report.source}. Export CSV to download these records.</p></div><span className="rounded-xl bg-rose-50 p-2.5 text-[#F3192D]"><TrendingUp size={20} /></span></div><DataTable rows={rows} columns={columns} /></section>}
           </>
