@@ -40,7 +40,7 @@ export async function PATCH(request: NextRequest) {
   const amount = Number(body.amount_paid);
   const paidDate = typeof body.paid_date === "string" ? body.paid_date : "";
   const reference = typeof body.payment_reference === "string" ? body.payment_reference.trim().slice(0, 160) : "";
-  if (!/^[0-9a-f-]{36}$/i.test(id) || !Number.isFinite(amount) || amount < 0 || !isValidCalendarDate(paidDate) || paidDate > todayInUganda()) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id) || !Number.isFinite(amount) || amount < 0 || !isValidCalendarDate(paidDate) || paidDate > todayInUganda()) {
     return NextResponse.json({ error: "Provide an instalment, a non-negative amount and a valid payment date that is not in the future (East Africa Time)." }, { status: 400 });
   }
   const h = { ...headers(ctx), Prefer: "return=representation" };
