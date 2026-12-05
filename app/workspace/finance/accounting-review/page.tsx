@@ -32,8 +32,11 @@ export default function AccountingReviewPage() {
     setLoading(true); setError("");
     try {
       const response = await fetch("/api/saas/accounting/source-review", { cache: "no-store" });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Could not load accounting source records.");
+      const raw = await response.text();
+      let data: { error?: string; accounts?: Account[]; sources?: Source[] } = {};
+      try { data = raw ? JSON.parse(raw) as typeof data : {}; } catch { /* report the HTTP failure below */ }
+      if (!response.ok) throw new Error(data.error || `Could not load accounting source records (HTTP ${response.status}).`);
+      if (!raw) throw new Error("The accounting review API returned an empty response. Please refresh and try again.");
       setAccounts(data.accounts || []);
       setSources(data.sources || []);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not load accounting source records."); }
@@ -63,8 +66,11 @@ export default function AccountingReviewPage() {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ source_type: source.source_table, source_id: source.source_id, debit_account_code: mapping.debit, credit_account_code: mapping.credit }),
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "The source transaction could not be posted.");
+      const raw = await response.text();
+      let data: { error?: string; result?: { already_posted?: boolean } } = {};
+      try { data = raw ? JSON.parse(raw) as typeof data : {}; } catch { /* report the HTTP failure below */ }
+      if (!response.ok) throw new Error(data.error || `The source transaction could not be posted (HTTP ${response.status}).`);
+      if (!raw) throw new Error("The posting API returned an empty response. Refresh the list before trying again.");
       setSources(current => current.filter(s => !(s.source_table === source.source_table && s.source_id === source.source_id)));
       setNotice(data.result?.already_posted ? "This source was already posted; the review list has been refreshed." : `${labels[source.source_table] || "Transaction"} posted successfully.`);
     } catch (e) { setError(e instanceof Error ? e.message : "The source transaction could not be posted."); }
