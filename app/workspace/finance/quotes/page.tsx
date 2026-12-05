@@ -304,7 +304,7 @@ export default function QuotesPage() {
               <Link href="/workspace/finance" className="text-sm font-semibold text-slate-500 hover:text-[#F3192D]">← Finance overview</Link>
               <div className="mt-4 flex items-center gap-3">
                 <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl border border-rose-100 bg-white p-1.5 shadow-sm"><img src="/johden-logo.svg" alt="Johden" className="h-full w-full object-contain" /></div>
-                <div><p className="text-xs font-bold uppercase tracking-[.18em] text-[#F3192D]">Johden Business Suite</p><h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Quotations</h1></div>
+                <div><p className="text-xs font-bold uppercase tracking-[.18em] text-[#F3192D]">Johden Business Suite</p><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Quotations</h1></div>
               </div>
               <p className="mt-2 max-w-2xl text-sm text-slate-500">Prepare service proposals, share pricing with customers and track quotation validity.</p>
             </div>
@@ -359,9 +359,9 @@ export default function QuotesPage() {
           </form>}
 
           <section className="jbcs-quotes-kpis grid gap-4 sm:grid-cols-3">
-            <div className="rounded-2xl border border-slate-200 bg-white p-5"><p className="text-sm text-slate-500">Quotations in register</p><p className="mt-2 text-3xl font-bold">{quotes.length}</p></div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-5"><p className="text-sm text-slate-500">Quotations in register</p><p className="mt-2 text-2xl font-bold">{quotes.length}</p></div>
             <div className="rounded-2xl border border-slate-200 bg-white p-5"><p className="text-sm text-slate-500">Total quoted value</p><p className="mt-2 text-2xl font-bold text-[#F3192D]">{money(quotes.reduce((sum, q) => sum + quoteTotal(q), 0), "UGX")}</p><p className="mt-1 text-xs text-slate-400">Shown as a simple total; mixed currencies should be reviewed separately.</p></div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-5"><p className="text-sm text-slate-500">Items &amp; Services available</p><p className="mt-2 text-3xl font-bold">{catalog.length}</p></div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-5"><p className="text-sm text-slate-500">Items &amp; Services available</p><p className="mt-2 text-2xl font-bold">{catalog.length}</p></div>
           </section>
 
           <section className="jbcs-quotes-register overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
