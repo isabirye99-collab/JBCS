@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import FinanceSidebar from "@/components/finance/FinanceSidebar";
 import "../finance.css";
 import Link from "next/link";
