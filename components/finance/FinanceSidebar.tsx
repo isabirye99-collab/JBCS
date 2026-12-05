@@ -42,6 +42,7 @@ const navigation = [
   { label: "Owner Income & Commissions", href: "/workspace/finance/owner-income", icon: CircleDollarSign },
   { label: "Chart of Accounts", href: "/workspace/finance/accounts", icon: BookOpen },
   { label: "Journal Entries", href: "/workspace/finance/journal-entries", icon: BookOpen },
+  { label: "Accounting Review", href: "/workspace/finance/accounting-review", icon: BookOpen },
   { label: "Reports", href: "/workspace/finance/reports", icon: BarChart3 },
   { label: "Settings", href: "/workspace/settings", icon: Settings },
 ];
