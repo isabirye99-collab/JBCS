@@ -52,11 +52,12 @@ export default function AccountingReviewPage() {
   }
 
   async function post(source: Source) {
-    const mapping = mappings[source.source_id];
+    const mappingKey = `${source.source_table}:${source.source_id}`;
+    const mapping = mappings[mappingKey];
     if (!mapping?.debit || !mapping?.credit) { setError("Choose both debit and credit accounts before posting."); return; }
     if (mapping.debit === mapping.credit) { setError("Debit and credit accounts must be different."); return; }
     if (!window.confirm(`Post ${labels[source.source_table] || source.source_table} ${source.reference || ""} for ${money(source.amount, source.currency)} to the general ledger? Review the classification first. This will not change the source record.`)) return;
-    setBusyId(source.source_id); setError(""); setNotice("");
+    setBusyId(mappingKey); setError(""); setNotice("");
     try {
       const response = await fetch("/api/saas/accounting/post-source", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -93,7 +94,7 @@ export default function AccountingReviewPage() {
             <tbody className="divide-y divide-slate-100">
               {!loading && filtered.length===0 && <tr><td colSpan={6} className="px-4 py-12 text-center text-slate-500"><BookOpen size={22} className="mx-auto mb-2 text-slate-300"/>{sources.length===0 ? "No unposted source records found." : "No records match your filters."}</td></tr>}
               {filtered.map(source => {
-                const key = source.source_id;
+                const key = `${source.source_table}:${source.source_id}`;
                 const mapping = mappings[key] || { debit:"", credit:"" };
                 const options = accounts.filter(a => a.currency.trim() === source.currency);
                 const details = source.details || {};
