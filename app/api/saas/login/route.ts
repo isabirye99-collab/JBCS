@@ -84,10 +84,14 @@ export async function POST(request: NextRequest) {
 
     const memberships = await getWorkspaceForUser(String(auth.user.id));
 
-    if (memberships?.length === 1) {
-      const workspaceId = memberships[0].workspace_id;
+    // Prefer the JBCS workspace for accounts that also belong to another workspace.
+    // For other multi-workspace accounts, do not guess which workspace they intend to use.
+    const preferredWorkspace =
+      memberships?.find((item: any) => item.business_workspaces?.slug === "jbcs") ??
+      (memberships?.length === 1 ? memberships[0] : null);
 
-      response.cookies.set("johden_selected_workspace", workspaceId, {
+    if (preferredWorkspace?.workspace_id) {
+      response.cookies.set("johden_selected_workspace", preferredWorkspace.workspace_id, {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
         sameSite: "lax",
