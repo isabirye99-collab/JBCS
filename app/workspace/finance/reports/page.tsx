@@ -361,16 +361,11 @@ export default function FinanceReportsPage() {
 
   const invoiced = reportInvoices.reduce((sum, row) => sum + amount(row), 0);
   const collectionRecords = [...reportPayments, ...reportDirectSalesReceipts];
-  const collected = collectionRecords.reduce((sum, row) => sum + amount(row), 0);
   const spent = reportExpenses.reduce((sum, row) => sum + amount(row), 0);
 
   // Supplier payments are cash outflows, not additional expense records.
   // Keep them separate so an expense linked to a supplier payment is not
   // added to the expense total a second time.
-  const supplierPaid = reportSupplierPayments.reduce(
-    (sum, row) => sum + amount(row),
-    0
-  );
 
   // Never net amounts from different currencies without an exchange-rate source.
   const cashMovementByCurrency = (() => {
