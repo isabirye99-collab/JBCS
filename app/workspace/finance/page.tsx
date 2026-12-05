@@ -1131,33 +1131,7 @@ export default function FinanceDashboardPage() {
                   </div>
                 </div>
 
-                <div className="overflow-hidden rounded-2xl bg-gradient-to-br from-blue-800 via-blue-700 to-indigo-800 p-5 text-white shadow-sm sm:p-6">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-sm font-medium text-blue-100">
-                        Outstanding payments
-                      </p>
-                      <p className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
-                        {money(stats.outstanding)}
-                      </p>
-                      <p className="mt-2 text-xs leading-5 text-blue-100">
-                        {stats.overdueCount} overdue invoice
-                        {stats.overdueCount === 1 ? "" : "s"} need
-                        {stats.overdueCount === 1 ? "s" : ""} attention.
-                      </p>
-                    </div>
-                    <div className="rounded-xl bg-slate-50 p-3">
-                      <Activity size={18} />
-                    </div>
-                  </div>
-                  <Link
-                    href="/workspace/finance/invoices"
-                    className="mt-5 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-blue-800 transition hover:bg-blue-50"
-                  >
-                    Review invoices
-                    <ArrowRight size={16} />
-                  </Link>
-                </div>
+
               </div>
             </section>
 
