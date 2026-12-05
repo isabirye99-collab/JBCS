@@ -21,7 +21,7 @@ const amount = (value: number | string, currency = "UGX") => {
   catch { return `${currency} ${Number(value || 0).toLocaleString("en-UG")}`; }
 };
 const dateLabel = (value?: string | null) => value ? new Date(value + "T00:00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "No due date";
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Kampala", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 const blank = () => ({ obligation_type: "loan", lender_type: "individual", lender_name: "", lender_contact: "", reference_number: "", description: "", currency: "UGX", original_amount: "", outstanding_amount: "", interest_rate: "", interest_type: "unspecified", received_or_incurred_date: today(), due_date: "", repayment_frequency: "flexible", notes: "" });
 
 export default function MoneyOwedPage() {
