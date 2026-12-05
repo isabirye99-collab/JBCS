@@ -80,7 +80,7 @@ const money = (value: number, currency = "UGX") =>
   `${currency} ${Math.round(value).toLocaleString("en-UG")}`;
 
 const localDate = (date: Date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Kampala", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
 
 const labelDate = (value: string) => {
   if (!value) return "—";
