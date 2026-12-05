@@ -142,14 +142,10 @@ const navigation: { heading: string; items: NavItem[] }[] = [
         icon: FilePlus2,
       },
       {
-        label: "Sales Receipts",
-        href: "/workspace/finance/sales-receipts",
-        icon: Receipt,
-      },
-      {
-        label: "Payments",
+        label: "Receipts & Payments",
         href: "/workspace/finance/payments",
         icon: CreditCard,
+      },
       },
     ],
   },
