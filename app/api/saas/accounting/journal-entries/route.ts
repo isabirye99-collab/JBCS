@@ -33,7 +33,7 @@ export async function GET() {
   return NextResponse.json({
     accounts,
     entries: entries.map(entry => {
-      const entryLines = lines.filter(line => line.journal_entry_id === entry.id).map(line => ({
+      const entryLines: Array<Record<string, unknown>> = lines.filter(line => line.journal_entry_id === entry.id).map(line => ({
         ...line,
         account_code: accountMap.get(String(line.account_id))?.account_code ?? "",
         account_name: accountMap.get(String(line.account_id))?.account_name ?? "Unknown account"
