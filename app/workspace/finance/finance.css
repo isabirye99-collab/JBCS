@@ -1719,7 +1719,7 @@ main.jbcs-finance-page.jbcs-supplier-payments-page{
 }
 .jbcs-sales-receipts-page h1{
   color:#25232a;
-  font-size:clamp(1.9rem,2.8vw,2.35rem)!important;
+  font-size:clamp(1.65rem,2.3vw,2rem)!important;
   letter-spacing:-.045em;
 }
 .jbcs-sales-receipts-page .jbcs-direct-receipts-panel,
@@ -1842,9 +1842,9 @@ main.jbcs-finance-page.jbcs-supplier-payments-page{
 }
 .jbcs-customers-page .jbcs-customers-content > div:first-child h2{
   color:#25232a;
-  font-size:clamp(1.8rem,2.6vw,2.2rem);
-  line-height:1.15;
-  letter-spacing:-.04em;
+  font-size:clamp(1.35rem,2vw,1.65rem);
+  line-height:1.2;
+  letter-spacing:-.035em;
 }
 .jbcs-customers-page input:not([type="checkbox"]):not([type="radio"]),
 .jbcs-customers-page select,
