@@ -6,7 +6,7 @@ declare inv public.invoices%rowtype; existing_source public.accounting_journal_s
 begin
   select * into inv from public.invoices where id=p_invoice_id and workspace_id=p_workspace_id for update;
   if not found then raise exception 'Invoice not found in this workspace'; end if;
-  if inv.status not in ('sent','paid') then raise exception 'Only sent or paid invoices can be posted'; end if;
+  if lower(coalesce(inv.status,'draft')) not in ('sent','issued','overdue','paid','partially_paid','part_paid','partially paid') then raise exception 'Only issued, sent or paid invoices can be posted'; end if;
   if inv.total<=0 or round(inv.total,2)<>round(coalesce(inv.subtotal,0)+coalesce(inv.tax_amount,0),2) then
     raise exception 'Invoice total does not reconcile with subtotal and tax';
   end if;
