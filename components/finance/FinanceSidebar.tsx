@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BarChart3,
+  BookOpen,
   CircleDollarSign,
   CreditCard,
   FileCheck,
@@ -39,6 +40,7 @@ const navigation = [
   { label: "Loans", href: "/workspace/finance/loans", icon: Landmark },
   { label: "Money Owed", href: "/workspace/finance/money-owed", icon: Receipt },
   { label: "Owner Income & Commissions", href: "/workspace/finance/owner-income", icon: CircleDollarSign },
+  { label: "Chart of Accounts", href: "/workspace/finance/accounts", icon: BookOpen },
   { label: "Reports", href: "/workspace/finance/reports", icon: BarChart3 },
   { label: "Settings", href: "/workspace/settings", icon: Settings },
 ];
