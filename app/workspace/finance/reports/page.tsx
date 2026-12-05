@@ -583,6 +583,7 @@ export default function FinanceReportsPage() {
                 { title: "Customer statements", description: "Customer balances and activity", href: "/workspace/finance/reports/customer-statements", icon: UsersRound, tone: "bg-emerald-50 text-emerald-700" },
                 { title: "Profit & loss", description: "Income, expenses and net result", href: "/workspace/finance/reports/profit-loss", icon: TrendingUp, tone: "bg-sky-50 text-sky-700" },
                 { title: "Balance sheet", description: "Assets, liabilities and equity", href: "/workspace/finance/reports/balance-sheet", icon: PieChart, tone: "bg-orange-50 text-orange-700" },
+                { title: "Trial balance", description: "Posted debit and credit balances by account", href: "/workspace/finance/reports/trial-balance", icon: FileBarChart, tone: "bg-rose-50 text-rose-700" },
               ].map((report) => {
                 const Icon = report.icon;
                 return (
