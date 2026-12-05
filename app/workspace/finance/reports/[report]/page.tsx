@@ -6,9 +6,9 @@ import "../../finance.css";
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Download, FileBarChart, FileText, Receipt, Wallet, UsersRound, CreditCard, TrendingUp } from "lucide-react";
 
 type Row = Record<string, unknown> & { id?: string; currency?: string; status?: string };
+type LedgerRow = Row & { account_id?: string; account_code?: string; account_name?: string; account_type?: string; debit?: number; credit?: number; balance?: number; debit_balance?: number; credit_balance?: number };
 type Customer = Row & { name?: string; email?: string; phone?: string };
 type Column = [string, string];
 
@@ -47,7 +47,7 @@ export default function FinanceReportDetailPage() {
   const [ownerEntries, setOwnerEntries] = useState<Row[]>([]);
   const [ownerPayments, setOwnerPayments] = useState<Row[]>([]);
   const [salesReceipts, setSalesReceipts] = useState<Row[]>([]);
-  const [ledgerRows, setLedgerRows] = useState<Row[]>([]);
+  const [ledgerRows, setLedgerRows] = useState<LedgerRow[]>([]);
   const [customerId, setCustomerId] = useState("");
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
@@ -119,8 +119,8 @@ export default function FinanceReportDetailPage() {
   const totalSupplierPaid = periodSupplierPayments.reduce((sum, row) => sum + amountOf(row), 0);
   const totalOwnerReceived = periodOwnerPayments.reduce((sum, row) => sum + amountOf(row), 0);
   const statementBalance = customerInvoices.reduce((sum, row) => sum + outstandingFor(row), 0);
-  const periodLedgerRows = useMemo(() => ["balance-sheet","trial-balance"].includes(report.slug) ? ledgerRows.filter(row => !end || dateOf(row) !== "" && dateOf(row) <= end) : ledgerRows.filter(inPeriod), [ledgerRows, start, end, report.slug]);
-  const ledgerAccountTotals = useMemo<Row[]>(() => {
+  const periodLedgerRows = useMemo<LedgerRow[]>(() => ["balance-sheet","trial-balance"].includes(report.slug) ? ledgerRows.filter(row => !end || dateOf(row) !== "" && dateOf(row) <= end) : ledgerRows.filter(inPeriod), [ledgerRows, start, end, report.slug]);
+  const ledgerAccountTotals = useMemo<LedgerRow[]>(() => {
     const grouped = new Map<string, Row>();
     for (const line of periodLedgerRows) {
       const key = `${String(line.account_id)}:${String(line.currency || "UGX")}`;
@@ -145,14 +145,14 @@ export default function FinanceReportDetailPage() {
   const ledgerAssets = ledgerAccountTotals.filter(row => row.account_type === "asset").reduce((sum,row)=>sum+Number(row.balance||0),0);
   const ledgerLiabilities = ledgerAccountTotals.filter(row => row.account_type === "liability").reduce((sum,row)=>sum+Number(row.balance||0),0);
   const ledgerEquityAccounts = ledgerAccountTotals.filter(row => row.account_type === "equity").reduce((sum,row)=>sum+Number(row.balance||0),0);
-  const ledgerTrialRows: Row[] = ledgerAccountTotals.map(row => ({
+  const ledgerTrialRows: LedgerRow[] = ledgerAccountTotals.map(row => ({
     ...row,
     debit_balance: Math.max(0, Number(row.debit || 0) - Number(row.credit || 0)),
     credit_balance: Math.max(0, Number(row.credit || 0) - Number(row.debit || 0)),
   }));
   const ledgerTrialDebits = ledgerTrialRows.reduce((sum,row)=>sum+Number(row.debit_balance||0),0);
   const ledgerTrialCredits = ledgerTrialRows.reduce((sum,row)=>sum+Number(row.credit_balance||0),0);
-  const ledgerReportRows: Row[] = report.slug === "profit-loss"
+  const ledgerReportRows: LedgerRow[] = report.slug === "profit-loss"
     ? ledgerAccountTotals.filter(row => ["income","expense"].includes(String(row.account_type)))
     : report.slug === "balance-sheet"
       ? [...ledgerAccountTotals.filter(row => ["asset","liability","equity"].includes(String(row.account_type))), { id:"current-period-earnings", account_code:"", account_name:"Current period earnings", account_type:"equity", currency:"UGX", balance:ledgerNetIncome, debit:0, credit:0 }]
@@ -247,8 +247,8 @@ export default function FinanceReportDetailPage() {
         </nav>
         
         <div className="mb-6 flex items-center justify-between gap-3">
-          <Link href="/workspace/finance/reports" className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-[#F3192D]"><ArrowLeft size={17} /> Reports & Analytics</Link>
-          <button type="button" onClick={exportCSV} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold shadow-sm"><Download size={16} /> Export CSV</button>
+          <Link href="/workspace/finance/reports" className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-[#F3192D]">← Reports & Analytics</Link>
+          <button type="button" onClick={exportCSV} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold shadow-sm">↓ Export CSV</button>
         </div>
         <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
           <div><p className="text-xs font-bold uppercase tracking-[.18em] text-[#F3192D]">JOHDEN BUSINESS SUITE / REPORTS</p><h1 className="mt-2 text-3xl font-bold tracking-tight">{report.title}</h1><p className="mt-2 max-w-3xl text-sm text-slate-500">{report.description}</p></div>
@@ -289,7 +289,7 @@ export default function FinanceReportDetailPage() {
 
             {["balance-sheet","trial-balance"].includes(report.slug) && <section className="mb-5 rounded-2xl border border-amber-200 bg-amber-50/40 p-4"><h2 className="font-bold">{report.slug === "balance-sheet" ? "Balance-sheet completeness" : "Trial-balance control"}</h2><p className="mt-1 text-sm text-slate-600">{report.slug === "balance-sheet" ? "Balances reflect posted entries only. Opening balances have not been loaded, so this is not yet a complete statutory balance sheet." : "A balanced trial balance confirms posted journal debits equal credits; it does not by itself confirm every source transaction has been entered."}</p><div className="mt-3 flex flex-wrap gap-2"><Link href="/workspace/finance/accounting-review" className="rounded-lg bg-[#F3192D] px-3 py-2 text-xs font-semibold text-white">Review unposted transactions</Link><Link href="/workspace/finance/journal-entries" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700">Journal entries</Link></div><div className="mt-4"><DataTable rows={ledgerReportRows} columns={columns} /></div></section>}
 
-            {["sales", "expenses", "supplier-payments", "owner-income"].includes(report.slug) && <section className="mb-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="mb-4 flex items-start justify-between gap-3"><div><h2 className="font-bold">{report.title} register</h2><p className="mt-1 text-xs text-slate-500">Source: {report.source}. Export CSV to download these records.</p></div><span className="rounded-xl bg-rose-50 p-2.5 text-[#F3192D]"><TrendingUp size={20} /></span></div><DataTable rows={rows} columns={columns} /></section>}
+            {["sales", "expenses", "supplier-payments", "owner-income"].includes(report.slug) && <section className="mb-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="mb-4 flex items-start justify-between gap-3"><div><h2 className="font-bold">{report.title} register</h2><p className="mt-1 text-xs text-slate-500">Source: {report.source}. Export CSV to download these records.</p></div><span className="rounded-xl bg-rose-50 p-2.5 text-[#F3192D]">↗</span></div><DataTable rows={rows} columns={columns} /></section>}
           </>
         )}
       </main>
