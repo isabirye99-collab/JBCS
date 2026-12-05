@@ -49,6 +49,7 @@ export default function FinanceReportDetailPage() {
   const [salesReceipts, setSalesReceipts] = useState<Row[]>([]);
   const [ledgerRows, setLedgerRows] = useState<LedgerRow[]>([]);
   const [customerId, setCustomerId] = useState("");
+  const [currencyFilter, setCurrencyFilter] = useState("UGX");
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [loading, setLoading] = useState(true);
@@ -100,12 +101,17 @@ export default function FinanceReportDetailPage() {
     const date = dateOf(row);
     return (!start || (date !== "" && date >= start)) && (!end || (date !== "" && date <= end));
   };
-  const periodInvoices = useMemo(() => invoices.filter(inPeriod), [invoices, start, end]);
-  const periodPayments = useMemo(() => payments.filter(inPeriod), [payments, start, end]);
-  const periodExpenses = useMemo(() => expenses.filter(inPeriod), [expenses, start, end]);
-  const periodSupplierPayments = useMemo(() => supplierPayments.filter(inPeriod), [supplierPayments, start, end]);
-  const periodOwnerPayments = useMemo(() => ownerPayments.filter(inPeriod), [ownerPayments, start, end]);
-  const periodSalesReceipts = useMemo(() => salesReceipts.filter(inPeriod), [salesReceipts, start, end]);
+  const inCurrency = (row: Row) => String(row.currency || "UGX").trim().toUpperCase() === currencyFilter;
+  const availableCurrencies = useMemo(() => [...new Set([
+    ...invoices, ...payments, ...expenses, ...supplierPayments, ...ownerEntries, ...ownerPayments, ...salesReceipts, ...ledgerRows,
+  ].map(row => String(row.currency || "UGX").trim().toUpperCase()).filter(value => /^[A-Z]{3}$/.test(value)))].sort(), [invoices, payments, expenses, supplierPayments, ownerEntries, ownerPayments, salesReceipts, ledgerRows]);
+  const periodInvoices = useMemo(() => invoices.filter(row => inPeriod(row) && inCurrency(row)), [invoices, start, end, currencyFilter]);
+  const periodPayments = useMemo(() => payments.filter(row => inPeriod(row) && inCurrency(row)), [payments, start, end, currencyFilter]);
+  const periodExpenses = useMemo(() => expenses.filter(row => inPeriod(row) && inCurrency(row)), [expenses, start, end, currencyFilter]);
+  const periodSupplierPayments = useMemo(() => supplierPayments.filter(row => inPeriod(row) && inCurrency(row)), [supplierPayments, start, end, currencyFilter]);
+  const periodOwnerEntries = useMemo(() => ownerEntries.filter(row => inPeriod(row) && inCurrency(row)), [ownerEntries, start, end, currencyFilter]);
+  const periodOwnerPayments = useMemo(() => ownerPayments.filter(row => inPeriod(row) && inCurrency(row)), [ownerPayments, start, end, currencyFilter]);
+  const periodSalesReceipts = useMemo(() => salesReceipts.filter(row => inPeriod(row) && inCurrency(row)), [salesReceipts, start, end, currencyFilter]);
   const customer = customers.find(item => String(item.id) === customerId) || null;
   const customerInvoices = periodInvoices.filter(invoice => String(invoice.contact_id ?? (invoice.business_contacts as Row | undefined)?.id ?? "") === customerId);
   const customerInvoiceIds = new Set(customerInvoices.map(invoice => String(invoice.id || "")));
@@ -119,7 +125,7 @@ export default function FinanceReportDetailPage() {
   const totalSupplierPaid = periodSupplierPayments.reduce((sum, row) => sum + amountOf(row), 0);
   const totalOwnerReceived = periodOwnerPayments.reduce((sum, row) => sum + amountOf(row), 0);
   const statementBalance = customerInvoices.reduce((sum, row) => sum + outstandingFor(row), 0);
-  const periodLedgerRows = useMemo<LedgerRow[]>(() => ["balance-sheet","trial-balance"].includes(report.slug) ? ledgerRows.filter(row => !end || dateOf(row) !== "" && dateOf(row) <= end) : ledgerRows.filter(inPeriod), [ledgerRows, start, end, report.slug]);
+  const periodLedgerRows = useMemo<LedgerRow[]>(() => ["balance-sheet","trial-balance"].includes(report.slug) ? ledgerRows.filter(row => inCurrency(row) && (!end || dateOf(row) !== "" && dateOf(row) <= end)) : ledgerRows.filter(row => inPeriod(row) && inCurrency(row)), [ledgerRows, start, end, report.slug, currencyFilter]);
   const ledgerAccountTotals = useMemo<LedgerRow[]>(() => {
     const grouped = new Map<string, LedgerRow>();
     for (const line of periodLedgerRows) {
@@ -182,7 +188,7 @@ export default function FinanceReportDetailPage() {
     : report.slug === "supplier-payments"
     ? [["Supplier payments", money(totalSupplierPaid)], ["Transactions", String(periodSupplierPayments.length)], ["Linked expenses", String(periodSupplierPayments.filter(row => row.expense_id).length)], ["Standalone payments", String(periodSupplierPayments.filter(row => !row.expense_id).length)]]
     : report.slug === "owner-income"
-    ? [["Received", money(totalOwnerReceived)], ["Payment transactions", String(periodOwnerPayments.length)], ["Income entries", String(ownerEntries.length)], ["Outstanding entries", String(ownerEntries.filter(row => Number(row.amount) > Number(row.amount_received)).length)]]
+    ? [["Received", money(totalOwnerReceived)], ["Payment transactions", String(periodOwnerPayments.length)], ["Income entries", String(periodOwnerEntries.length)], ["Outstanding entries", String(periodOwnerEntries.filter(row => Number(row.amount) > Number(row.amount_received)).length)]]
     : report.slug === "customer-statements"
     ? [["Customer", customer?.name || "Not selected"], ["Invoices", String(customerInvoices.length)], ["Payments", money(customerPayments.reduce((sum, row) => sum + amountOf(row), 0))], ["Outstanding", money(statementBalance)]]
     : report.slug === "profit-loss"
@@ -272,7 +278,7 @@ export default function FinanceReportDetailPage() {
           <label className="text-xs font-semibold text-slate-500">From<input type="date" value={start} onChange={event => setStart(event.target.value)} className="mt-1 block rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800" /></label>
           <label className="text-xs font-semibold text-slate-500">To<input type="date" value={end} onChange={event => setEnd(event.target.value)} className="mt-1 block rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800" /></label>
           {report.slug === "customer-statements" && <label className="min-w-[240px] flex-1 text-xs font-semibold text-slate-500">Customer<select value={customerId} onChange={event => setCustomerId(event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800"><option value="">Choose a customer…</option>{customers.map(item => <option key={String(item.id)} value={String(item.id)}>{item.name}</option>)}</select></label>}
-          <span className="ml-auto text-xs text-slate-400">Profit & Loss uses the selected period; Balance Sheet and Trial Balance show posted balances through the end date.</span>
+          <label className="text-xs font-semibold text-slate-500">Currency<select value={currencyFilter} onChange={event => setCurrencyFilter(event.target.value)} className="mt-1 block min-w-[120px] rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800"><option value="UGX">UGX</option>{availableCurrencies.filter(value => value !== "UGX").map(value => <option key={value} value={value}>{value}</option>)}</select></label><span className="ml-auto text-xs text-slate-400">Totals show one currency at a time. Profit & Loss uses the selected period; Balance Sheet and Trial Balance show posted balances through the end date.</span>
         </section>
 
         {error && <div role="alert" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{error}</div>}
