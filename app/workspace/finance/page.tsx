@@ -907,18 +907,7 @@ export default function FinanceDashboardPage() {
               </div>
             )}
 
-            <section aria-label="Key business and finance metrics" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5 xl:gap-5">
-              <MetricCard
-                title="Total customers"
-                value={
-                  loading && customers.length === 0
-                    ? "—"
-                    : customers.length.toLocaleString("en-UG")
-                }
-                detail="Customers registered in your workspace"
-                icon={Users}
-                tone="blue"
-              />
+            <section aria-label="Key business and finance metrics" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:gap-5">
               <MetricCard
                 title="Outstanding invoices"
                 value={
