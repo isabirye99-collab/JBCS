@@ -2,6 +2,7 @@
 
 import FinanceSidebar from "@/components/finance/FinanceSidebar";
 
+import Link from "next/link";
 import { LayoutDashboard, UsersRound, Package, FileText, FilePlus2, Receipt, CreditCard, Search, RefreshCw, Printer, ArrowLeft, CheckCircle2, Wallet, FileBarChart, Settings, Plus, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 
