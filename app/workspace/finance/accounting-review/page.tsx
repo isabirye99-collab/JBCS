@@ -70,8 +70,12 @@ export default function AccountingReviewPage() {
       (!q || [labels[s.source_table],s.reference,s.date,s.currency,JSON.stringify(s.details)].join(" ").toLowerCase().includes(q)));
   }, [sources, search, filter]);
 
-  function setMapping(id: string, key: "debit" | "credit", value: string) {
-    setMappings(current => ({ ...current, [id]: { debit: current[id]?.debit || "", credit: current[id]?.credit || "", [key]: value } }));
+  function setMapping(id: string, key: "debit" | "credit", value: string, source: Source) {
+    const suggested = suggestedMapping(source, accounts.filter(a => a.currency.trim().toUpperCase() === source.currency.trim().toUpperCase()));
+    setMappings(current => {
+      const existing = current[id] || suggested;
+      return { ...current, [id]: { ...existing, [key]: value } };
+    });
   }
 
   async function post(source: Source) {
@@ -121,16 +125,16 @@ export default function AccountingReviewPage() {
               {!loading && filtered.length===0 && <tr><td colSpan={6} className="px-4 py-12 text-center text-slate-500"><BookOpen size={22} className="mx-auto mb-2 text-slate-300"/>{sources.length===0 ? "No unposted source records found." : "No records match your filters."}</td></tr>}
               {filtered.map(source => {
                 const key = `${source.source_table}:${source.source_id}`;
-                const mapping = mappings[key] || { debit:"", credit:"" };
-                const options = accounts.filter(a => a.currency.trim() === source.currency);
+                const mapping = mappings[key] || suggestedMapping(source, accounts.filter(a => a.currency.trim().toUpperCase() === source.currency.trim().toUpperCase()));
+                const options = accounts.filter(a => a.currency.trim().toUpperCase() === source.currency.trim().toUpperCase());
                 const details = source.details || {};
                 const detailText = String(details.description || details.category || details.loan_name || details.lender_name || details.recipient || details.obligation_type || "");
                 return <tr key={source.source_table+":"+key} className="align-top hover:bg-slate-50/70">
                   <td className="max-w-[260px] px-3 py-3"><div className="font-semibold text-slate-800">{labels[source.source_table] || source.source_table}</div><div className="mt-1 break-words text-slate-500">{source.reference || key.slice(0,8)}</div>{detailText && <div className="mt-1 break-words text-[11px] text-slate-400">{detailText}</div>}</td>
                   <td className="whitespace-nowrap px-3 py-3 text-slate-600">{source.date || "—"}</td>
                   <td className="whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums">{money(source.amount,source.currency)}</td>
-                  <td className="px-3 py-2"><select aria-label={`Debit account for ${source.reference}`} value={mapping.debit} onChange={e=>setMapping(key,"debit",e.target.value,suggested)} className="w-[230px] rounded-md border border-slate-200 bg-white px-2 py-2 outline-none focus:border-[#F3192D]"><option value="">Choose debit…</option>{options.map(a=><option key={a.id} value={a.account_code}>{a.account_code} — {a.account_name}</option>)}</select></td>
-                  <td className="px-3 py-2"><select aria-label={`Credit account for ${source.reference}`} value={mapping.credit} onChange={e=>setMapping(key,"credit",e.target.value,suggested)} className="w-[230px] rounded-md border border-slate-200 bg-white px-2 py-2 outline-none focus:border-[#F3192D]"><option value="">Choose credit…</option>{options.map(a=><option key={a.id} value={a.account_code}>{a.account_code} — {a.account_name}</option>)}</select></td>
+                  <td className="px-3 py-2"><select aria-label={`Debit account for ${source.reference}`} value={mapping.debit} onChange={e=>setMapping(key,"debit",e.target.value,source)} className="w-[230px] rounded-md border border-slate-200 bg-white px-2 py-2 outline-none focus:border-[#F3192D]"><option value="">Choose debit…</option>{options.map(a=><option key={a.id} value={a.account_code}>{a.account_code} — {a.account_name}</option>)}</select></td>
+                  <td className="px-3 py-2"><select aria-label={`Credit account for ${source.reference}`} value={mapping.credit} onChange={e=>setMapping(key,"credit",e.target.value,source)} className="w-[230px] rounded-md border border-slate-200 bg-white px-2 py-2 outline-none focus:border-[#F3192D]"><option value="">Choose credit…</option>{options.map(a=><option key={a.id} value={a.account_code}>{a.account_code} — {a.account_name}</option>)}</select></td>
                   <td className="whitespace-nowrap px-3 py-2 text-right"><button type="button" onClick={()=>void post(source)} disabled={busyId===key || loading} className="rounded-md bg-[#F3192D] px-3 py-2 font-semibold text-white hover:bg-[#d41427] disabled:opacity-50">{busyId===key ? "Posting…" : "Post"}</button></td>
                 </tr>;
               })}
