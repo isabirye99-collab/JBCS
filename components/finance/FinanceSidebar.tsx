@@ -41,6 +41,7 @@ const navigation = [
   { label: "Money Owed", href: "/workspace/finance/money-owed", icon: Receipt },
   { label: "Owner Income & Commissions", href: "/workspace/finance/owner-income", icon: CircleDollarSign },
   { label: "Chart of Accounts", href: "/workspace/finance/accounts", icon: BookOpen },
+  { label: "Journal Entries", href: "/workspace/finance/journal-entries", icon: BookOpen },
   { label: "Reports", href: "/workspace/finance/reports", icon: BarChart3 },
   { label: "Settings", href: "/workspace/settings", icon: Settings },
 ];
