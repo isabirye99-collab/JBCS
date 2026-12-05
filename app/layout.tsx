@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import PWARegister from "@/components/pwa/PWARegister";
 import "./globals.css";
 import "./finance/finance.css";
@@ -13,7 +13,6 @@ export const metadata: Metadata = {
     "Johden helps businesses grow through business consultancy, marketing and branding, software development, research, analytics and creative services.",
   applicationName: "JBCS Finance",
   manifest: "/manifest.webmanifest",
-  themeColor: "#b91c1c",
   appleWebApp: {
     capable: true,
     title: "JBCS Finance",
@@ -27,6 +26,10 @@ export const metadata: Metadata = {
     "branding",
     "Johden Business Consultancy Services",
   ],
+};
+
+export const viewport: Viewport = {
+  themeColor: "#b91c1c",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
