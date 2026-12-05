@@ -1075,7 +1075,7 @@ main.jbcs-finance-page.jbcs-supplier-payments-page{
 .jbcs-supplier-payments-page .jbcs-finance-heading h1{
   margin:4px 0 9px;
   color:#25232a;
-  font-size:clamp(1.9rem,2.8vw,2.35rem)!important;
+  font-size:clamp(1.65rem,2.3vw,2rem)!important;
   letter-spacing:-.045em;
 }
 .jbcs-expenses-page .jbcs-finance-heading p:not(.jbcs-eyebrow),
