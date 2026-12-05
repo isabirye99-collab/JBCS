@@ -792,8 +792,8 @@ export default function FinanceReportsPage() {
 
               <section className={`${panel} report-profit-loss-panel mb-6`}>
                 <div className="report-section-heading mb-4">
-                  <h2 className="text-lg font-bold">Management Statement of Profit and Loss</h2>
-                  <p className="mt-1 text-sm text-slate-500">Source: invoice totals and standalone direct sales receipts, less expense records in the selected period, grouped by currency. Supplier payments are not subtracted again as expenses.</p><div className="mt-2 flex flex-wrap gap-3 text-sm"><Link href="/workspace/finance/invoices" className="font-semibold text-[#F3192D] hover:underline">Invoices</Link><Link href="/workspace/finance/sales-receipts" className="font-semibold text-[#F3192D] hover:underline">Sales receipts</Link><Link href="/workspace/finance/expenses" className="font-semibold text-[#F3192D] hover:underline">Expenses</Link></div>
+                  <h2 className="text-lg font-bold">Operational Revenue & Expense Snapshot</h2>
+                  <p className="mt-1 text-sm text-slate-500">Register-based overview grouped by currency. For the accounting Profit & Loss statement, use the posted-ledger report; unposted records are excluded there. Supplier payments are not subtracted again as expenses.</p><div className="mt-2 flex flex-wrap gap-3 text-sm"><Link href="/workspace/finance/invoices" className="font-semibold text-[#F3192D] hover:underline">Invoices</Link><Link href="/workspace/finance/sales-receipts" className="font-semibold text-[#F3192D] hover:underline">Sales receipts</Link><Link href="/workspace/finance/expenses" className="font-semibold text-[#F3192D] hover:underline">Expenses</Link></div>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[620px] text-left text-sm">
