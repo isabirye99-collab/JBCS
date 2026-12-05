@@ -103,3 +103,44 @@ alter table public.accounting_journal_entries enable row level security;
 alter table public.accounting_journal_lines enable row level security;
 revoke all on public.accounting_accounts, public.accounting_journal_entries, public.accounting_journal_lines from anon, authenticated;
 grant all on public.accounting_accounts, public.accounting_journal_entries, public.accounting_journal_lines to service_role;
+
+-- Prevent changes to journal lines once their entry is posted.
+create or replace function public.prevent_jbcs_posted_journal_line_change()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if exists (select 1 from public.accounting_journal_entries e where e.id = old.journal_entry_id and e.status <> 'draft') then
+    raise exception 'Lines on a posted or void journal entry cannot be changed';
+  end if;
+  return old;
+end;
+$$;
+drop trigger if exists prevent_jbcs_posted_journal_line_delete on public.accounting_journal_lines;
+create trigger prevent_jbcs_posted_journal_line_delete
+before delete on public.accounting_journal_lines
+for each row execute function public.prevent_jbcs_posted_journal_line_change();
+
+-- Validate the entry when it is changed from draft to posted.
+create or replace function public.assert_jbcs_journal_entry_balanced_on_post()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare debit_total numeric(18,2); credit_total numeric(18,2); line_count integer;
+begin
+  if new.status = 'posted' and old.status is distinct from 'posted' then
+    select coalesce(sum(debit),0), coalesce(sum(credit),0), count(*)
+      into debit_total, credit_total, line_count
+      from public.accounting_journal_lines where journal_entry_id = new.id and workspace_id = new.workspace_id;
+    if line_count < 2 or debit_total <> credit_total then
+      raise exception 'A posted journal entry must have at least two lines and equal debit and credit totals';
+    end if;
+    if new.posted_at is null then
+      new.posted_at := now();
+    end if;
+  elsif old.status = 'posted' and new.status <> 'posted' then
+    raise exception 'Posted journal entries cannot be reverted or voided; use a reversing entry';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists assert_jbcs_journal_entry_balanced_on_post on public.accounting_journal_entries;
+create trigger assert_jbcs_journal_entry_balanced_on_post
+before update of status on public.accounting_journal_entries
+for each row execute function public.assert_jbcs_journal_entry_balanced_on_post();
