@@ -84,13 +84,17 @@ export default function ExpensesPage() {
   const total = visible.reduce((sum, x) => sum + Number(x.amount || 0), 0);
   async function postExpenseToLedger(expense: Expense) {
     if (!isOnline) { setMessage("Connect to the internet before posting this expense to the general ledger."); return; }
-    if (!window.confirm(`Post expense “${expense.description}” (${money(Number(expense.amount), expense.currency)}) to the general ledger? This creates an accounting entry and does not change the expense record.`)) return;
+    const debitCode = window.prompt("Enter the debit account code from the Chart of Accounts for this expense. Check the category and supporting evidence first.");
+    if (!debitCode?.trim()) return;
+    const creditCode = window.prompt("Enter the credit account code from the Chart of Accounts matching how this expense was paid (cash, bank, mobile money, or payable).");
+    if (!creditCode?.trim()) return;
+    if (!window.confirm(`Post expense “${expense.description}” (${money(Number(expense.amount), expense.currency)}) using debit account ${debitCode.trim()} and credit account ${creditCode.trim()}? This creates an accounting entry and does not change the expense record.`)) return;
     setLedgerBusy(true); setMessage("");
     try {
       const response = await fetch("/api/saas/accounting/post-source", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ source_type: "expenses", source_id: expense.id }),
+        body: JSON.stringify({ source_type: "expenses", source_id: expense.id, debit_account_code: debitCode.trim(), credit_account_code: creditCode.trim() }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Expense could not be posted to the general ledger.");
