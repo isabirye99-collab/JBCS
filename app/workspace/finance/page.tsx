@@ -146,7 +146,6 @@ const navigation: { heading: string; items: NavItem[] }[] = [
         href: "/workspace/finance/payments",
         icon: CreditCard,
       },
-      },
     ],
   },
   {
