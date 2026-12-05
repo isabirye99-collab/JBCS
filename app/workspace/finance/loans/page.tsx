@@ -19,6 +19,7 @@ type Instalment = {
 };
 const money = (v: number|string|null|undefined, currency = "UGX") => new Intl.NumberFormat("en-UG", { style:"currency", currency, maximumFractionDigits:0 }).format(Number(v||0));
 const dateLabel = (v:string) => v ? new Date(v+"T00:00:00").toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"}) : "—";
+const todayInUganda = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Kampala", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 
 export default function LoansPage() {
   const [loans,setLoans] = useState<Loan[]>([]);
@@ -29,7 +30,7 @@ export default function LoansPage() {
   const [previewId,setPreviewId] = useState("");
   const [selected,setSelected] = useState<Instalment|null>(null);
   const [amount,setAmount] = useState("");
-  const [paidDate,setPaidDate] = useState(new Date().toISOString().slice(0,10));
+  const [paidDate,setPaidDate] = useState(todayInUganda());
   const [reference,setReference] = useState("");
   const [saving,setSaving] = useState(false);
   const [notice,setNotice] = useState("");
@@ -48,7 +49,7 @@ export default function LoansPage() {
 
   const loan = loans[0];
   const paidTotal = useMemo(()=>instalments.reduce((s,i)=>s+Number(i.amount_paid||0),0),[instalments]);
-  const overdue = useMemo(()=>instalments.filter(i=>i.status!=="paid"&&i.status!=="skipped"&&i.due_date<new Date().toISOString().slice(0,10)),[instalments]);
+  const overdue = useMemo(()=>instalments.filter(i=>i.status!=="paid"&&i.status!=="skipped"&&i.due_date<todayInUganda()),[instalments]);
   const filtered = useMemo(()=>instalments.filter(i=>{
     const haystack=[i.installment_number,i.due_date,i.status,i.payment_reference].join(" ").toLowerCase();
     return haystack.includes(query.toLowerCase());
@@ -57,7 +58,7 @@ export default function LoansPage() {
   const preview = filtered.find(item => item.id === previewId) || filtered[0] || null;
 
   function openPayment(item:Instalment) {
-    setSelected(item); setAmount(String(item.amount_paid||"")); setPaidDate(item.paid_date||new Date().toISOString().slice(0,10)); setReference(item.payment_reference||""); setNotice("");
+    setSelected(item); setAmount(String(item.amount_paid||"")); setPaidDate(item.paid_date||todayInUganda()); setReference(item.payment_reference||""); setNotice("");
   }
   async function savePayment(e:FormEvent) {
     e.preventDefault(); if(!selected) return;
