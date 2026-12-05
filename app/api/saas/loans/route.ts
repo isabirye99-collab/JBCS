@@ -8,6 +8,14 @@ const headers = (ctx: { serviceKey: string }) => ({
   "Content-Type": "application/json",
 });
 const base = (ctx: { url: string }) => `${ctx.url}/rest/v1`;
+const todayInUganda = () => new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Africa/Kampala", year: "numeric", month: "2-digit", day: "2-digit",
+}).format(new Date());
+const isValidCalendarDate = (value: string) => {
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+};
 
 export async function GET() {
   const ctx = await getSaasContext();
@@ -32,8 +40,8 @@ export async function PATCH(request: NextRequest) {
   const amount = Number(body.amount_paid);
   const paidDate = typeof body.paid_date === "string" ? body.paid_date : "";
   const reference = typeof body.payment_reference === "string" ? body.payment_reference.trim().slice(0, 160) : "";
-  if (!/^[0-9a-f-]{36}$/i.test(id) || !Number.isFinite(amount) || amount < 0 || !/^\d{4}-\d{2}-\d{2}$/.test(paidDate)) {
-    return NextResponse.json({ error: "Provide an instalment, a non-negative amount and a valid payment date." }, { status: 400 });
+  if (!/^[0-9a-f-]{36}$/i.test(id) || !Number.isFinite(amount) || amount < 0 || !isValidCalendarDate(paidDate) || paidDate > todayInUganda()) {
+    return NextResponse.json({ error: "Provide an instalment, a non-negative amount and a valid payment date that is not in the future (East Africa Time)." }, { status: 400 });
   }
   const h = { ...headers(ctx), Prefer: "return=representation" };
   const check = await fetch(`${base(ctx)}/business_loan_installments?id=eq.${encodeURIComponent(id)}&workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}&select=id,scheduled_amount`, { headers: h, cache: "no-store" });
