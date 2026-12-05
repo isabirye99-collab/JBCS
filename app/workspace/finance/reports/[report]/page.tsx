@@ -145,13 +145,18 @@ export default function FinanceReportDetailPage() {
   const ledgerAssets = ledgerAccountTotals.filter(row => row.account_type === "asset").reduce((sum,row)=>sum+Number(row.balance||0),0);
   const ledgerLiabilities = ledgerAccountTotals.filter(row => row.account_type === "liability").reduce((sum,row)=>sum+Number(row.balance||0),0);
   const ledgerEquityAccounts = ledgerAccountTotals.filter(row => row.account_type === "equity").reduce((sum,row)=>sum+Number(row.balance||0),0);
-  const ledgerTrialDebits = ledgerAccountTotals.reduce((sum,row)=>sum+Number(row.debit||0),0);
-  const ledgerTrialCredits = ledgerAccountTotals.reduce((sum,row)=>sum+Number(row.credit||0),0);
+  const ledgerTrialRows: Row[] = ledgerAccountTotals.map(row => ({
+    ...row,
+    debit_balance: Math.max(0, Number(row.debit || 0) - Number(row.credit || 0)),
+    credit_balance: Math.max(0, Number(row.credit || 0) - Number(row.debit || 0)),
+  }));
+  const ledgerTrialDebits = ledgerTrialRows.reduce((sum,row)=>sum+Number(row.debit_balance||0),0);
+  const ledgerTrialCredits = ledgerTrialRows.reduce((sum,row)=>sum+Number(row.credit_balance||0),0);
   const ledgerReportRows: Row[] = report.slug === "profit-loss"
     ? ledgerAccountTotals.filter(row => ["income","expense"].includes(String(row.account_type)))
     : report.slug === "balance-sheet"
       ? [...ledgerAccountTotals.filter(row => ["asset","liability","equity"].includes(String(row.account_type))), { id:"current-period-earnings", account_code:"", account_name:"Current period earnings", account_type:"equity", currency:"UGX", balance:ledgerNetIncome, debit:0, credit:0 }]
-      : ledgerAccountTotals;
+      : report.slug === "trial-balance" ? ledgerTrialRows : ledgerAccountTotals;
   const expenseCategories = useMemo(() => {
     const grouped = new Map<string, number>();
     for (const expense of periodExpenses) {
@@ -197,7 +202,7 @@ export default function FinanceReportDetailPage() {
     : ["profit-loss","balance-sheet"].includes(report.slug)
       ? [["account_code","Code"],["account_name","Account"],["account_type","Type"],["balance","Balance"],["currency","Currency"]]
       : report.slug === "trial-balance"
-        ? [["account_code","Code"],["account_name","Account"],["account_type","Type"],["debit","Debit"],["credit","Credit"],["currency","Currency"]]
+        ? [["account_code","Code"],["account_name","Account"],["account_type","Type"],["debit_balance","Debit balance"],["credit_balance","Credit balance"],["currency","Currency"]]
         : [["payment_date", "Payment date"], ["__entry", "Income / commission"], ["amount", "Amount"], ["currency", "Currency"], ["payment_method", "Method"], ["payment_reference", "Reference"]];
 
   function exportCSV() {
