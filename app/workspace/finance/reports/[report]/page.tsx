@@ -121,10 +121,10 @@ export default function FinanceReportDetailPage() {
   const statementBalance = customerInvoices.reduce((sum, row) => sum + outstandingFor(row), 0);
   const periodLedgerRows = useMemo<LedgerRow[]>(() => ["balance-sheet","trial-balance"].includes(report.slug) ? ledgerRows.filter(row => !end || dateOf(row) !== "" && dateOf(row) <= end) : ledgerRows.filter(inPeriod), [ledgerRows, start, end, report.slug]);
   const ledgerAccountTotals = useMemo<LedgerRow[]>(() => {
-    const grouped = new Map<string, Row>();
+    const grouped = new Map<string, LedgerRow>();
     for (const line of periodLedgerRows) {
       const key = `${String(line.account_id)}:${String(line.currency || "UGX")}`;
-      const current = grouped.get(key) || {
+      const current: LedgerRow = grouped.get(key) || {
         id: key, account_id: line.account_id, account_code: line.account_code, account_name: line.account_name,
         account_type: line.account_type, currency: line.currency || "UGX", debit: 0, credit: 0,
       };
