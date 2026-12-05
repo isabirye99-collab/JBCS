@@ -52,8 +52,6 @@ export async function GET() {
     const loanRows = sourceRows[2];
     const loanLookup = new Map(loanRows.map(row => [String(row.id), { currency: String(row.currency || "UGX").trim(), name: String(row.loan_name || "") }]));
     const sources: Array<Record<string, unknown>> = [];
-    const loanRows = await readJson<Array<Record<string, unknown>>>(requests[4]);
-    const loanLookup = new Map(loanRows.map(row => [String(row.id), { currency: String(row.currency || "UGX").trim(), name: String(row.loan_name || "") }]));
     for (let i = 0; i < specs.length; i++) {
       const [table] = specs[i];
       const rows = sourceRows[i];
