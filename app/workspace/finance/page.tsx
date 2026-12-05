@@ -92,6 +92,18 @@ type SupplierPayment = {
   notes?: string | null;
   created_at?: string | null;
 };
+type CustomerPayment = {
+  id: string;
+  payment_date?: string | null;
+  amount?: number | string | null;
+  created_at?: string | null;
+};
+type DirectSalesReceipt = {
+  id: string;
+  sale_date?: string | null;
+  total?: number | string | null;
+  created_at?: string | null;
+};
 
 type NavItem = {
   label: string;
@@ -131,7 +143,7 @@ const navigation: { heading: string; items: NavItem[] }[] = [
       },
       {
         label: "Sales Receipts",
-        href: "/workspace/finance/receipts",
+        href: "/workspace/finance/sales-receipts",
         icon: Receipt,
       },
       {
@@ -420,6 +432,8 @@ export default function FinanceDashboardPage() {
   const [obligations, setObligations] = useState<DashboardObligation[]>([]);
   const [obligationsAvailable, setObligationsAvailable] = useState(false);
   const [supplierPayments, setSupplierPayments] = useState<SupplierPayment[]>([]);
+  const [customerPayments, setCustomerPayments] = useState<CustomerPayment[]>([]);
+  const [directSalesReceipts, setDirectSalesReceipts] = useState<DirectSalesReceipt[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
@@ -478,8 +492,10 @@ export default function FinanceDashboardPage() {
         fetch("/api/saas/customers", { cache: "no-store", credentials: "same-origin" }),
         fetch("/api/saas/invoices", { cache: "no-store", credentials: "same-origin" }),
         fetch("/api/saas/expenses", { cache: "no-store", credentials: "same-origin" }),
+        fetch("/api/saas/payments", { cache: "no-store", credentials: "same-origin" }),
+        fetch("/api/saas/sales-receipts", { cache: "no-store", credentials: "same-origin" }),
       ];
-      const labels = ["customers", "invoices", "expenses"];
+      const labels = ["customers", "invoices", "expenses", "customer payments", "sales receipts"];
       if (effectivePlan === "pro") {
         requests.push(fetch("/api/saas/supplier-payments", { cache: "no-store", credentials: "same-origin" }));
         labels.push("supplier payments");
@@ -547,6 +563,12 @@ export default function FinanceDashboardPage() {
       const supplierPaymentPayload = data["supplier payments"] as
         | { payments?: SupplierPayment[]; migration_required?: boolean }
         | undefined;
+      const customerPaymentPayload = data["customer payments"] as
+        | { payments?: CustomerPayment[] }
+        | undefined;
+      const directSalesReceiptPayload = data["sales receipts"] as
+        | { receipts?: DirectSalesReceipt[] }
+        | undefined;
 
       setCustomers(
         Array.isArray(customerPayload?.customers)
@@ -566,6 +588,16 @@ export default function FinanceDashboardPage() {
       setSupplierPayments(
         Array.isArray(supplierPaymentPayload?.payments)
           ? supplierPaymentPayload.payments
+          : []
+      );
+      setCustomerPayments(
+        Array.isArray(customerPaymentPayload?.payments)
+          ? customerPaymentPayload.payments
+          : []
+      );
+      setDirectSalesReceipts(
+        Array.isArray(directSalesReceiptPayload?.receipts)
+          ? directSalesReceiptPayload.receipts
           : []
       );
       if (supplierPaymentPayload?.migration_required) {
@@ -633,16 +665,13 @@ export default function FinanceDashboardPage() {
       )
       .reduce((sum, payment) => sum + supplierPaymentAmount(payment), 0);
 
-    const monthlySales = invoices
-      .filter(
-        (invoice) =>
-          isPaid(invoice) &&
-          isThisMonth(invoice.issue_date ?? invoice.created_at)
-      )
-      .reduce(
-        (sum, invoice) => sum + invoiceAmount(invoice),
-        0
-      );
+    const monthlyInvoicePayments = customerPayments
+      .filter((payment) => isThisMonth(payment.payment_date ?? payment.created_at))
+      .reduce((sum, payment) => sum + asNumber(payment.amount), 0);
+    const monthlyDirectSales = directSalesReceipts
+      .filter((receipt) => isThisMonth(receipt.sale_date ?? receipt.created_at))
+      .reduce((sum, receipt) => sum + asNumber(receipt.total), 0);
+    const monthlySales = monthlyInvoicePayments + monthlyDirectSales;
 
     const recentCustomers = [...customers].sort(
       (a, b) =>
@@ -707,7 +736,7 @@ export default function FinanceDashboardPage() {
         )
         .slice(0, 5),
     };
-  }, [customers, invoices, expenses, supplierPayments, obligations]);
+  }, [customers, invoices, expenses, supplierPayments, obligations, customerPayments, directSalesReceipts]);
 
   const monthlyTrend = useMemo(() => {
     const now = new Date();
@@ -719,9 +748,13 @@ export default function FinanceDashboardPage() {
         const date = new Date(value);
         return !Number.isNaN(date.getTime()) && date >= monthStartDate && date < nextMonthDate;
       };
-      const sales = invoices
-        .filter((invoice) => isPaid(invoice) && inMonth(invoice.issue_date ?? invoice.created_at))
-        .reduce((sum, invoice) => sum + invoiceAmount(invoice), 0);
+      const invoicePaymentSales = customerPayments
+        .filter((payment) => inMonth(payment.payment_date ?? payment.created_at))
+        .reduce((sum, payment) => sum + asNumber(payment.amount), 0);
+      const directReceiptSales = directSalesReceipts
+        .filter((receipt) => inMonth(receipt.sale_date ?? receipt.created_at))
+        .reduce((sum, receipt) => sum + asNumber(receipt.total), 0);
+      const sales = invoicePaymentSales + directReceiptSales;
       const costs = expenses
         .filter((expense) => inMonth(expense.expense_date ?? expense.date ?? expense.created_at))
         .reduce((sum, expense) => sum + expenseAmount(expense), 0);
@@ -731,7 +764,7 @@ export default function FinanceDashboardPage() {
         expenses: costs,
       };
     });
-  }, [invoices, expenses]);
+  }, [invoices, expenses, customerPayments, directSalesReceipts]);
 
   const filteredInvoices = stats.recentInvoices.filter((invoice) => {
     const term = search.trim().toLowerCase();
