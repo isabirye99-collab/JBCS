@@ -23,7 +23,7 @@ begin
    for update;
   if not found then raise exception 'Invoice not found in this workspace'; end if;
   if inv.status not in ('sent','paid') then raise exception 'Only sent or paid invoices can be posted'; end if;
-  if inv.total <= 0 then raise exception 'Invoice total must be positive'; end if;
+  if inv.total <= 0 or round(inv.total,2) <> round(coalesce(inv.subtotal,0)+coalesce(inv.tax_amount,0),2) then raise exception 'Invoice total does not reconcile with subtotal and tax'; end if;
 
   select * into existing_source from public.accounting_journal_sources
    where workspace_id = p_workspace_id and source_table = 'invoices' and source_id = p_invoice_id;
