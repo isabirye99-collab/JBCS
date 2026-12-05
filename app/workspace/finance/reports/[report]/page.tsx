@@ -261,7 +261,8 @@ export default function FinanceReportDetailPage() {
                 <option value="owner-income">Owner Income &amp; Commissions</option>
                 <option value="customer-statements">Customer Statements</option>
                 <option value="profit-loss">Profit &amp; Loss</option>
-                <option value="balance-sheet">Balance Sheet</option>\n                <option value="trial-balance">Trial Balance</option>
+                <option value="balance-sheet">Balance Sheet</option>
+                <option value="trial-balance">Trial Balance</option>
               </select>
             </label>
             <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-500"><span className="block font-bold uppercase tracking-wide text-slate-400">Data source</span><span className="mt-1 block font-semibold text-slate-700">{report.source}</span></div>
