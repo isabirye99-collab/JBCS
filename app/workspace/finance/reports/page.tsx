@@ -314,7 +314,7 @@ export default function FinanceReportsPage() {
     });
     reportDirectSalesReceipts.forEach((row) => {
       const currency = String(row.currency ?? "UGX").toUpperCase();
-      ensure(currency).revenue += Number(row.total ?? 0) || 0;
+      ensure(currency).revenue += amount(row);
     });
     reportExpenses.forEach((row) => {
       const currency = String(row.currency ?? "UGX").toUpperCase();
@@ -360,7 +360,8 @@ export default function FinanceReportsPage() {
   }, [reportOwnerIncomePayments]);
 
   const invoiced = reportInvoices.reduce((sum, row) => sum + amount(row), 0);
-  const collected = reportPayments.reduce((sum, row) => sum + amount(row), 0);
+  const collectionRecords = [...reportPayments, ...reportDirectSalesReceipts];
+  const collected = collectionRecords.reduce((sum, row) => sum + amount(row), 0);
   const spent = reportExpenses.reduce((sum, row) => sum + amount(row), 0);
 
   // Supplier payments are cash outflows, not additional expense records.
@@ -699,8 +700,8 @@ export default function FinanceReportsPage() {
 
                 <Metric
                   title="Payments received"
-                  value={formatCurrencyTotals(reportPayments)}
-                  detail={`${reportPayments.length} customer payment record(s)`}
+                  value={formatCurrencyTotals(collectionRecords)}
+                  detail={`${reportPayments.length} customer payment(s) and ${reportDirectSalesReceipts.length} direct sales receipt(s)`}
                   icon={TrendingUp}
                   tone="bg-emerald-50 text-emerald-700"
                 />
@@ -760,7 +761,7 @@ export default function FinanceReportsPage() {
 
                 <article className={`${panel} report-breakdown-card report-cash-position-card`}>
                   <div className="report-section-heading mb-5"><h2 className="text-lg font-bold">Financial position</h2><p className="mt-1 text-sm text-slate-500">Cash movement summary for the selected period.</p></div>
-                  <div className="overflow-x-auto"><table className="w-full text-left text-sm"><tbody><tr className="border-b border-slate-100"><th className="p-3 font-medium text-slate-600">Customer collections</th><td className="p-3 text-right font-bold">{formatCurrencyTotals(reportPayments)}</td></tr><tr className="border-b border-slate-100"><th className="p-3 font-medium text-slate-600">Supplier payments</th><td className="p-3 text-right font-bold">{formatCurrencyTotals(reportSupplierPayments)}</td></tr><tr className="border-b border-slate-100"><th className="p-3 font-medium text-slate-600">Net customer-to-supplier movement</th><td className={`p-3 text-right text-lg font-bold ${collected-supplierPaid>=0?"text-emerald-700":"text-rose-700"}`}>{money(collected-supplierPaid)}</td></tr></tbody></table></div>
+                  <div className="overflow-x-auto"><table className="w-full text-left text-sm"><tbody><tr className="border-b border-slate-100"><th className="p-3 font-medium text-slate-600">Customer collections</th><td className="p-3 text-right font-bold">{formatCurrencyTotals(collectionRecords)}</td></tr><tr className="border-b border-slate-100"><th className="p-3 font-medium text-slate-600">Supplier payments</th><td className="p-3 text-right font-bold">{formatCurrencyTotals(reportSupplierPayments)}</td></tr><tr className="border-b border-slate-100"><th className="p-3 font-medium text-slate-600">Net customer-to-supplier movement</th><td className={`p-3 text-right text-lg font-bold ${collected-supplierPaid>=0?"text-emerald-700":"text-rose-700"}`}>{money(collected-supplierPaid)}</td></tr></tbody></table></div>
                   <p className="mt-4 text-xs leading-5 text-slate-400">Source: customer payment records and direct sales receipts less supplier payment records. This is a cash-movement summary, not a complete balance sheet; other expenses, transfers, tax, assets and liabilities are not included.</p><div className="mt-3 flex flex-wrap gap-3 text-sm"><Link href="/workspace/finance/payments" className="font-semibold text-[#F3192D] hover:underline">Customer payments</Link><Link href="/workspace/finance/supplier-payments" className="font-semibold text-[#F3192D] hover:underline">Supplier payments</Link></div>
                 </article>
               </section>
