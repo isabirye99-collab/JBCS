@@ -129,6 +129,7 @@ const navigation: { heading: string; items: NavItem[] }[] = [
     ],
   },
   {
+    // Keep each sales navigation entry as one object in this array.
     heading: "SALES",
     items: [
       {
