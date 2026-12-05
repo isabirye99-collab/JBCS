@@ -16,7 +16,7 @@ export async function GET() {
     ["expenses","id,expense_date,currency,amount,description,category,payment_method,supplier_contact_id", "expense_date.desc"],
     ["supplier_payments","id,payment_date,currency,amount,payment_method,payment_reference,expense_id,supplier_contact_id", "payment_date.desc"],
     ["business_loans","id,start_date,currency,original_principal,loan_name,lender_name,status", "start_date.desc"],
-    ["business_loan_installments","id,loan_id,installment_number,due_date,paid_date,currency,principal_due,interest_due,fees_due,scheduled_amount,amount_paid,status,payment_reference", "due_date.desc"],
+    ["business_loan_installments","id,loan_id,installment_number,due_date,paid_date,principal_due,interest_due,fees_due,scheduled_amount,amount_paid,status,payment_reference", "due_date.desc"],
     ["owner_income_entries","id,earned_date,currency,amount,amount_received,recipient,category,payer,description,status,entry_type", "earned_date.desc"],
     ["owner_commission_payments","id,payment_date,currency,amount,payment_method,payment_reference,entry_id", "payment_date.desc"],
     ["sales_receipts","id,sale_date,currency,subtotal,tax_amount,total,payment_method,payment_reference,receipt_number", "sale_date.desc"],
@@ -37,6 +37,8 @@ export async function GET() {
   const links = await requests[1].json() as Array<{ source_table: string; source_id: string }>;
   const posted = new Set(links.map(x => `${x.source_table}:${x.source_id}`));
   const sources: Array<Record<string, unknown>> = [];
+  const loanRows = await requests[4].json() as Array<Record<string, unknown>>;
+  const loanLookup = new Map(loanRows.map(row => [String(row.id), { currency: String(row.currency || "UGX").trim(), name: String(row.loan_name || "") }]));
   for (let i = 0; i < specs.length; i++) {
     const [table] = specs[i];
     const rows = await requests[i + 2].json() as Array<Record<string, unknown>>;
@@ -50,8 +52,9 @@ export async function GET() {
         : table === "business_obligations" ? Number(row.original_amount || 0)
         : Number(row.amount_paid ?? row.amount ?? 0);
       const date = String(row.expense_date || row.payment_date || row.start_date || row.paid_date || row.due_date || row.earned_date || row.sale_date || row.received_or_incurred_date || "");
-      const currency = String(row.currency || "UGX").trim();
-      const reference = String(row.receipt_number || row.payment_reference || row.loan_name || row.description || row.category || row.lender_name || row.recipient || row.id || "");
+      const loan = table === "business_loan_installments" ? loanLookup.get(String(row.loan_id)) : undefined;
+      const currency = String(row.currency || loan?.currency || "UGX").trim();
+      const reference = String(row.receipt_number || row.payment_reference || row.loan_name || loan?.name || row.description || row.category || row.lender_name || row.recipient || row.id || "");
       sources.push({ source_table: table, source_id: row.id, amount, currency, date, reference, details: row });
     }
   }
