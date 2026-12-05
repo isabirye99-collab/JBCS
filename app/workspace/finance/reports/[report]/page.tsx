@@ -119,7 +119,7 @@ export default function FinanceReportDetailPage() {
   const totalSupplierPaid = periodSupplierPayments.reduce((sum, row) => sum + amountOf(row), 0);
   const totalOwnerReceived = periodOwnerPayments.reduce((sum, row) => sum + amountOf(row), 0);
   const statementBalance = customerInvoices.reduce((sum, row) => sum + outstandingFor(row), 0);
-  const periodLedgerRows = useMemo(() => ledgerRows.filter(inPeriod), [ledgerRows, start, end]);
+  const periodLedgerRows = useMemo(() => ["balance-sheet","trial-balance"].includes(report.slug) ? ledgerRows.filter(row => !end || dateOf(row) !== "" && dateOf(row) <= end) : ledgerRows.filter(inPeriod), [ledgerRows, start, end, report.slug]);
   const ledgerAccountTotals = useMemo(() => {
     const grouped = new Map<string, Row>();
     for (const line of periodLedgerRows) {
@@ -266,7 +266,7 @@ export default function FinanceReportDetailPage() {
           <label className="text-xs font-semibold text-slate-500">From<input type="date" value={start} onChange={event => setStart(event.target.value)} className="mt-1 block rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800" /></label>
           <label className="text-xs font-semibold text-slate-500">To<input type="date" value={end} onChange={event => setEnd(event.target.value)} className="mt-1 block rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800" /></label>
           {report.slug === "customer-statements" && <label className="min-w-[240px] flex-1 text-xs font-semibold text-slate-500">Customer<select value={customerId} onChange={event => setCustomerId(event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800"><option value="">Choose a customer…</option>{customers.map(item => <option key={String(item.id)} value={String(item.id)}>{item.name}</option>)}</select></label>}
-          <span className="ml-auto text-xs text-slate-400">Only records within the selected dates are included.</span>
+          <span className="ml-auto text-xs text-slate-400">Profit & Loss uses the selected period; Balance Sheet and Trial Balance show posted balances through the end date.</span>
         </section>
 
         {error && <div role="alert" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{error}</div>}
