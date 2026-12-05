@@ -188,7 +188,16 @@ export default async function PrintableInvoicePage({
         String(branding.payment_instructions).trim(),
     );
 
-  const printableName = String(invoice.invoice_number || `JBCS-I-${invoice.id.slice(0, 8).toUpperCase()}`).trim().replace(/[^a-zA-Z0-9 -]/g, "").replace(/\s+/g, "-");
+  // Give browser PDF downloads a useful filename: invoice number, customer, and first service/item.
+  const invoiceNameParts = [
+    invoice.invoice_number || `JBCS-I-${invoice.id.slice(0, 8).toUpperCase()}`,
+    invoice.business_contacts?.name,
+    invoice.document_items?.[0]?.description,
+  ].map((value) => String(value || "").trim()).filter(Boolean);
+  const printableName = invoiceNameParts.join(" - ")
+    .replace(/[^a-zA-Z0-9 -]/g, "")
+    .replace(/\s+/g, "-")
+    .slice(0, 140);
 
   return (
     <>
