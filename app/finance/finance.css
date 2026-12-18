@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
 /* Johden Finance workspace — scoped so the public website styles stay intact */
 .finance-app{--f-red:#f3192d;--f-red-dark:#c91024;--f-orange:#f58220;--f-ink:#262326;--f-muted:#77727a;--f-line:#eee9e9;--f-soft:#fff7f5;min-height:100vh;background:#f8f8fa;color:var(--f-ink);display:flex;font:14px/1.5 'DM Sans',Arial,sans-serif}
@@ -21,7 +20,7 @@
 .finance-app input,
 .finance-app select,
 .finance-app textarea {
-  font-family:Inter,'Segoe UI',Roboto,Arial,sans-serif !important;
+  font-family:'DM Sans',Arial,sans-serif !important;
   -webkit-font-smoothing:antialiased;
   -moz-osx-font-smoothing:grayscale;
 }
@@ -31,7 +30,7 @@
 .finance-app .finance-panel-heading h2,
 .finance-app .finance-modal h2,
 .finance-app .finance-empty h3 {
-  font-family:Inter,'Segoe UI',Roboto,Arial,sans-serif !important;
+  font-family:'DM Sans',Arial,sans-serif !important;
   letter-spacing:-.03em;
 }
 .finance-app .finance-nav-item { font-size:13px; }
