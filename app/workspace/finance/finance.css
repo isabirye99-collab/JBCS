@@ -153,3 +153,65 @@
   .finance-shell .finance-app-main .invoice-list-heading input{width:100%;max-width:none}
   .finance-shell .finance-app-main .invoice-feature-card form>div{grid-template-columns:minmax(0,1fr)!important}
 }
+
+
+/* Shared CRM-inspired typography and spacing for JBCS Finance.
+   Keep Johden's red, white and charcoal identity; scope this to finance only. */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+.finance-shell,
+.finance-shell button,
+.finance-shell input,
+.finance-shell select,
+.finance-shell textarea,
+.invoice-product-page,
+.invoice-product-page button,
+.invoice-product-page input,
+.invoice-product-page select,
+.invoice-product-page textarea {
+  font-family: Inter, 'Segoe UI', Roboto, Arial, sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+.finance-shell { color:#262326; background:#f7f7f8 !important; }
+.finance-shell .finance-app-main { background:#f7f7f8; }
+.finance-shell .finance-app-main>.inner-content { padding-top:28px; }
+.finance-shell .finance-app-main #overview h2,
+.invoice-product-page #overview h2 {
+  font-family:Inter,'Segoe UI',Roboto,Arial,sans-serif !important;
+  font-weight:700 !important; letter-spacing:-.035em !important;
+}
+.finance-shell .finance-app-main .invoice-feature-card h3,
+.finance-shell .finance-app-main .invoice-list-heading h2,
+.finance-shell .finance-app-main #expense-list h2,
+.invoice-product-page .invoice-feature-card h3,
+.invoice-product-page .invoice-list-heading h2 {
+  font-family:Inter,'Segoe UI',Roboto,Arial,sans-serif !important;
+  letter-spacing:-.025em;
+}
+.finance-shell .finance-side-nav a { font-size:13px; line-height:1.45; }
+.finance-shell .finance-side-label { font-size:10px; }
+.finance-shell .finance-app-main .invoice-feature-card p,
+.invoice-product-page .invoice-feature-card p { font-size:13px; line-height:1.65; }
+.finance-shell .finance-app-main label,
+.finance-shell .finance-app-main input,
+.finance-shell .finance-app-main select,
+.finance-shell .finance-app-main textarea,
+.invoice-product-page label,
+.invoice-product-page input,
+.invoice-product-page select,
+.invoice-product-page textarea { font-size:13px; }
+.finance-shell .finance-app-main table th,
+.invoice-product-page table th { font-size:11px; }
+.finance-shell .finance-app-main table td,
+.invoice-product-page table td { font-size:13px; }
+.finance-shell .finance-app-main .invoice-list-panel,
+.finance-shell .finance-app-main #expense-list,
+.invoice-product-page .invoice-list-panel,
+.invoice-product-page #expense-list {
+  border-color:#e8e5e7 !important;
+  box-shadow:0 2px 8px #26232608;
+}
+.finance-shell .finance-side-nav a.selected { background:#f3192d; }
+.finance-shell .finance-app-main button,
+.invoice-product-page button { font-family:inherit; }
