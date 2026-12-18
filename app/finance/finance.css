@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
 /* Johden Finance workspace — scoped so the public website styles stay intact */
 .finance-app{--f-red:#f3192d;--f-red-dark:#c91024;--f-orange:#f58220;--f-ink:#262326;--f-muted:#77727a;--f-line:#eee9e9;--f-soft:#fff7f5;min-height:100vh;background:#f8f8fa;color:var(--f-ink);display:flex;font:14px/1.5 'DM Sans',Arial,sans-serif}
@@ -12,3 +13,31 @@
 .finance-modal-backdrop{position:fixed;inset:0;background:#1d171dc9;z-index:100;display:grid;place-items:center;padding:20px}.finance-modal{position:relative;background:#fff;width:min(100%,480px);padding:28px;border-radius:12px;box-shadow:0 25px 80px #0003}.finance-modal h2{font:800 23px/1.25 'Manrope',sans-serif;letter-spacing:-.04em;margin:0}.finance-modal .finance-subtitle{line-height:1.7;margin-bottom:20px}.finance-modal-close{position:absolute;right:15px;top:12px;border:0;background:transparent;font-size:25px;color:#817983;cursor:pointer}.finance-modal label{display:block;font-size:10px;font-weight:800;color:#5d555e;margin:14px 0}.finance-modal input,.finance-modal textarea{display:block;width:100%;margin-top:6px;border:1px solid #e6dfe3;border-radius:6px;padding:10px;font-size:12px;outline-color:var(--f-red);resize:vertical}.finance-modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:22px}
 @media(max-width:1150px){.finance-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.finance-panel-grid{grid-template-columns:1fr}.finance-sidebar{width:220px;flex-basis:220px}.finance-content{padding:26px 22px}}
 @media(max-width:760px){.finance-app{display:block}.finance-sidebar{width:100%;min-height:0;padding:12px;display:block}.finance-brand{max-width:190px;min-height:45px;margin:0 auto 12px}.finance-workspace{display:none}.finance-nav-label,.finance-sidebar-bottom,.finance-back-link{display:none}.finance-nav{display:flex;overflow-x:auto;gap:4px;padding-bottom:2px}.finance-nav-item{width:auto;flex:0 0 auto;padding:9px 11px;font-size:10px}.finance-nav-icon{width:auto}.nav-count{display:none}.finance-topbar{height:58px;padding:0 14px}.finance-user{display:none}.finance-top-actions{gap:8px}.finance-content{padding:23px 13px}.finance-page-heading{align-items:flex-start;flex-direction:column}.finance-page-heading .finance-primary-button{width:100%}.finance-stat-grid{gap:9px}.finance-stat-card{padding:13px;min-height:148px}.finance-stat-card>strong{font-size:17px}.finance-mini-bars{display:none}.finance-panel{padding:14px}.finance-invoice-summary{justify-content:center;flex-wrap:wrap}.summary-ring{height:128px;width:128px;flex-basis:128px}.summary-ring>div{height:90px;width:90px}.finance-footer{flex-direction:column}.finance-panel-heading{align-items:flex-start;flex-wrap:wrap}.finance-search{width:100%}.finance-chart-column{width:14%}.finance-bar-pair i{width:10px}.finance-table th,.finance-table td{padding:11px 10px}.finance-breadcrumb{font-size:10px}}
+
+
+/* CRM-matched typography refinement; retain Johden red/white/charcoal palette. */
+.finance-app,
+.finance-app button,
+.finance-app input,
+.finance-app select,
+.finance-app textarea {
+  font-family:Inter,'Segoe UI',Roboto,Arial,sans-serif !important;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+}
+.finance-app { background:#f7f7f8; }
+.finance-app .finance-page-heading h1,
+.finance-app .finance-stat-card>strong,
+.finance-app .finance-panel-heading h2,
+.finance-app .finance-modal h2,
+.finance-app .finance-empty h3 {
+  font-family:Inter,'Segoe UI',Roboto,Arial,sans-serif !important;
+  letter-spacing:-.03em;
+}
+.finance-app .finance-nav-item { font-size:13px; }
+.finance-app .finance-stat-top,
+.finance-app .finance-subtitle { font-size:13px; }
+.finance-app .finance-table th { font-size:10px; }
+.finance-app .finance-table td { font-size:12px; }
+.finance-app .finance-panel,
+.finance-app .finance-stat-card { border-color:#e8e5e7; box-shadow:0 2px 8px #26232608; }
