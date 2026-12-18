@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 /* JBCS billing workspace visual refinement — scoped to the private finance page */
 .invoice-product-page{background:#f7f7f9;color:#282428}
 .invoice-product-page>.site-header{padding:0 clamp(18px,4vw,64px);height:76px;box-shadow:0 2px 12px #30232805}
@@ -157,7 +158,6 @@
 
 /* Shared CRM-inspired typography and spacing for JBCS Finance.
    Keep Johden's red, white and charcoal identity; scope this to finance only. */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
 .finance-shell,
 .finance-shell button,
