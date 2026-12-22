@@ -33,6 +33,7 @@ const navigation = [
   { label: "Products & Services", href: "/workspace/finance/items", icon: Package },
   { label: "Invoices", href: "/workspace/finance/invoices", icon: FileText },
   { label: "Quotations", href: "/workspace/finance/quotes", icon: FileCheck },
+  { label: "Sales Receipts", href: "/workspace/finance/sales-receipts", icon: Receipt },
   { label: "Receipts & Payments", href: "/workspace/finance/payments", icon: CreditCard },
   { label: "Expenses", href: "/workspace/finance/expenses", icon: Wallet },
   { label: "Supplier Payments", href: "/workspace/finance/supplier-payments", icon: Truck },
