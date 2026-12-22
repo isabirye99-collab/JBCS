@@ -148,12 +148,13 @@ export async function POST(req: Request) {
   const subtotal = lines.reduce((sum: number, item: any) => sum + item.quantity * item.unit_price, 0);
   const tax_amount = lines.reduce((sum: number, item: any) => sum + item.quantity * item.unit_price * item.tax_rate / 100, 0);
   const issueDate = todayInUganda();
-  const numberResponse = await fetch(
-    `${c.url}/rest/v1/quotes?workspace_id=eq.${encodeURIComponent(c.workspaceId)}&select=quote_number&limit=5000`,
-    { headers: { apikey: c.serviceKey, Authorization: `Bearer ${c.serviceKey}` }, cache: "no-store" },
+  const numberResult = await fetchAllFinanceRows<{ quote_number?: string | null }>(
+    `${c.url}/rest/v1/quotes?workspace_id=eq.${encodeURIComponent(c.workspaceId)}&select=quote_number&order=id.asc`,
+    { apikey: c.serviceKey, Authorization: `Bearer ${c.serviceKey}` },
+    "quotation number history",
   );
-  if (!numberResponse.ok) return NextResponse.json({ error: "Unable to generate a quotation number. Please try again." }, { status: 502 });
-  const existingNumbers: Array<{ quote_number?: string | null }> = await numberResponse.json();
+  if (!numberResult.ok) return NextResponse.json({ error: numberResult.error }, { status: 502 });
+  const existingNumbers = numberResult.rows;
   const highestSequence = existingNumbers.reduce((highest, row) => {
     const match = String(row.quote_number || "").match(/^JBCS\s*Q\s*(\d+)$/i);
     return match ? Math.max(highest, Number(match[1])) : highest;
