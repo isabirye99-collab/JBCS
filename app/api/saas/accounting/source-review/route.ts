@@ -37,22 +37,24 @@ export async function GET() {
       h,
       "accounting source links",
     ),
-    ...specs.map(([table, fields, order]) => fetchAllFinanceRows<Row>(
+    Promise.all(specs.map(([table, fields, order]) => fetchAllFinanceRows<Row>(
       `${base}/${table}?${scope}&select=${fields}&order=${order},id.asc`,
       h,
       `${table} source records`,
-    )),
+    ))),
   ]);
   if (!accountsResult.ok) return NextResponse.json({ error: accountsResult.error }, { status: 502 });
   if (!linksResult.ok) return NextResponse.json({ error: linksResult.error }, { status: 502 });
-  if (sourceResults.some((result) => !result.ok)) {
-    console.error("[Accounting source review] one or more source registers could not be loaded completely.");
-    return NextResponse.json({ error: "Unable to load accounting source records completely. Please refresh and try again." }, { status: 502 });
-  }
-
   const accounts = accountsResult.rows;
   const posted = new Set(linksResult.rows.map((link) => `${link.source_table}:${link.source_id}`));
-  const sourceRows = sourceResults.map((result) => result.ok ? result.rows : []);
+  const sourceRows: Row[][] = [];
+  for (const result of sourceResults) {
+    if (!result.ok) {
+      console.error("[Accounting source review] one or more source registers could not be loaded completely.");
+      return NextResponse.json({ error: "Unable to load accounting source records completely. Please refresh and try again." }, { status: 502 });
+    }
+    sourceRows.push(result.rows);
+  }
   const loanRows = sourceRows[2];
   const loanLookup = new Map(loanRows.map((row) => [String(row.id), { currency: String(row.currency || "UGX").trim(), name: String(row.loan_name || "") }]));
   const sources: Row[] = [];
