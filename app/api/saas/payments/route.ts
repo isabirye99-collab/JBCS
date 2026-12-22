@@ -13,17 +13,41 @@ export async function GET() {
   const ctx = await getSaasContext();
   if ("error" in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status });
 
-  const url = `${ctx.url}/rest/v1/payments?workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}&select=id,workspace_id,invoice_id,receipt_number,payment_reference,payment_date,amount,currency,exchange_rate,method,notes,received_by,created_at,invoices(id,invoice_number,issue_date,due_date,total,amount_paid,status,contact_id,business_contacts(name,email,phone))&order=payment_date.desc,created_at.desc&limit=500`;
-  const response = await fetch(url, {
-    headers: { apikey: ctx.serviceKey, Authorization: `Bearer ${ctx.serviceKey}` },
-    cache: "no-store",
-  });
-  if (!response.ok) {
-    const detail = await response.text().catch(() => "");
-    console.error("Payments list request failed", response.status, detail.slice(0, 300));
-    return NextResponse.json({ error: "Unable to load payments." }, { status: 502 });
+  // Fetch the register in pages instead of silently truncating it at 500 rows.
+  // The workspace filter is applied to every request; no other workspace data is exposed.
+  const pageSize = 500;
+  const maxPages = 100;
+  const payments: unknown[] = [];
+
+  for (let pageIndex = 0; pageIndex < maxPages; pageIndex += 1) {
+    const offset = pageIndex * pageSize;
+    const url = `${ctx.url}/rest/v1/payments?workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}&select=id,workspace_id,invoice_id,receipt_number,payment_reference,payment_date,amount,currency,exchange_rate,method,notes,received_by,created_at,invoices(id,invoice_number,issue_date,due_date,total,amount_paid,status,contact_id,business_contacts(name,email,phone))&order=payment_date.desc,created_at.desc&limit=${pageSize}&offset=${offset}`;
+    const response = await fetch(url, {
+      headers: { apikey: ctx.serviceKey, Authorization: `Bearer ${ctx.serviceKey}` },
+      cache: "no-store",
+    });
+
+    if (!response.ok) {
+      const detail = await response.text().catch(() => "");
+      console.error("Payments list request failed", response.status, detail.slice(0, 300));
+      return NextResponse.json({ error: "Unable to load payments." }, { status: 502 });
+    }
+
+    const page: unknown = await response.json();
+    if (!Array.isArray(page)) {
+      console.error("Payments list request returned an unexpected response shape.");
+      return NextResponse.json({ error: "The payments register returned an invalid response." }, { status: 502 });
+    }
+
+    payments.push(...page);
+    if (page.length < pageSize) {
+      return NextResponse.json({ payments });
+    }
   }
-  return NextResponse.json({ payments: await response.json() });
+
+  // Never return a partial register as if it were complete.
+  console.error("Payments list reached the configured safety limit.");
+  return NextResponse.json({ error: "The payments register is too large to load in one request. Narrow the register or paginate it before retrying." }, { status: 502 });
 }
 
 export async function PATCH(request: import("next/server").NextRequest) {
