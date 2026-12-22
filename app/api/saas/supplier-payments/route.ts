@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSaasContext } from "@/lib/saas-context";
 import { hasSaasFeature, saasFeatureError } from "@/lib/saas-entitlements";
-import { fetchAllFinanceRows } from "@/lib/finance-rest-pagination";
+import { fetchAllFinanceRows, fetchFinanceRowsByIds } from "@/lib/finance-rest-pagination";
 
 export const dynamic = "force-dynamic";
 
@@ -57,25 +57,27 @@ export async function GET() {
   const expenseIds = [...new Set(rows.map((x) => String(x.expense_id || "")).filter(Boolean))];
   const invoiceIds = [...new Set(rows.map((x) => String(x.invoice_id || "")).filter(Boolean))];
 
-  const [sr, er, ir] = await Promise.all([
-    supplierIds.length
-      ? fetch(`${base}/business_contacts?workspace_id=eq.${workspace}&id=in.(${supplierIds.join(",")})&select=id,name`, { headers, cache: "no-store" })
-      : Promise.resolve(null),
-    expenseIds.length
-      ? fetch(`${base}/expenses?workspace_id=eq.${workspace}&id=in.(${expenseIds.join(",")})&select=id,description`, { headers, cache: "no-store" })
-      : Promise.resolve(null),
-    invoiceIds.length
-      ? fetch(`${base}/invoices?workspace_id=eq.${workspace}&id=in.(${invoiceIds.join(",")})&select=id,invoice_number,contact_id`, { headers, cache: "no-store" })
-      : Promise.resolve(null),
+  const [supplierResult, expenseResult, invoiceResult] = await Promise.all([
+    fetchFinanceRowsByIds<{ id: string; name: string }>(
+      `${base}/business_contacts?workspace_id=eq.${workspace}&select=id,name&order=id.asc`,
+      headers, supplierIds, "supplier names",
+    ),
+    fetchFinanceRowsByIds<{ id: string; description: string }>(
+      `${base}/expenses?workspace_id=eq.${workspace}&select=id,description&order=id.asc`,
+      headers, expenseIds, "linked expense descriptions",
+    ),
+    fetchFinanceRowsByIds<{ id: string; invoice_number: string; contact_id?: string | null }>(
+      `${base}/invoices?workspace_id=eq.${workspace}&select=id,invoice_number,contact_id&order=id.asc`,
+      headers, invoiceIds, "linked invoice references",
+    ),
   ]);
+  if (!supplierResult.ok) return NextResponse.json({ error: supplierResult.error }, { status: 502 });
+  if (!expenseResult.ok) return NextResponse.json({ error: expenseResult.error }, { status: 502 });
+  if (!invoiceResult.ok) return NextResponse.json({ error: invoiceResult.error }, { status: 502 });
 
-  const suppliers = sr?.ok ? await sr.json() as Array<{ id: string; name: string }> : [];
-  const expenses = er?.ok ? await er.json() as Array<{ id: string; description: string }> : [];
-  const invoices = ir?.ok ? await ir.json() as Array<{ id: string; invoice_number: string; contact_id?: string | null }> : [];
-
-  const sn = Object.fromEntries(suppliers.map((x) => [x.id, x.name]));
-  const en = Object.fromEntries(expenses.map((x) => [x.id, x.description]));
-  const inv = Object.fromEntries(invoices.map((x) => [x.id, x.invoice_number]));
+  const sn = Object.fromEntries(supplierResult.rows.map((x) => [x.id, x.name]));
+  const en = Object.fromEntries(expenseResult.rows.map((x) => [x.id, x.description]));
+  const inv = Object.fromEntries(invoiceResult.rows.map((x) => [x.id, x.invoice_number]));
 
   return NextResponse.json({
     payments: rows.map((x) => ({
