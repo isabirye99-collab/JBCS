@@ -9,6 +9,9 @@ on:
       - "mobile/**"
       - ".github/workflows/jbcs-android-apk.yml"
 
+permissions:
+  contents: write
+
 jobs:
   build-android-apk:
     runs-on: ubuntu-latest
@@ -48,10 +51,23 @@ jobs:
           EXPO_PUBLIC_API_BASE_URL: https://jbcs-business-suite-git-feature-jbcs-mobile-app-jbcs.vercel.app
         run: chmod +x gradlew && ./gradlew --no-daemon assembleDebug
 
-      - name: Upload test APK
+      - name: Upload test APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: JBCS-Android-Test-APK
           path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
+
+      - name: Publish direct APK download link
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="mobile-test-${GITHUB_SHA:0:7}"
+          APK="mobile/android/app/build/outputs/apk/debug/app-debug.apk"
+          gh release create "$VERSION" "$APK#JBCS Android APK" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "JBCS Android Test ${GITHUB_SHA:0:7}" \
+            --notes "Installable Android test APK. This build connects to the JBCS mobile preview environment, not the production deployment." \
+            --prerelease
