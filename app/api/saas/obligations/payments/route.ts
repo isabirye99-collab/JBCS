@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSaasContext } from "@/lib/saas-context";
+import { fetchAllFinanceRows } from "@/lib/finance-rest-pagination";
 
 export const dynamic = "force-dynamic";
 
@@ -24,15 +25,19 @@ export async function GET(request: NextRequest) {
   if (obligationId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(obligationId)) {
     return NextResponse.json({ error: "Select a valid money-owed record." }, { status: 400 });
   }
-  const filters = obligationId ? `&obligation_id=eq.${encodeURIComponent(obligationId)}` : "";
-  const response = await fetch(`${ctx.url}/rest/v1/business_obligation_payments?workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}${filters}&select=id,obligation_id,payment_date,amount,currency,payment_method,payment_reference,principal_amount,interest_amount,notes&order=payment_date.desc,created_at.desc&limit=2000`, {
-    headers: { apikey: ctx.serviceKey, Authorization: `Bearer ${ctx.serviceKey}` },
-    cache: "no-store",
-  });
-  if (!response.ok) return NextResponse.json({ error: "Unable to load repayment history. Confirm the database migration has been applied." }, { status: 502 });
-  return NextResponse.json({ payments: await response.json() });
+  const url = new URL(`${ctx.url}/rest/v1/business_obligation_payments`);
+  url.searchParams.set("workspace_id", `eq.${encodeURIComponent(ctx.workspaceId)}`);
+  if (obligationId) url.searchParams.set("obligation_id", `eq.${encodeURIComponent(obligationId)}`);
+  url.searchParams.set("select", "id,obligation_id,payment_date,amount,currency,payment_method,payment_reference,principal_amount,interest_amount,notes,created_at");
+  url.searchParams.set("order", "payment_date.desc,created_at.desc,id.asc");
+  const result = await fetchAllFinanceRows<Record<string, unknown>>(
+    url.toString(),
+    { apikey: ctx.serviceKey, Authorization: `Bearer ${ctx.serviceKey}` },
+    "money owed repayment history",
+  );
+  if (!result.ok) return NextResponse.json({ error: result.error }, { status: 502 });
+  return NextResponse.json({ payments: result.rows });
 }
-
 export async function POST(request: NextRequest) {
   const ctx = await getSaasContext();
   if ("error" in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status });
