@@ -58,6 +58,7 @@ type Invoice = {
   total_amount?: number | string | null;
   amount?: number | string | null;
   amount_due?: number | string | null;
+  amount_paid?: number | string | null;
   status?: string | null;
   due_date?: string | null;
   issue_date?: string | null;
@@ -194,10 +195,16 @@ function asNumber(value: unknown): number {
   return 0;
 }
 
-function invoiceAmount(invoice: Invoice): number {
-  return asNumber(
-    invoice.amount_due ?? invoice.total_amount ?? invoice.total ?? invoice.amount
-  );
+function invoiceTotal(invoice: Invoice): number {
+  return Math.max(0, asNumber(invoice.total_amount ?? invoice.total ?? invoice.amount));
+}
+
+function invoiceBalance(invoice: Invoice): number {
+  const explicitBalance = invoice.amount_due;
+  if (explicitBalance !== null && explicitBalance !== undefined && explicitBalance !== "") {
+    return Math.max(0, asNumber(explicitBalance));
+  }
+  return Math.max(0, invoiceTotal(invoice) - asNumber(invoice.amount_paid));
 }
 
 function expenseAmount(expense: Expense): number {
@@ -282,6 +289,10 @@ function isCancelled(invoice: Invoice): boolean {
   return ["cancelled", "canceled", "void", "deleted"].includes(
     normalStatus(invoice.status)
   );
+}
+
+function isDraft(invoice: Invoice): boolean {
+  return normalStatus(invoice.status) === "draft";
 }
 
 function isOverdue(invoice: Invoice): boolean {
@@ -634,11 +645,11 @@ export default function FinanceDashboardPage() {
 
   const stats = useMemo(() => {
     const activeInvoices = invoices.filter(
-      (invoice) => !isPaid(invoice) && !isCancelled(invoice)
+      (invoice) => !isPaid(invoice) && !isCancelled(invoice) && !isDraft(invoice)
     );
 
     const outstanding = activeInvoices.reduce(
-      (sum, invoice) => sum + invoiceAmount(invoice),
+      (sum, invoice) => sum + invoiceBalance(invoice),
       0
     );
 
@@ -705,7 +716,7 @@ export default function FinanceDashboardPage() {
       dueSoonObligationCount,
       overdueCount: overdueInvoices.length,
       overdueAmount: overdueInvoices.reduce(
-        (sum, invoice) => sum + invoiceAmount(invoice),
+        (sum, invoice) => sum + invoiceBalance(invoice),
         0
       ),
       monthlyExpenses,
@@ -1044,7 +1055,7 @@ export default function FinanceDashboardPage() {
                                 )}
                               </td>
                               <td className="whitespace-nowrap py-4 pr-3 text-sm font-semibold text-slate-800">
-                                {money(invoiceAmount(invoice), invoice.currency || "UGX")}
+                                {money(invoiceTotal(invoice), invoice.currency || "UGX")}
                               </td>
                               <td className="py-4">
                                 <StatusBadge
