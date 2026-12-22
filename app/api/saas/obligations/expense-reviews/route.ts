@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSaasContext } from "@/lib/saas-context";
+import { fetchAllFinanceRows } from "@/lib/finance-rest-pagination";
 
 export const dynamic = "force-dynamic";
 const headers = (ctx: { serviceKey: string }) => ({
@@ -14,12 +15,13 @@ const classifications = ["already_paid", "ordinary_expense", "loan_repayment"] a
 export async function GET() {
   const ctx = await getSaasContext();
   if ("error" in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status });
-  const response = await fetch(
-    `${base(ctx)}/business_expense_reviews?workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}&select=id,expense_id,classification,notes,reviewed_by,reviewed_at&order=reviewed_at.desc&limit=2000`,
-    { headers: headers(ctx), cache: "no-store" },
+  const result = await fetchAllFinanceRows<Record<string, unknown>>(
+    `${base(ctx)}/business_expense_reviews?workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}&select=id,expense_id,classification,notes,reviewed_by,reviewed_at&order=reviewed_at.desc,id.asc`,
+    headers(ctx),
+    "expense review decisions",
   );
-  if (!response.ok) return NextResponse.json({ error: "Unable to load expense review decisions. Confirm the Money Owed migration has been applied." }, { status: 502 });
-  return NextResponse.json({ reviews: await response.json() });
+  if (!result.ok) return NextResponse.json({ error: result.error }, { status: 502 });
+  return NextResponse.json({ reviews: result.rows });
 }
 
 export async function POST(request: NextRequest) {
