@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSaasContext } from "@/lib/saas-context";
+import { fetchAllFinanceRows } from "@/lib/finance-rest-pagination";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +29,7 @@ export async function POST(request: NextRequest) {
   const quoteId = typeof body.quote_id === "string" ? body.quote_id : "";
   const issueDate = typeof body.issue_date === "string" && body.issue_date.trim()
     ? body.issue_date.trim()
-    : new Date().toISOString().slice(0, 10);
+    : todayInUganda();
   const dueDate = typeof body.due_date === "string" ? body.due_date.trim() : "";
 
   if (!UUID.test(quoteId)) {
@@ -39,12 +40,13 @@ export async function POST(request: NextRequest) {
   }
 
   const dateKey = issueDate.replace(/-/g, "");
-  const numberResponse = await fetch(
-    `${ctx.url}/rest/v1/invoices?workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}&select=invoice_number&limit=5000`,
-    { headers: { apikey: ctx.serviceKey, Authorization: `Bearer ${ctx.serviceKey}` }, cache: "no-store" },
+  const numberResult = await fetchAllFinanceRows<{ invoice_number?: string | null }>(
+    `${ctx.url}/rest/v1/invoices?workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}&select=invoice_number&order=id.asc`,
+    { apikey: ctx.serviceKey, Authorization: `Bearer ${ctx.serviceKey}` },
+    "invoice number history for quotation conversion",
   );
-  if (!numberResponse.ok) return NextResponse.json({ error: "Unable to generate the invoice number. Please try again." }, { status: 502 });
-  const existingNumbers: Array<{ invoice_number?: string | null }> = await numberResponse.json();
+  if (!numberResult.ok) return NextResponse.json({ error: numberResult.error }, { status: 502 });
+  const existingNumbers = numberResult.rows;
   const highestSequence = existingNumbers.reduce((highest, row) => {
     const match = String(row.invoice_number || "").match(new RegExp(`^I${dateKey}-(\\d+)$`, "i"));
     return match ? Math.max(highest, Number(match[1])) : highest;
