@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { getSaasSession, supabaseConfig } from "@/lib/saas-auth";
 
 const BASIC_FEATURES = {
@@ -27,7 +27,7 @@ export async function getSaasContext() {
   const isSuperAdmin =
     Boolean(configuredAdminEmail) &&
     session.user.email.trim().toLowerCase() === configuredAdminEmail;
-  const selectedId = (await cookies()).get("johden_selected_workspace")?.value;
+  const selectedId = (await cookies()).get("johden_selected_workspace")?.value || (await headers()).get("x-jbcs-workspace-id")?.trim() || undefined;
 
   // Resolve active memberships first. Super Admin may also open a workspace
   // directly, without being enrolled as an ordinary workspace member.
