@@ -241,6 +241,7 @@ function dateLabel(value?: string | null): string {
   if (Number.isNaN(date.getTime())) return "—";
 
   return new Intl.DateTimeFormat("en-UG", {
+    timeZone: "Africa/Kampala",
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -259,20 +260,55 @@ function money(value: number, currency = "UGX"): string {
   }
 }
 
-function monthStart(): Date {
-  const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth(), 1);
+function dateKeyInUganda(value?: string | null): string | null {
+  if (!value) return null;
+
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+
+  // SQL date columns are date-only values; preserve their calendar date.
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    const parsed = new Date(`${trimmed}T00:00:00Z`);
+    return !Number.isNaN(parsed.getTime()) &&
+      parsed.toISOString().slice(0, 10) === trimmed
+      ? trimmed
+      : null;
+  }
+
+  const date = new Date(trimmed);
+  if (Number.isNaN(date.getTime())) return null;
+
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Kampala",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const part = (type: string) => parts.find((item) => item.type === type)?.value || "";
+  const year = part("year");
+  const month = part("month");
+  const day = part("day");
+
+  return year && month && day ? `${year}-${month}-${day}` : null;
+}
+
+function todayInUgandaKey(): string {
+  return dateKeyInUganda(new Date().toISOString()) ?? new Date().toISOString().slice(0, 10);
+}
+
+function addCalendarDays(dateKey: string, days: number): string {
+  const date = new Date(`${dateKey}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
 }
 
 function isThisMonth(value?: string | null): boolean {
-  if (!value) return false;
+  const dateKey = dateKeyInUganda(value);
+  const todayKey = todayInUgandaKey();
 
-  const date = new Date(value);
-  return (
-    !Number.isNaN(date.getTime()) &&
-    date >= monthStart() &&
-    date <= new Date()
-  );
+  return Boolean(dateKey) &&
+    dateKey!.slice(0, 7) === todayKey.slice(0, 7) &&
+    dateKey! <= todayKey;
 }
 
 function normalStatus(value?: string | null): string {
@@ -298,13 +334,8 @@ function isDraft(invoice: Invoice): boolean {
 function isOverdue(invoice: Invoice): boolean {
   if (isPaid(invoice) || isCancelled(invoice)) return false;
 
-  if (!invoice.due_date) return false;
-
-  const due = new Date(invoice.due_date);
-  if (Number.isNaN(due.getTime())) return false;
-
-  due.setHours(23, 59, 59, 999);
-  return due.getTime() < Date.now();
+  const dueKey = dateKeyInUganda(invoice.due_date);
+  return Boolean(dueKey) && dueKey! < todayInUgandaKey();
 }
 
 function StatusBadge({ status }: { status?: string | null }) {
@@ -701,11 +732,21 @@ export default function FinanceDashboardPage() {
       .filter(([, value]) => value > 0)
       .map(([currency, value]) => money(value, currency))
       .join(" · ") || money(0);
-    const todayKey = new Date().toISOString().slice(0, 10);
-    const dueSoonKey = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
-    const activeObligations = obligations.filter(item => asNumber(item.outstanding_amount) > 0 && !["settled", "written off"].includes(normalStatus(item.status)));
-    const overdueObligationCount = activeObligations.filter(item => Boolean(item.due_date) && String(item.due_date) < todayKey && normalStatus(item.status) !== "disputed").length;
-    const dueSoonObligationCount = activeObligations.filter(item => Boolean(item.due_date) && String(item.due_date) >= todayKey && String(item.due_date) <= dueSoonKey).length;
+    const todayKey = todayInUgandaKey();
+    const dueSoonKey = addCalendarDays(todayKey, 30);
+    const activeObligations = obligations.filter(
+      (item) =>
+        asNumber(item.outstanding_amount) > 0 &&
+        !["settled", "written off"].includes(normalStatus(item.status)),
+    );
+    const overdueObligationCount = activeObligations.filter((item) => {
+      const dueKey = dateKeyInUganda(item.due_date);
+      return Boolean(dueKey) && dueKey! < todayKey && normalStatus(item.status) !== "disputed";
+    }).length;
+    const dueSoonObligationCount = activeObligations.filter((item) => {
+      const dueKey = dateKeyInUganda(item.due_date);
+      return Boolean(dueKey) && dueKey! >= todayKey && dueKey! <= dueSoonKey;
+    }).length;
 
     return {
       customerCount: customers.length,
