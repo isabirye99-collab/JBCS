@@ -10,6 +10,7 @@ type Invoice = {
   total_amount?: number | string | null;
   total?: number | string | null;
   amount?: number | string | null;
+  amount_paid?: number | string | null;
   status?: string | null;
   due_date?: string | null;
   currency?: string | null;
@@ -22,9 +23,15 @@ const num = (v: unknown) => {
   const n = typeof v === "number" ? v : typeof v === "string" ? Number(v.replace(/,/g, "").trim()) : 0;
   return Number.isFinite(n) ? n : 0;
 };
-const amount = (i: Invoice) => num(i.amount_due ?? i.total_amount ?? i.total ?? i.amount);
+const amount = (i: Invoice) => {
+  const explicitBalance = i.amount_due;
+  if (explicitBalance !== null && explicitBalance !== undefined && explicitBalance !== "") {
+    return Math.max(0, num(explicitBalance));
+  }
+  return Math.max(0, num(i.total_amount ?? i.total ?? i.amount) - num(i.amount_paid));
+};
 const status = (v?: string | null) => (v ?? "").trim().toLowerCase().replace(/[_-]+/g, " ");
-const paidOrCancelled = (i: Invoice) => ["paid", "completed", "complete", "cancelled", "canceled", "void", "deleted"].includes(status(i.status));
+const paidOrCancelled = (i: Invoice) => ["paid", "completed", "complete", "cancelled", "canceled", "void", "deleted", "draft"].includes(status(i.status));
 const fmtMoney = (v: number, currency = "UGX") => {
   try { return new Intl.NumberFormat("en-UG", { style: "currency", currency, maximumFractionDigits: 0 }).format(v); }
   catch { return currency + " " + Math.round(v).toLocaleString("en-UG"); }
