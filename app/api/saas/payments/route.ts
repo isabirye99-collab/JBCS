@@ -19,7 +19,7 @@ export async function GET() {
   const maxPages = 100;
   const payments: unknown[] = [];
 
-  for (let pageIndex = 0; pageIndex < maxPages; pageIndex += 1) {
+  for (let pageIndex = 0; pageIndex <= maxPages; pageIndex += 1) {
     const offset = pageIndex * pageSize;
     const url = `${ctx.url}/rest/v1/payments?workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}&select=id,workspace_id,invoice_id,receipt_number,payment_reference,payment_date,amount,currency,exchange_rate,method,notes,received_by,created_at,invoices(id,invoice_number,issue_date,due_date,total,amount_paid,status,contact_id,business_contacts(name,email,phone))&order=payment_date.desc,created_at.desc&limit=${pageSize}&offset=${offset}`;
     const response = await fetch(url, {
