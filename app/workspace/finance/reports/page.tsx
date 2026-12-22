@@ -818,7 +818,7 @@ export default function FinanceReportsPage() {
                     {!profitLossByCurrency.length && <tr><td colSpan={4} className="px-3 py-8 text-center text-slate-500">No invoice, direct sales or expense records for this period.</td></tr>}</tbody>
                   </table>
                 </div>
-                <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">Management view only — not a full general-ledger P&amp;L. A complete balance sheet requires reconciled cash/bank, receivables, liabilities, assets, tax and owner-equity balances.</p>
+                <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">Management snapshot only — this subtracts all recorded expense rows, including any loan repayments saved as expenses, and does not separate loan principal from interest. It is not a posted-ledger Profit &amp; Loss statement. A complete balance sheet also requires reconciled cash/bank, receivables, liabilities, assets, tax and owner-equity balances.</p>
               </section>
 
 
