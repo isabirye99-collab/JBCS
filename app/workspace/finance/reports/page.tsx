@@ -361,7 +361,18 @@ export default function FinanceReportsPage() {
 
   const invoiced = reportInvoices.reduce((sum, row) => sum + amount(row), 0);
   const collectionRecords = [...reportPayments, ...reportDirectSalesReceipts];
-  const spent = reportExpenses.reduce((sum, row) => sum + amount(row), 0);
+  const expenseCurrencies = useMemo(
+    () => [...new Set(reportExpenses.map((row) => String(row.currency ?? "UGX").toUpperCase()))].sort(),
+    [reportExpenses],
+  );
+  const spendByCurrency = useMemo(() => {
+    const totals = new Map<string, number>();
+    reportExpenses.forEach((row) => {
+      const currency = String(row.currency ?? "UGX").toUpperCase();
+      totals.set(currency, (totals.get(currency) ?? 0) + amount(row));
+    });
+    return totals;
+  }, [reportExpenses]);
 
   // Supplier payments are cash outflows, not additional expense records.
   // Keep them separate so an expense linked to a supplier payment is not
@@ -400,14 +411,16 @@ export default function FinanceReportsPage() {
   }, [reportInvoices]);
 
   const categories = useMemo(() => {
-    const sums = new Map<string, number>();
-
+    const sums = new Map<string, { category: string; currency: string; amount: number }>();
     reportExpenses.forEach((row) => {
       const category = String(row.category ?? "Uncategorised");
-      sums.set(category, (sums.get(category) ?? 0) + amount(row));
+      const currency = String(row.currency ?? "UGX").toUpperCase();
+      const key = `${currency}::${category}`;
+      const current = sums.get(key) ?? { category, currency, amount: 0 };
+      current.amount += amount(row);
+      sums.set(key, current);
     });
-
-    return [...sums.entries()].sort((a, b) => b[1] - a[1]);
+    return [...sums.values()].sort((a, b) => b.amount - a.amount || a.currency.localeCompare(b.currency) || a.category.localeCompare(b.category));
   }, [reportExpenses]);
 
   function exportCsv() {
@@ -744,7 +757,7 @@ export default function FinanceReportsPage() {
                     <div><h2 className="text-lg font-bold">Expense mix</h2><p className="mt-1 text-sm text-slate-500">Pie chart of recorded expenses by category.</p></div>
                     <span className="rounded-xl bg-amber-50 p-2.5 text-amber-700"><PieChart size={20} /></span>
                   </div>
-                  <AnimatedDonut data={categories} total={spent} />
+                  {expenseCurrencies.length <= 1 ? <AnimatedDonut data={categories.map((row) => [row.category, row.amount] as [string, number])} total={expenseCurrencies.length ? (spendByCurrency.get(expenseCurrencies[0]) ?? 0) : 0} /> : <div className="flex min-h-52 items-center justify-center rounded-xl bg-slate-50 p-5 text-center text-sm text-slate-600">This period contains multiple currencies. The expense chart is not combined across currencies; use the currency-by-category breakdown below.</div>}
                   <p className="mt-4 text-xs text-slate-400">Source: expense records grouped by category and filtered by the selected reporting dates. Supplier payments remain separate to avoid double-counting.</p><Link href="/workspace/finance/expenses" className="mt-3 inline-block text-sm font-semibold text-[#F3192D] hover:underline">Open expense records</Link>
                 </article>
                 <article className={`${panel} report-visual-card`}>
@@ -770,7 +783,7 @@ export default function FinanceReportsPage() {
               <section className="report-breakdown-grid mb-6 grid gap-5 xl:grid-cols-[1.2fr_.8fr]">
                 <article className={`${panel} report-breakdown-card`}>
                   <div className="report-section-heading mb-5 flex items-start justify-between gap-3"><div><h2 className="text-lg font-bold">Expense breakdown</h2><p className="mt-1 text-sm text-slate-500">Recorded spending by category for the selected period.</p></div><span className="rounded-xl bg-amber-50 p-2.5 text-amber-700"><FileBarChart size={20} /></span></div>
-                  <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="p-3">Expense category</th><th className="p-3 text-right">Amount</th><th className="p-3 text-right">Share</th></tr></thead><tbody>{categories.map(([name, value]) => <tr key={name} className="border-t border-slate-100"><td className="p-3">{name}</td><td className="p-3 text-right font-semibold tabular-nums">{money(value)}</td><td className="p-3 text-right tabular-nums">{spent > 0 ? ((value / spent) * 100).toFixed(1) : "0.0"}%</td></tr>)}{!categories.length && <tr><td colSpan={3} className="p-4 text-center text-slate-500">No expense records found for this period.</td></tr>}</tbody><tfoot className="border-t-2 border-slate-200 bg-slate-50"><tr><th className="p-3 text-left">Total recorded expenses</th><th className="p-3 text-right">{formatCurrencyTotals(reportExpenses)}</th><th className="p-3 text-right">100%</th></tr></tfoot></table></div>
+                  <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="p-3">Expense category</th><th className="p-3">Currency</th><th className="p-3 text-right">Amount</th><th className="p-3 text-right">Share of currency total</th></tr></thead><tbody>{categories.map((row) => <tr key={`${row.currency}:${row.category}`} className="border-t border-slate-100"><td className="p-3">{row.category}</td><td className="p-3">{row.currency}</td><td className="p-3 text-right font-semibold tabular-nums">{money(row.amount, row.currency)}</td><td className="p-3 text-right tabular-nums">{(spendByCurrency.get(row.currency) ?? 0) > 0 ? ((row.amount / (spendByCurrency.get(row.currency) ?? 1)) * 100).toFixed(1) : "0.0"}%</td></tr>)}{!categories.length && <tr><td colSpan={4} className="p-4 text-center text-slate-500">No expense records found for this period.</td></tr>}</tbody><tfoot className="border-t-2 border-slate-200 bg-slate-50"><tr><th colSpan={2} className="p-3 text-left">Total recorded expenses</th><th className="p-3 text-right">{formatCurrencyTotals(reportExpenses)}</th><th className="p-3 text-right">Share shown within each currency</th></tr></tfoot></table></div>
                   <p className="mt-4 text-xs leading-5 text-slate-400">Source: expense records grouped by category and filtered by the reporting period. Supplier payments are not added to these totals.</p><Link href="/workspace/finance/expenses" className="mt-3 inline-block text-sm font-semibold text-[#F3192D] hover:underline">View expense records</Link>
                 </article>
 
