@@ -111,34 +111,50 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Choose active accounts in this workspace that all use the journal currency." }, { status: 400 });
   }
 
-  const stamp = new Date().toISOString().replace(/[-:TZ.]/g, "").slice(0, 14);
-  const entryNumber = `JE-${stamp}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
-  const entryResponse = await fetch(`${base}/accounting_journal_entries`, {
+  const response = await fetch(`${ctx.url}/rest/v1/rpc/create_workspace_manual_journal`, {
     method: "POST",
-    headers: { ...h, "Content-Type": "application/json", Prefer: "return=representation" },
-    body: JSON.stringify({ workspace_id: ctx.workspaceId, entry_number: entryNumber, entry_date: entryDate, currency, description, source_type: sourceType, status: "draft", created_by: ctx.session.user.id }),
-    cache: "no-store"
+    headers: { ...h, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      p_workspace_id: ctx.workspaceId,
+      p_created_by: ctx.session.user.id,
+      p_entry_date: entryDate,
+      p_currency: currency,
+      p_description: description,
+      p_source_type: sourceType,
+      p_lines: lines.map(line => ({
+        account_id: line.account_id,
+        description: line.description || null,
+        debit: line.debit,
+        credit: line.credit,
+      })),
+    }),
+    cache: "no-store",
   });
-  if (!entryResponse.ok) return NextResponse.json({ error: "Could not create the journal entry header." }, { status: 502 });
-  const entryRows = await entryResponse.json() as Array<{id:string}>;
-  const entry = entryRows[0];
-  if (!entry?.id) return NextResponse.json({ error: "The journal entry was created but its identifier was not returned." }, { status: 502 });
 
-  const lineResponse = await fetch(`${base}/accounting_journal_lines`, {
-    method: "POST",
-    headers: { ...h, "Content-Type": "application/json", Prefer: "return=minimal" },
-    body: JSON.stringify(lines.map(line => ({ workspace_id: ctx.workspaceId, journal_entry_id: entry.id, account_id: line.account_id, description: line.description || null, debit: line.debit, credit: line.credit }))),
-    cache: "no-store"
-  });
-  if (!lineResponse.ok) return NextResponse.json({ error: `Journal ${entryNumber} was saved as a draft, but its lines could not be saved. Refresh the Journal Entries page and contact support before retrying.`, entry_number: entryNumber }, { status: 502 });
+  if (!response.ok) {
+    let detail = "";
+    try {
+      const errorBody = await response.json();
+      detail = String(errorBody?.message || errorBody?.details || errorBody?.hint || "");
+    } catch {}
+    console.error("[Manual journal] atomic posting failed", { status: response.status, detail: detail.slice(0, 500) });
+    const validationFailure = /must be equal|journal line|invalid journal|active accounts|currency|description is required|entry type|journal entry type/i.test(detail);
+    return NextResponse.json(
+      { error: detail || "The journal could not be saved and posted. No partial journal was committed." },
+      { status: validationFailure ? 400 : 502 },
+    );
+  }
 
-  const postResponse = await fetch(`${base}/accounting_journal_entries?id=eq.${encodeURIComponent(entry.id)}&workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}&status=eq.draft`, {
-    method: "PATCH",
-    headers: { ...h, "Content-Type": "application/json", Prefer: "return=representation" },
-    body: JSON.stringify({ status: "posted", posted_at: new Date().toISOString(), posted_by: ctx.session.user.id }),
-    cache: "no-store"
-  });
-  if (!postResponse.ok) return NextResponse.json({ error: `Journal ${entryNumber} has saved lines but could not be posted. Refresh and review it before retrying.`, entry_number: entryNumber }, { status: 502 });
-  const postedRows = await postResponse.json() as Array<Record<string, unknown>>;
-  return NextResponse.json({ entry: postedRows[0] || { ...entry, status: "posted" }, debit_total: debitTotal, credit_total: creditTotal }, { status: 201 });
+  let result: Record<string, unknown>;
+  try {
+    result = await response.json() as Record<string, unknown>;
+  } catch {
+    return NextResponse.json({ error: "The journal posting result could not be confirmed. Refresh before retrying." }, { status: 502 });
+  }
+  const postedEntry = result?.entry as Record<string, unknown> | undefined;
+  if (!postedEntry?.id || postedEntry.status !== "posted") {
+    return NextResponse.json({ error: "The journal posting result could not be confirmed. Refresh before retrying." }, { status: 502 });
+  }
+
+  return NextResponse.json(result, { status: 201 });
 }
