@@ -49,7 +49,7 @@ export async function GET() {
         `${ctx.url}/rest/v1/invoices` +
         `?workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}` +
         "&select=id,invoice_number,contact_id,issue_date,due_date,currency,subtotal,tax_amount,total,amount_paid,status,notes,created_at,business_contacts(name),document_items(id,description,quantity,unit_price,tax_rate,line_total)" +
-        `&order=issue_date.desc,created_at.desc&limit=${pageSize}&offset=${offset}`;
+        `&order=issue_date.desc,created_at.desc,id.asc&limit=${pageSize}&offset=${offset}`;
 
       const response = await fetch(url, {
         headers: getHeaders(ctx.serviceKey),
