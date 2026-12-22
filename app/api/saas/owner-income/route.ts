@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSaasContext } from "@/lib/saas-context";
 import { hasSaasFeature, saasFeatureError } from "@/lib/saas-entitlements";
+import { fetchAllFinanceRows } from "@/lib/finance-rest-pagination";
 
 export const dynamic = "force-dynamic";
 const methods = ["cash", "bank_transfer", "mobile_money", "card", "cheque", "other"];
@@ -17,12 +18,21 @@ export async function GET() {
   const ctx = await getSaasContext();
   if ("error" in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status });
   if (!hasSaasFeature(ctx, "full_accounting")) return NextResponse.json({ error: saasFeatureError("full_accounting") }, { status: 403 });
-  const response = await fetch(`${ctx.url}/rest/v1/owner_income_entries?workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}&select=id,entry_type,recipient,category,payer,description,earned_date,expected_payment_date,amount,amount_received,currency,payment_method,payment_reference,status,notes,created_at&order=earned_date.desc&limit=500`, { headers: headers(ctx), cache: "no-store" });
-  if (!response.ok) return NextResponse.json({ error: "Unable to load owner income records." }, { status: 502 });
-  const entries = await response.json();
-  const paymentsResponse = await fetch(`${ctx.url}/rest/v1/owner_commission_payments?workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}&select=id,entry_id,payment_date,amount,currency,payment_method,payment_reference,notes,created_at&order=payment_date.desc&limit=1000`, { headers: headers(ctx), cache: "no-store" });
-  const payments = paymentsResponse.ok ? await paymentsResponse.json() : [];
-  return NextResponse.json({ entries, payments });
+  const [entryResult, paymentResult] = await Promise.all([
+    fetchAllFinanceRows<Record<string, unknown>>(
+      `${ctx.url}/rest/v1/owner_income_entries?workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}&select=id,entry_type,recipient,category,payer,description,earned_date,expected_payment_date,amount,amount_received,currency,payment_method,payment_reference,status,notes,created_at&order=earned_date.desc,id.asc`,
+      headers(ctx),
+      "owner income records",
+    ),
+    fetchAllFinanceRows<Record<string, unknown>>(
+      `${ctx.url}/rest/v1/owner_commission_payments?workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}&select=id,entry_id,payment_date,amount,currency,payment_method,payment_reference,notes,created_at&order=payment_date.desc,id.asc`,
+      headers(ctx),
+      "owner commission payments",
+    ),
+  ]);
+  if (!entryResult.ok) return NextResponse.json({ error: entryResult.error }, { status: 502 });
+  if (!paymentResult.ok) return NextResponse.json({ error: paymentResult.error }, { status: 502 });
+  return NextResponse.json({ entries: entryResult.rows, payments: paymentResult.rows });
 }
 
 
