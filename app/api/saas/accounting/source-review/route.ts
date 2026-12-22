@@ -26,7 +26,7 @@ export async function GET() {
     ["business_obligation_payments", "id,obligation_id,payment_date,currency,amount,principal_amount,interest_amount,payment_method,payment_reference", "payment_date.desc"],
   ] as const;
 
-  const [accountsResult, linksResult, sourceResults] = await Promise.all([
+  const [accountsResult, linksResult] = await Promise.all([
     fetchAllFinanceRows<Row>(
       `${base}/accounting_accounts?${scope}&select=id,account_code,account_name,account_type,currency,is_active&is_active=eq.true&order=account_code.asc,id.asc`,
       h,
@@ -37,16 +37,19 @@ export async function GET() {
       h,
       "accounting source links",
     ),
-    Promise.all(specs.map(([table, fields, order]) => fetchAllFinanceRows<Row>(
-      `${base}/${table}?${scope}&select=${fields}&order=${order},id.asc`,
-      h,
-      `${table} source records`,
-    ))),
   ]);
   if (!accountsResult.ok) return NextResponse.json({ error: accountsResult.error }, { status: 502 });
   if (!linksResult.ok) return NextResponse.json({ error: linksResult.error }, { status: 502 });
+
   const accounts = accountsResult.rows;
   const posted = new Set(linksResult.rows.map((link) => `${link.source_table}:${link.source_id}`));
+  const sourceResults = await Promise.all(
+    specs.map(([table, fields, order]) => fetchAllFinanceRows<Row>(
+      `${base}/${table}?${scope}&select=${fields}&order=${order},id.asc`,
+      h,
+      `${table} source records`,
+    )),
+  );
   const sourceRows: Row[][] = [];
   for (const result of sourceResults) {
     if (!result.ok) {
@@ -55,7 +58,7 @@ export async function GET() {
     }
     sourceRows.push(result.rows);
   }
-  const loanRows = sourceRows[2];
+    const loanRows = sourceRows[2];
   const loanLookup = new Map(loanRows.map((row) => [String(row.id), { currency: String(row.currency || "UGX").trim(), name: String(row.loan_name || "") }]));
   const sources: Row[] = [];
   for (let i = 0; i < specs.length; i += 1) {
