@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSaasContext } from "@/lib/saas-context";
 import { hasSaasFeature, saasFeatureError } from "@/lib/saas-entitlements";
+import { fetchAllFinanceRows } from "@/lib/finance-rest-pagination";
 
 export const dynamic = "force-dynamic";
 
@@ -41,16 +42,17 @@ export async function GET() {
   };
   const workspace = encodeURIComponent(ctx.workspaceId);
 
-  const r = await fetch(
-    `${base}/supplier_payments?workspace_id=eq.${workspace}&select=id,supplier_contact_id,expense_id,invoice_id,payment_date,amount,currency,payment_method,payment_reference,notes,created_at&order=payment_date.desc&limit=500`,
-    { headers, cache: "no-store" },
+  const result = await fetchAllFinanceRows<Record<string, unknown>>(
+    `${base}/supplier_payments?workspace_id=eq.${workspace}&select=id,supplier_contact_id,expense_id,invoice_id,payment_date,amount,currency,payment_method,payment_reference,notes,created_at&order=payment_date.desc,created_at.desc,id.asc`,
+    headers,
+    "supplier payments",
   );
 
-  if (!r.ok) {
-    return NextResponse.json({ payments: [], migration_required: true });
+  if (!result.ok) {
+    return NextResponse.json({ error: result.error }, { status: 502 });
   }
 
-  const rows = (await r.json()) as Array<Record<string, unknown>>;
+  const rows = result.rows;
   const supplierIds = [...new Set(rows.map((x) => String(x.supplier_contact_id || "")).filter(Boolean))];
   const expenseIds = [...new Set(rows.map((x) => String(x.expense_id || "")).filter(Boolean))];
   const invoiceIds = [...new Set(rows.map((x) => String(x.invoice_id || "")).filter(Boolean))];
