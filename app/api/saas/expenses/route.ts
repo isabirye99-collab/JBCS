@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSaasContext } from "@/lib/saas-context";
-import { fetchAllFinanceRows } from "@/lib/finance-rest-pagination";
+import { fetchAllFinanceRows, fetchFinanceRowsByIds } from "@/lib/finance-rest-pagination";
 export const dynamic = "force-dynamic";
 const todayInUganda = () => { const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Kampala", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date()); const part = (type: string) => parts.find((item) => item.type === type)?.value || ""; return `${part("year")}-${part("month")}-${part("day")}`; };
 const clean = (v: unknown, max: number) => typeof v === "string" ? v.trim().slice(0, max) : "";
@@ -17,10 +17,16 @@ export async function GET() {
  );
  if (!expenseResult.ok) return NextResponse.json({ error: expenseResult.error }, { status: 502 });
  const expenses = expenseResult.rows;
- const ids = [...new Set((expenses as Array<{supplier_contact_id?: string|null}>).map(x => x.supplier_contact_id).filter((x): x is string => Boolean(x)))];
- let names: Record<string,string> = {};
- if (ids.length) { const cr = await fetch(`${base}/business_contacts?workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}&id=in.(${ids.join(",")})&select=id,name`, { headers: headers(ctx), cache: "no-store" }); if (cr.ok) { const contacts = await cr.json() as Array<{id:string;name:string}>; names = Object.fromEntries(contacts.map(x => [x.id,x.name])); } }
- return NextResponse.json({ expenses: (expenses as Array<Record<string, unknown>>).map(x => ({ ...x, supplier_name: x.supplier_contact_id ? names[String(x.supplier_contact_id)] || null : null })) });
+ const ids = [...new Set(expenses.map((x) => String(x.supplier_contact_id || "")).filter(Boolean))];
+ const contactResult = await fetchFinanceRowsByIds<{ id: string; name: string }>(
+  `${base}/business_contacts?workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}&select=id,name&order=id.asc`,
+  headers(ctx),
+  ids,
+  "expense suppliers",
+ );
+ if (!contactResult.ok) return NextResponse.json({ error: contactResult.error }, { status: 502 });
+ const names = Object.fromEntries(contactResult.rows.map((x) => [x.id, x.name]));
+ return NextResponse.json({ expenses: expenses.map((x) => ({ ...x, supplier_name: x.supplier_contact_id ? names[String(x.supplier_contact_id)] || null : null })) });
 }
 export async function POST(request: NextRequest) {
  const ctx = await getSaasContext(); if ("error" in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status });
