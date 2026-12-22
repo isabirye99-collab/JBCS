@@ -75,3 +75,68 @@ export async function fetchAllFinanceRows<T>(
     error: `The ${label} register exceeds the safe retrieval limit. No partial list was returned.`,
   };
 }
+
+/**
+ * Fetch rows for a set of known UUIDs without building oversized PostgREST URLs.
+ * The caller must keep the base query workspace-scoped and select stable IDs.
+ * Any failed chunk fails the whole lookup so linked names are never silently omitted.
+ */
+export async function fetchFinanceRowsByIds<T>(
+  url: string,
+  headers: Record<string, string>,
+  ids: string[],
+  label: string,
+  options: { chunkSize?: number; idColumn?: string } = {},
+): Promise<FinanceRowsResult<T>> {
+  const uniqueIds = [...new Set(ids.map((id) => id.trim()).filter(Boolean))];
+  if (uniqueIds.length === 0) return { ok: true, rows: [] };
+
+  const chunkSize = Math.max(1, Math.min(200, Math.floor(options.chunkSize ?? 150)));
+  const idColumn = options.idColumn ?? "id";
+  if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(idColumn)) {
+    return { ok: false, error: `Unable to load ${label}: invalid identifier column.` };
+  }
+
+  let source: URL;
+  try {
+    source = new URL(url);
+  } catch {
+    return { ok: false, error: `Unable to load ${label}: invalid data request.` };
+  }
+
+  const rows: T[] = [];
+  for (let offset = 0; offset < uniqueIds.length; offset += chunkSize) {
+    const chunk = uniqueIds.slice(offset, offset + chunkSize);
+    const pageUrl = new URL(source.toString());
+    const params = pageUrl.searchParams;
+    params.set(idColumn, `in.(${chunk.join(",")})`);
+    pageUrl.search = params.toString();
+
+    let response: Response;
+    try {
+      response = await fetch(pageUrl.toString(), { headers, cache: "no-store" });
+    } catch {
+      return { ok: false, error: `Unable to load linked ${label}. Please retry.` };
+    }
+
+    if (!response.ok) {
+      console.error(`Finance linked lookup failed (${label}) with status ${response.status}.`);
+      return { ok: false, error: `Unable to load linked ${label}.` };
+    }
+
+    let page: unknown;
+    try {
+      page = await response.json();
+    } catch {
+      return { ok: false, error: `The linked ${label} lookup returned an invalid response.` };
+    }
+
+    if (!Array.isArray(page)) {
+      return { ok: false, error: `The linked ${label} lookup returned an invalid response.` };
+    }
+
+    rows.push(...(page as T[]));
+  }
+
+  return { ok: true, rows };
+}
