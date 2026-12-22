@@ -91,6 +91,10 @@ function suggestedMapping(source: Source, accounts: Account[]): Mapping {
   const available = (code: string) => accounts.some(a => a.account_code === code && a.currency.trim().toUpperCase() === source.currency.trim().toUpperCase());
   const debit = (code: string) => available(code) ? code : "";
   const credit = (code: string) => available(code) ? code : "";
+  if (source.source_table === "business_loan_installments") {
+    // Principal reduces Loans Payable; the database RPC records interest/fees to Operating Expenses.
+    return { debit: debit("2100"), credit: "" };
+  }
   if (source.source_table === "supplier_payments" && details.expense_id) {
     return { debit: debit("2000"), credit: cashCode ? credit(cashCode) : "" };
   }
@@ -401,7 +405,7 @@ export default function AccountingReviewPage() {
           <div><p className="text-xs font-bold uppercase tracking-[.16em] text-[#F3192D]">Accounting</p><h1 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">Accounting source review</h1><p className="mt-1 max-w-3xl text-sm text-slate-600">Debit and credit are suggested automatically for records with a clear mapping. Ambiguous transactions are left for review; nothing is posted without your confirmation.</p></div>
           <button type="button" onClick={() => { void load(); void loadReconciliation(); }} disabled={loading || reconciliationLoading} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold hover:border-rose-200 disabled:opacity-50"><RefreshCw size={15} className={loading || reconciliationLoading ? "animate-spin" : ""}/> Refresh</button>
         </div>
-        <div className="mb-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-900"><AlertTriangle size={16} className="mt-0.5 shrink-0"/><p><strong>Review before posting.</strong> Safe suggestions are prefilled for supplier payments linked to expenses and sales receipts when the payment method identifies the cash account. Personal/business expenses, owner income, loan repayments and obligations stay unclassified until reviewed. Supplier payments must not duplicate expenses; loan installments and money-owed payments are not automatically treated as new expenses. Nothing is posted automatically.</p></div>
+        <div className="mb-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-900"><AlertTriangle size={16} className="mt-0.5 shrink-0"/><p><strong>Review before posting.</strong> Safe suggestions are prefilled for supplier payments linked to expenses and sales receipts when the payment method identifies the cash account. For loan installments, confirm Loans Payable (2100) as debit and the actual cash/bank/mobile-money account as credit; interest and fees are posted to Operating Expenses (5000) only when the source components reconcile. Personal/business expenses, owner income and obligations stay unclassified until reviewed. Supplier payments must not duplicate expenses. Nothing is posted automatically.</p></div>
         <section aria-labelledby="invoice-payment-reconciliation" className="mb-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -546,7 +550,9 @@ export default function AccountingReviewPage() {
                 const mapping = mappings[key] || suggestedMapping(source, accounts.filter(a => a.currency.trim().toUpperCase() === source.currency.trim().toUpperCase()));
                 const options = accounts.filter(a => a.currency.trim().toUpperCase() === source.currency.trim().toUpperCase());
                 const details = source.details || {};
-                const detailText = String(details.description || details.category || details.loan_name || details.lender_name || details.recipient || details.obligation_type || "");
+                const detailText = source.source_table === "business_loan_installments"
+                  ? `Principal ${money(Number(details.principal_due || 0), source.currency)} · Interest ${money(Number(details.interest_due || 0), source.currency)} · Fees ${money(Number(details.fees_due || 0), source.currency)}`
+                  : String(details.description || details.category || details.loan_name || details.lender_name || details.recipient || details.obligation_type || "");
                 return <tr key={source.source_table+":"+key} className="align-top hover:bg-slate-50/70">
                   <td className="max-w-[260px] px-3 py-3"><div className="font-semibold text-slate-800">{labels[source.source_table] || source.source_table}</div><div className="mt-1 break-words text-slate-500">{source.reference || key.slice(0,8)}</div>{detailText && <div className="mt-1 break-words text-[11px] text-slate-400">{detailText}</div>}</td>
                   <td className="whitespace-nowrap px-3 py-3 text-slate-600">{source.date || "—"}</td>
