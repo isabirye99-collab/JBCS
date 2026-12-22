@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSaasContext } from "@/lib/saas-context";
+import { fetchAllFinanceRows } from "@/lib/finance-rest-pagination";
 
 export const dynamic = "force-dynamic";
 
@@ -16,16 +17,13 @@ const headers = (key: string) => ({ apikey: key, Authorization: `Bearer ${key}` 
 export async function GET() {
   const ctx = await getSaasContext();
   if ("error" in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status });
-  const response = await fetch(
-    `${ctx.url}/rest/v1/sales_receipts?workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}&select=id,receipt_number,contact_id,sale_date,currency,subtotal,tax_amount,total,payment_method,payment_reference,notes,created_at,business_contacts(name,email,phone,address),sales_receipt_items(id,description,quantity,unit_price,tax_rate,line_total)&order=sale_date.desc,created_at.desc&limit=1000`,
-    { headers: headers(ctx.serviceKey), cache: "no-store" },
+  const result = await fetchAllFinanceRows<Record<string, unknown>>(
+    `${ctx.url}/rest/v1/sales_receipts?workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}&select=id,receipt_number,contact_id,sale_date,currency,subtotal,tax_amount,total,payment_method,payment_reference,notes,created_at,business_contacts(name,email,phone,address),sales_receipt_items(id,description,quantity,unit_price,tax_rate,line_total)&order=sale_date.desc,created_at.desc,id.asc`,
+    headers(ctx.serviceKey),
+    "direct sales receipts",
   );
-  if (!response.ok) {
-    const detail = await response.text().catch(() => "");
-    console.error("Sales receipts list failed", response.status, detail.slice(0, 250));
-    return NextResponse.json({ error: "Unable to load direct sales receipts." }, { status: 502 });
-  }
-  return NextResponse.json({ receipts: await response.json() });
+  if (!result.ok) return NextResponse.json({ error: result.error }, { status: 502 });
+  return NextResponse.json({ receipts: result.rows });
 }
 
 export async function PATCH(request: NextRequest) {
