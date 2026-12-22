@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSaasContext } from "@/lib/saas-context";
+import { fetchAllFinanceRows } from "@/lib/finance-rest-pagination";
 import { hasSaasFeature, saasFeatureError } from "@/lib/saas-entitlements";
 
 export const dynamic = "force-dynamic";
@@ -15,34 +16,48 @@ export async function GET() {
   const base = `${ctx.url}/rest/v1`;
   const h = headers(ctx);
   const scope = `workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}`;
-  const [accountsResponse, entriesResponse] = await Promise.all([
-    fetch(`${base}/accounting_accounts?${scope}&select=id,account_code,account_name,account_type,normal_balance,currency,is_active&order=account_code.asc&limit=1000`, { headers: h, cache: "no-store" }),
-    fetch(`${base}/accounting_journal_entries?${scope}&select=id,entry_number,entry_date,currency,description,source_type,status,posted_at,created_at&order=entry_date.desc,created_at.desc&limit=500`, { headers: h, cache: "no-store" })
+  const [accountResult, entryResult] = await Promise.all([
+    fetchAllFinanceRows<Record<string, unknown>>(
+      `${base}/accounting_accounts?${scope}&select=id,account_code,account_name,account_type,normal_balance,currency,is_active&order=account_code.asc,id.asc`,
+      h,
+      "chart of accounts",
+    ),
+    fetchAllFinanceRows<Record<string, unknown>>(
+      `${base}/accounting_journal_entries?${scope}&select=id,entry_number,entry_date,currency,description,source_type,status,posted_at,created_at&order=entry_date.desc,created_at.desc,id.asc`,
+      h,
+      "journal entries",
+    ),
   ]);
-  if (!accountsResponse.ok || !entriesResponse.ok) return NextResponse.json({ error: "Unable to load journal entries. Confirm the general ledger is available." }, { status: 502 });
-  const accounts = await accountsResponse.json() as Array<Record<string, unknown>>;
-  const entries = await entriesResponse.json() as Array<Record<string, unknown>>;
-  const ids = entries.map(e => String(e.id));
-  let lines: Array<Record<string, unknown>> = [];
-  if (ids.length) {
-    const lineResponse = await fetch(`${base}/accounting_journal_lines?workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}&journal_entry_id=in.(${ids.join(",")})&select=id,journal_entry_id,account_id,description,debit,credit&order=created_at.asc&limit=5000`, { headers: h, cache: "no-store" });
-    if (!lineResponse.ok) return NextResponse.json({ error: "Unable to load journal lines." }, { status: 502 });
-    lines = await lineResponse.json();
-  }
-  const accountMap = new Map(accounts.map(a => [String(a.id), a]));
+  if (!accountResult.ok) return NextResponse.json({ error: accountResult.error }, { status: 502 });
+  if (!entryResult.ok) return NextResponse.json({ error: entryResult.error }, { status: 502 });
+  const accounts = accountResult.rows;
+  const entries = entryResult.rows;
+  const entryIds = new Set(entries.map((entry) => String(entry.id)));
+  const lineResult = await fetchAllFinanceRows<Record<string, unknown>>(
+    `${base}/accounting_journal_lines?${scope}&select=id,journal_entry_id,account_id,description,debit,credit,created_at&order=created_at.asc,id.asc`,
+    h,
+    "journal lines",
+  );
+  if (!lineResult.ok) return NextResponse.json({ error: lineResult.error }, { status: 502 });
+  const lines = lineResult.rows.filter((line) => entryIds.has(String(line.journal_entry_id)));
+  const accountMap = new Map(accounts.map((account) => [String(account.id), account]));
   return NextResponse.json({
     accounts,
-    entries: entries.map(entry => {
-      const entryLines: Array<Record<string, unknown>> = lines.filter(line => line.journal_entry_id === entry.id).map(line => ({
+    entries: entries.map((entry) => {
+      const entryLines: Array<Record<string, unknown>> = lines.filter((line) => String(line.journal_entry_id) === String(entry.id)).map((line) => ({
         ...line,
         account_code: accountMap.get(String(line.account_id))?.account_code ?? "",
-        account_name: accountMap.get(String(line.account_id))?.account_name ?? "Unknown account"
+        account_name: accountMap.get(String(line.account_id))?.account_name ?? "Unknown account",
       }));
-      return { ...entry, lines: entryLines, debit_total: entryLines.reduce((sum, line) => sum + Number(line.debit || 0), 0), credit_total: entryLines.reduce((sum, line) => sum + Number(line.credit || 0), 0) };
-    })
+      return {
+        ...entry,
+        lines: entryLines,
+        debit_total: entryLines.reduce((sum, line) => sum + Number(line.debit || 0), 0),
+        credit_total: entryLines.reduce((sum, line) => sum + Number(line.credit || 0), 0),
+      };
+    }),
   });
 }
-
 export async function POST(request: NextRequest) {
   const ctx = await getSaasContext();
   if ("error" in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status });
