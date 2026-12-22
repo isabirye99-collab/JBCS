@@ -1,5 +1,6 @@
 "use client";
 
+import "@/app/workspace/finance/finance.css";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
