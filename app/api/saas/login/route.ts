@@ -66,10 +66,36 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const response = NextResponse.json({
-      ok: true,
-      redirectTo: "/workspace/finance",
-    });
+    const memberships = await getWorkspaceForUser(String(auth.user.id));
+
+    // Prefer the JBCS workspace for accounts that also belong to another workspace.
+    // For other multi-workspace accounts, do not guess which workspace they intend to use.
+    const preferredWorkspace =
+      memberships?.find((item: any) => item.business_workspaces?.slug === "jbcs") ??
+      (memberships?.length === 1 ? memberships[0] : null);
+    const isMobileClient = request.headers.get("x-jbcs-mobile") === "1";
+
+    const response = NextResponse.json(
+      isMobileClient
+        ? {
+            ok: true,
+            accessToken: auth.access_token,
+            expiresIn: Number(auth.expires_in) || 3600,
+            user: { id: String(auth.user.id), email: String(auth.user.email || email) },
+            workspaceId: preferredWorkspace?.workspace_id ?? null,
+            workspaces: Array.isArray(memberships)
+              ? memberships.map((item: any) => ({
+                  workspace_id: String(item.workspace_id),
+                  role: String(item.role || "member"),
+                  name: String(item.business_workspaces?.name || "JBCS Workspace"),
+                  slug: String(item.business_workspaces?.slug || ""),
+                  base_currency: String(item.business_workspaces?.base_currency || "UGX"),
+                }))
+              : [],
+          }
+        : { ok: true, redirectTo: "/workspace/finance" },
+      { headers: { "Cache-Control": "no-store" } }
+    );
 
     response.cookies.set(SAAS_SESSION_COOKIE, auth.access_token, {
       httpOnly: true,
@@ -81,14 +107,6 @@ export async function POST(request: NextRequest) {
         60 * 60 * 24
       ),
     });
-
-    const memberships = await getWorkspaceForUser(String(auth.user.id));
-
-    // Prefer the JBCS workspace for accounts that also belong to another workspace.
-    // For other multi-workspace accounts, do not guess which workspace they intend to use.
-    const preferredWorkspace =
-      memberships?.find((item: any) => item.business_workspaces?.slug === "jbcs") ??
-      (memberships?.length === 1 ? memberships[0] : null);
 
     if (preferredWorkspace?.workspace_id) {
       response.cookies.set("johden_selected_workspace", preferredWorkspace.workspace_id, {
