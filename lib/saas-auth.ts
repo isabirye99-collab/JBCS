@@ -14,7 +14,7 @@ export async function getSaasSession() {
   const cookieToken = (await cookies()).get(SAAS_SESSION_COOKIE)?.value;
   const authorization = (await headers()).get("authorization") ?? "";
   const bearerMatch = authorization.match(/^Bearer\s+([^\s]+)$/i);
-  const token = cookieToken || bearerMatch?.[1];
+  const token = bearerMatch?.[1] || cookieToken;
   if (!token) return null;
   const { url, anonKey } = supabaseConfig();
   if (!url || !anonKey) return null;
