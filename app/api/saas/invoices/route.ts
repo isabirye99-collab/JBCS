@@ -37,31 +37,61 @@ export async function GET() {
       );
     }
 
-    const url =
-      `${ctx.url}/rest/v1/invoices` +
-      `?workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}` +
-      "&select=id,invoice_number,contact_id,issue_date,due_date,currency,subtotal,tax_amount,total,amount_paid,status,notes,created_at,business_contacts(name),document_items(id,description,quantity,unit_price,tax_rate,line_total)" +
-      "&order=issue_date.desc&limit=5000";
+    // Page the invoice register so Supabase/PostgREST row caps cannot silently
+    // truncate dashboard and report totals. Never return a partial register.
+    const pageSize = 500;
+    const maxPages = 100;
+    const invoices: unknown[] = [];
 
-    const response = await fetch(url, {
-      headers: getHeaders(ctx.serviceKey),
-      cache: "no-store",
-    });
+    for (let pageIndex = 0; pageIndex <= maxPages; pageIndex += 1) {
+      const offset = pageIndex * pageSize;
+      const url =
+        `${ctx.url}/rest/v1/invoices` +
+        `?workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}` +
+        "&select=id,invoice_number,contact_id,issue_date,due_date,currency,subtotal,tax_amount,total,amount_paid,status,notes,created_at,business_contacts(name),document_items(id,description,quantity,unit_price,tax_rate,line_total)" +
+        `&order=issue_date.desc,created_at.desc&limit=${pageSize}&offset=${offset}`;
 
-    if (!response.ok) {
-      console.error("[Invoices GET] Failed to load invoices:", {
-        status: response.status,
+      const response = await fetch(url, {
+        headers: getHeaders(ctx.serviceKey),
+        cache: "no-store",
       });
 
-      return NextResponse.json(
-        { error: "Unable to load invoices." },
-        { status: 502 }
-      );
+      if (!response.ok) {
+        console.error("[Invoices GET] Failed to load invoice page:", {
+          status: response.status,
+          page: pageIndex,
+        });
+
+        return NextResponse.json(
+          { error: "Unable to load the complete invoice register." },
+          { status: 502 }
+        );
+      }
+
+      const page: unknown = await response.json();
+      if (!Array.isArray(page)) {
+        console.error("[Invoices GET] Invoice page returned an unexpected response shape:", {
+          page: pageIndex,
+        });
+
+        return NextResponse.json(
+          { error: "The invoice register returned an invalid response." },
+          { status: 502 }
+        );
+      }
+
+      invoices.push(...page);
+
+      if (page.length < pageSize) {
+        return NextResponse.json({ invoices });
+      }
     }
 
-    const invoices = await response.json();
-
-    return NextResponse.json({ invoices });
+    console.error("[Invoices GET] Invoice register reached the configured safety limit.");
+    return NextResponse.json(
+      { error: "The invoice register is too large to load completely. Use a paginated register before retrying." },
+      { status: 502 }
+    );
   } catch (error) {
     console.error("[Invoices GET] Unexpected error:", error);
 
