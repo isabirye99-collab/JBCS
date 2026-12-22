@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSaasContext } from "@/lib/saas-context";
+import { fetchAllFinanceRows } from "@/lib/finance-rest-pagination";
 
 export const dynamic = "force-dynamic";
 
@@ -12,23 +13,17 @@ const todayInUganda = () => {
 };
 
 export async function GET() {
-  const c = await getSaasContext();
-  if ("error" in c) return NextResponse.json({ error: c.error }, { status: c.status });
+  const ctx = await getSaasContext();
+  if ("error" in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status });
 
-  const url = `${c.url}/rest/v1/quotes?workspace_id=eq.${encodeURIComponent(c.workspaceId)}&select=id,quote_number,contact_id,issue_date,valid_until,currency,subtotal,tax_amount,total,status,notes,created_at,business_contacts(name,email,phone,address),document_items(id,description,quantity,unit_price,tax_rate,line_total)&order=created_at.desc&limit=500`;
-  const response = await fetch(url, {
-    headers: { apikey: c.serviceKey, Authorization: `Bearer ${c.serviceKey}` },
-    cache: "no-store",
-  });
-
-  if (!response.ok) {
-    return NextResponse.json({ error: "Could not load quotations and their line items." }, { status: 502 });
-  }
-
-  const quotes = await response.json();
-  return NextResponse.json({ quotes: Array.isArray(quotes) ? quotes : [] });
+  const result = await fetchAllFinanceRows<Record<string, unknown>>(
+    `${ctx.url}/rest/v1/quotes?workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}&select=id,quote_number,contact_id,issue_date,valid_until,currency,subtotal,tax_amount,total,status,notes,created_at,business_contacts(name,email,phone,address),document_items(id,description,quantity,unit_price,tax_rate,line_total)&order=created_at.desc,id.asc`,
+    { apikey: ctx.serviceKey, Authorization: `Bearer ${ctx.serviceKey}` },
+    "quotations and their line items",
+  );
+  if (!result.ok) return NextResponse.json({ error: result.error }, { status: 502 });
+  return NextResponse.json({ quotes: result.rows });
 }
-
 export async function PATCH(req: Request) {
   const c = await getSaasContext();
   if ("error" in c) return NextResponse.json({ error: c.error }, { status: c.status });
