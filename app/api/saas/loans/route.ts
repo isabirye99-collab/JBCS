@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSaasContext } from "@/lib/saas-context";
+import { fetchAllFinanceRows } from "@/lib/finance-rest-pagination";
 
 export const dynamic = "force-dynamic";
 const headers = (ctx: { serviceKey: string }) => ({
@@ -21,16 +22,23 @@ export async function GET() {
   const ctx = await getSaasContext();
   if ("error" in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status });
   const h = headers(ctx);
-  const loanRes = await fetch(`${base(ctx)}/business_loans?workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}&select=*&order=created_at.desc`, { headers: h, cache: "no-store" });
-  if (!loanRes.ok) return NextResponse.json({ error: "Unable to load loans." }, { status: 502 });
-  const loans = await loanRes.json() as Array<Record<string, unknown>>;
-  if (!loans.length) return NextResponse.json({ loans: [], installments: [] });
-  const ids = loans.map((loan) => String(loan.id));
-  const installmentRes = await fetch(`${base(ctx)}/business_loan_installments?workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}&loan_id=in.(${ids.join(",")})&select=*&order=due_date.asc&limit=1000`, { headers: h, cache: "no-store" });
-  if (!installmentRes.ok) return NextResponse.json({ error: "Unable to load loan instalments." }, { status: 502 });
-  return NextResponse.json({ loans, installments: await installmentRes.json() });
+  const scope = `workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}`;
+  const [loanResult, installmentResult] = await Promise.all([
+    fetchAllFinanceRows<Record<string, unknown>>(
+      `${base(ctx)}/business_loans?${scope}&select=*&order=created_at.desc,id.asc`,
+      h,
+      "business loans",
+    ),
+    fetchAllFinanceRows<Record<string, unknown>>(
+      `${base(ctx)}/business_loan_installments?${scope}&select=*&order=due_date.asc,id.asc`,
+      h,
+      "loan instalments",
+    ),
+  ]);
+  if (!loanResult.ok) return NextResponse.json({ error: loanResult.error }, { status: 502 });
+  if (!installmentResult.ok) return NextResponse.json({ error: installmentResult.error }, { status: 502 });
+  return NextResponse.json({ loans: loanResult.rows, installments: installmentResult.rows });
 }
-
 export async function PATCH(request: NextRequest) {
   const ctx = await getSaasContext();
   if ("error" in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status });
