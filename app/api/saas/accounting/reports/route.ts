@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { getSaasContext } from "@/lib/saas-context";
 import { hasSaasFeature, saasFeatureError } from "@/lib/saas-entitlements";
+import { fetchAllFinanceRows } from "@/lib/finance-rest-pagination";
 
 export const dynamic = "force-dynamic";
 const headers = (ctx: { serviceKey: string }) => ({ apikey: ctx.serviceKey, Authorization: `Bearer ${ctx.serviceKey}` });
+type Row = Record<string, unknown>;
 
 export async function GET() {
   const ctx = await getSaasContext();
@@ -11,26 +13,40 @@ export async function GET() {
   if (!hasSaasFeature(ctx, "full_accounting")) {
     return NextResponse.json({ error: saasFeatureError("full_accounting") }, { status: 403 });
   }
+
   const base = `${ctx.url}/rest/v1`;
   const h = headers(ctx);
   const scope = `workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}`;
-  const [accountResponse, entryResponse] = await Promise.all([
-    fetch(`${base}/accounting_accounts?${scope}&select=id,account_code,account_name,account_type,normal_balance,currency,is_active&order=account_code.asc&limit=1000`, { headers: h, cache: "no-store" }),
-    fetch(`${base}/accounting_journal_entries?${scope}&status=eq.posted&select=id,entry_number,entry_date,currency,description&order=entry_date.asc&limit=5000`, { headers: h, cache: "no-store" }),
+  const [accountResult, entryResult] = await Promise.all([
+    fetchAllFinanceRows<Row>(
+      `${base}/accounting_accounts?${scope}&select=id,account_code,account_name,account_type,normal_balance,currency,is_active&order=account_code.asc,id.asc`,
+      h,
+      "chart of accounts",
+    ),
+    fetchAllFinanceRows<Row>(
+      `${base}/accounting_journal_entries?${scope}&status=eq.posted&select=id,entry_number,entry_date,currency,description&order=entry_date.asc,id.asc`,
+      h,
+      "posted journal entries",
+    ),
   ]);
-  if (!accountResponse.ok || !entryResponse.ok) return NextResponse.json({ error: "Unable to load posted ledger balances." }, { status: 502 });
-  const accounts = await accountResponse.json() as Array<Record<string, unknown>>;
-  const entries = await entryResponse.json() as Array<Record<string, unknown>>;
-  const entryIds = entries.map(e => String(e.id));
-  const entryMap = new Map(entries.map(e => [String(e.id), e]));
-  const accountMap = new Map(accounts.map(a => [String(a.id), a]));
-  let lines: Array<Record<string, unknown>> = [];
-  if (entryIds.length) {
-    const lineResponse = await fetch(`${base}/accounting_journal_lines?${scope}&journal_entry_id=in.(${entryIds.join(",")})&select=id,journal_entry_id,account_id,description,debit,credit&order=created_at.asc&limit=20000`, { headers: h, cache: "no-store" });
-    if (!lineResponse.ok) return NextResponse.json({ error: "Unable to load posted ledger lines." }, { status: 502 });
-    lines = await lineResponse.json() as Array<Record<string, unknown>>;
-  }
-  const rows = lines.flatMap(line => {
+  if (!accountResult.ok) return NextResponse.json({ error: accountResult.error }, { status: 502 });
+  if (!entryResult.ok) return NextResponse.json({ error: entryResult.error }, { status: 502 });
+
+  const accounts = accountResult.rows;
+  const entries = entryResult.rows;
+  const entryMap = new Map(entries.map((entry) => [String(entry.id), entry]));
+  const accountMap = new Map(accounts.map((account) => [String(account.id), account]));
+
+  // Read all lines once, then include only lines belonging to posted entries.
+  // This avoids a very large `in.(...)` URL when a workspace has many journal entries.
+  const lineResult = await fetchAllFinanceRows<Row>(
+    `${base}/accounting_journal_lines?${scope}&select=id,journal_entry_id,account_id,description,debit,credit,created_at&order=created_at.asc,id.asc`,
+    h,
+    "journal lines",
+  );
+  if (!lineResult.ok) return NextResponse.json({ error: lineResult.error }, { status: 502 });
+
+  const rows = lineResult.rows.flatMap((line) => {
     const account = accountMap.get(String(line.account_id));
     const entry = entryMap.get(String(line.journal_entry_id));
     if (!account || !entry) return [];
@@ -40,7 +56,7 @@ export async function GET() {
       entry_number: String(entry.entry_number || ""),
       entry_date: String(entry.entry_date || ""),
       description: String(line.description || entry.description || ""),
-      currency: String(entry.currency || account.currency || "UGX").trim(),
+      currency: String(entry.currency || account.currency || "UGX").trim().toUpperCase(),
       account_id: String(account.id),
       account_code: String(account.account_code || ""),
       account_name: String(account.account_name || ""),
@@ -50,7 +66,30 @@ export async function GET() {
       credit: Number(line.credit || 0),
     }];
   });
-  const debits = rows.reduce((sum,row)=>sum+row.debit,0);
-  const credits = rows.reduce((sum,row)=>sum+row.credit,0);
-  return NextResponse.json({ rows, entry_count: entries.length, line_count: rows.length, total_debits: debits, total_credits: credits, balanced: Math.abs(debits-credits)<0.01 });
+
+  // A ledger must balance within each currency; cross-currency totals are not converted.
+  const totalsByCurrency = new Map<string, { currency: string; debits: number; credits: number }>();
+  for (const row of rows) {
+    const currency = row.currency;
+    const current = totalsByCurrency.get(currency) || { currency, debits: 0, credits: 0 };
+    current.debits += row.debit;
+    current.credits += row.credit;
+    totalsByCurrency.set(currency, current);
+  }
+  const currencyBalances = [...totalsByCurrency.values()].map((item) => ({
+    ...item,
+    balanced: Math.abs(item.debits - item.credits) < 0.01,
+  }));
+  const debits = rows.reduce((sum, row) => sum + row.debit, 0);
+  const credits = rows.reduce((sum, row) => sum + row.credit, 0);
+
+  return NextResponse.json({
+    rows,
+    entry_count: entries.length,
+    line_count: rows.length,
+    total_debits: debits,
+    total_credits: credits,
+    balanced: currencyBalances.every((item) => item.balanced),
+    currency_balances: currencyBalances,
+  });
 }
