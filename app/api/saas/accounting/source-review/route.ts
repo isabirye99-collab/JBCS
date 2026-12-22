@@ -59,7 +59,13 @@ export async function GET() {
     sourceRows.push(result.rows);
   }
     const loanRows = sourceRows[2];
-  const loanLookup = new Map(loanRows.map((row) => [String(row.id), { currency: String(row.currency || "UGX").trim(), name: String(row.loan_name || "") }]));
+  const loanLookup = new Map<string, { currency: string; name: string }>();
+  for (const row of loanRows) {
+    loanLookup.set(String(row.id), {
+      currency: String(row.currency || "UGX").trim(),
+      name: String(row.loan_name || ""),
+    });
+  }
   const sources: Row[] = [];
   for (let i = 0; i < specs.length; i += 1) {
     const table = specs[i][0];
