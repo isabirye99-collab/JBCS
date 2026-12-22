@@ -52,13 +52,13 @@ export async function GET() {
   );
   const sourceRows: Row[][] = [];
   for (const result of sourceResults) {
-    if (!result.ok) {
+    if (result.ok === false) {
       console.error("[Accounting source review] one or more source registers could not be loaded completely.");
       return NextResponse.json({ error: "Unable to load accounting source records completely. Please refresh and try again." }, { status: 502 });
     }
     sourceRows.push(result.rows);
   }
-    const loanRows = sourceRows[2];
+  const loanRows = sourceRows[2];
   const loanLookup = new Map<string, { currency: string; name: string }>();
   for (const row of loanRows) {
     loanLookup.set(String(row.id), {
