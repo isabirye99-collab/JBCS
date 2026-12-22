@@ -42,8 +42,10 @@ jobs:
         working-directory: mobile
         run: npx expo prebuild --platform android --non-interactive
 
-      - name: Build debug APK
+      - name: Build debug APK against the preview environment
         working-directory: mobile/android
+        env:
+          EXPO_PUBLIC_API_BASE_URL: https://jbcs-business-suite-git-feature-jbcs-mobile-app-jbcs.vercel.app
         run: chmod +x gradlew && ./gradlew --no-daemon assembleDebug
 
       - name: Upload test APK
