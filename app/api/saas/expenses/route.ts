@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSaasContext } from "@/lib/saas-context";
+import { fetchAllFinanceRows } from "@/lib/finance-rest-pagination";
 export const dynamic = "force-dynamic";
 const todayInUganda = () => { const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Kampala", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date()); const part = (type: string) => parts.find((item) => item.type === type)?.value || ""; return `${part("year")}-${part("month")}-${part("day")}`; };
 const clean = (v: unknown, max: number) => typeof v === "string" ? v.trim().slice(0, max) : "";
@@ -9,9 +10,14 @@ const headers = (ctx: { serviceKey: string }) => ({ apikey: ctx.serviceKey, Auth
 export async function GET() {
  const ctx = await getSaasContext(); if ("error" in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status });
  const base = `${ctx.url}/rest/v1`;
- const response = await fetch(`${base}/expenses?workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}&select=id,expense_date,category,description,supplier_contact_id,amount,currency,payment_method,notes,created_at&order=expense_date.desc&limit=500`, { headers: headers(ctx), cache: "no-store" });
- if (!response.ok) return NextResponse.json({ error: "Unable to load expenses." }, { status: 502 });
- const expenses = await response.json(); const ids = [...new Set((expenses as Array<{supplier_contact_id?: string|null}>).map(x => x.supplier_contact_id).filter((x): x is string => Boolean(x)))];
+ const expenseResult = await fetchAllFinanceRows<Record<string, unknown>>(
+  `${base}/expenses?workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}&select=id,expense_date,category,description,supplier_contact_id,amount,currency,payment_method,notes,created_at&order=expense_date.desc,created_at.desc,id.asc`,
+  headers(ctx),
+  "expenses",
+ );
+ if (!expenseResult.ok) return NextResponse.json({ error: expenseResult.error }, { status: 502 });
+ const expenses = expenseResult.rows;
+ const ids = [...new Set((expenses as Array<{supplier_contact_id?: string|null}>).map(x => x.supplier_contact_id).filter((x): x is string => Boolean(x)))];
  let names: Record<string,string> = {};
  if (ids.length) { const cr = await fetch(`${base}/business_contacts?workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}&id=in.(${ids.join(",")})&select=id,name`, { headers: headers(ctx), cache: "no-store" }); if (cr.ok) { const contacts = await cr.json() as Array<{id:string;name:string}>; names = Object.fromEntries(contacts.map(x => [x.id,x.name])); } }
  return NextResponse.json({ expenses: (expenses as Array<Record<string, unknown>>).map(x => ({ ...x, supplier_name: x.supplier_contact_id ? names[String(x.supplier_contact_id)] || null : null })) });
