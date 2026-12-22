@@ -1,6 +1,7 @@
 
 import { NextResponse } from "next/server";
 import { getSaasContext } from "@/lib/saas-context";
+import { fetchAllFinanceRows } from "@/lib/finance-rest-pagination";
 
 export const dynamic = "force-dynamic";
 
@@ -251,15 +252,16 @@ export async function POST(
     }
 
     // New invoices use the requested JBCS I sequence. Existing numbers are preserved.
-    const numberResponse = await fetch(
-      `${ctx.url}/rest/v1/invoices?workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}&select=invoice_number&limit=5000`,
-      { headers: getHeaders(ctx.serviceKey), cache: "no-store" },
+    const numberResult = await fetchAllFinanceRows<{ invoice_number?: string | null }>(
+      `${ctx.url}/rest/v1/invoices?workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}&select=invoice_number&order=id.asc`,
+      getHeaders(ctx.serviceKey),
+      "invoice number history",
     );
-    if (!numberResponse.ok) {
-      console.error("[Invoices POST] Could not determine next invoice number:", { status: numberResponse.status });
-      return NextResponse.json({ error: "Unable to generate the next invoice number. Please try again." }, { status: 502 });
+    if (!numberResult.ok) {
+      console.error("[Invoices POST] Could not determine next invoice number.");
+      return NextResponse.json({ error: numberResult.error }, { status: 502 });
     }
-    const existingNumbers: Array<{ invoice_number?: string | null }> = await numberResponse.json();
+    const existingNumbers = numberResult.rows;
     const highestSequence = existingNumbers.reduce((highest, row) => {
       const match = String(row.invoice_number || "").match(/^JBCS\s*I\s*(\d+)$/i);
       return match ? Math.max(highest, Number(match[1])) : highest;
