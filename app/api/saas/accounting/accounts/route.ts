@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSaasContext } from "@/lib/saas-context";
+import { fetchAllFinanceRows } from "@/lib/finance-rest-pagination";
 
 export const dynamic = "force-dynamic";
 const headers = (ctx: { serviceKey: string }) => ({ apikey: ctx.serviceKey, Authorization: `Bearer ${ctx.serviceKey}` });
@@ -9,12 +10,14 @@ const types = ["asset", "liability", "equity", "income", "expense"] as const;
 export async function GET() {
   const ctx = await getSaasContext();
   if ("error" in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status });
-  const url = `${ctx.url}/rest/v1/accounting_accounts?workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}&select=id,account_code,account_name,account_type,normal_balance,currency,is_system,is_active,description,created_at&order=account_code.asc&limit=1000`;
-  const response = await fetch(url, { headers: headers(ctx), cache: "no-store" });
-  if (!response.ok) return NextResponse.json({ error: "The Chart of Accounts database is not ready. Apply the JBCS general-ledger migration first." }, { status: 503 });
-  return NextResponse.json({ accounts: await response.json() });
+  const result = await fetchAllFinanceRows<Record<string, unknown>>(
+    `${ctx.url}/rest/v1/accounting_accounts?workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}&select=id,account_code,account_name,account_type,normal_balance,currency,is_system,is_active,description,created_at&order=account_code.asc,id.asc`,
+    headers(ctx),
+    "chart of accounts",
+  );
+  if (!result.ok) return NextResponse.json({ error: result.error }, { status: 503 });
+  return NextResponse.json({ accounts: result.rows });
 }
-
 export async function POST(request: NextRequest) {
   const ctx = await getSaasContext();
   if ("error" in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status });
