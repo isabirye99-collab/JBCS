@@ -26,7 +26,25 @@ function arr(p: Row, keys: string[]): Row[] { for (const k of keys) if (Array.is
 function money(v: unknown, c = "UGX") { try { return new Intl.NumberFormat("en-UG", { style: "currency", currency: c || "UGX", maximumFractionDigits: 0 }).format(n(v)); } catch { return (c || "UGX") + " " + Math.round(n(v)).toLocaleString("en-UG"); } }
 function fmtDate(v: unknown) { if (!v) return "Date not set"; const d = new Date(String(v)); return Number.isNaN(d.getTime()) ? String(v) : new Intl.DateTimeFormat("en-UG", { day: "2-digit", month: "short", year: "numeric" }).format(d); }
 function status(r: Row) { return pick(r, ["status", "payment_status", "state"]).replace(/[_-]+/g, " "); }
-function err(e: unknown) { return e instanceof Error ? e.message : "Something went wrong. Please try again."; }
+function messageOf(value: unknown, fallback = "Something went wrong. Please try again."): string {
+  if (typeof value === "string" && value.trim()) return value;
+  if (value && typeof value === "object") {
+    const item = value as Row;
+    for (const key of ["message", "error_description", "error", "details", "hint"]) {
+      const candidate = item[key];
+      if (typeof candidate === "string" && candidate.trim()) return candidate;
+      if (candidate && typeof candidate === "object") {
+        const nested = messageOf(candidate, "");
+        if (nested) return nested;
+      }
+    }
+  }
+  return fallback;
+}
+function err(e: unknown) {
+  if (e instanceof Error) return e.message && e.message !== "[object Object]" ? e.message : "The server returned an unreadable error. Please check the connection and try again.";
+  return messageOf(e);
+}
 
 function Logo({ small = false }: { small?: boolean }) {
   return <View style={[S.logo, small && S.logoSmall]}><Svg width={small ? 163 : 252} height={small ? 55 : 85} viewBox="0 0 620 210">
@@ -95,7 +113,7 @@ export default function App() {
   const refreshSession = useCallback(async (old: Session): Promise<Session> => {
     const response = await fetch(API + "/api/saas/mobile/refresh", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ refreshToken: old.refreshToken }) });
     const p = await response.json().catch(() => ({} as Row));
-    if (!response.ok || !p.accessToken) { await SecureStore.deleteItemAsync(KEY).catch(() => undefined); setCurrent(null); throw new Error(p.error || "Your session expired. Please sign in again."); }
+    if (!response.ok || !p.accessToken) { await SecureStore.deleteItemAsync(KEY).catch(() => undefined); setCurrent(null); throw new Error(messageOf(p.error, "Your session expired. Please sign in again.")); }
     const next: Session = { ...old, accessToken: String(p.accessToken), refreshToken: String(p.refreshToken || old.refreshToken), expiresAt: Date.now() + (Number(p.expiresIn) || 3600) * 1000, user: p.user?.id ? { id: String(p.user.id), email: String(p.user.email || old.user.email) } : old.user };
     await SecureStore.setItemAsync(KEY, JSON.stringify(next)); setCurrent(next); return next;
   }, [setCurrent]);
@@ -113,7 +131,7 @@ export default function App() {
     let response = await send(active);
     if (response.status === 401 && active.refreshToken) { active = await refreshSession(active); response = await send(active); }
     const payload = await response.json().catch(() => ({} as Row));
-    if (!response.ok) throw new Error(str(payload.error, "Request failed (" + response.status + ")."));
+    if (!response.ok) throw new Error(messageOf(payload.error ?? payload, "Request failed (" + response.status + ")."));
     return payload as Row;
   }, [refreshSession]);
 
@@ -162,7 +180,7 @@ export default function App() {
     try {
       const response = await fetch(API + "/api/saas/login", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", "x-jbcs-mobile": "1" }, body: JSON.stringify({ email: email.trim().toLowerCase(), password }) });
       const p = await response.json().catch(() => ({} as Row));
-      if (!response.ok || !p.accessToken || !p.refreshToken) throw new Error(p.error || "Mobile sign-in is not enabled on the connected server yet.");
+      if (!response.ok || !p.accessToken || !p.refreshToken) throw new Error(messageOf(p.error, "Mobile sign-in is not enabled on the connected server yet."));
       const next: Session = { accessToken: String(p.accessToken), refreshToken: String(p.refreshToken), expiresAt: Date.now() + (Number(p.expiresIn) || 3600) * 1000, user: { id: String(p.user?.id || ""), email: String(p.user?.email || email.trim().toLowerCase()) }, workspaceId: p.workspaceId ? String(p.workspaceId) : null, workspaces: Array.isArray(p.workspaces) ? p.workspaces as Workspace[] : [] };
       await SecureStore.setItemAsync(KEY, JSON.stringify(next)); setCurrent(next); setPassword("");
     } catch (e) { setLoginError(err(e)); } finally { setLoginBusy(false); }
