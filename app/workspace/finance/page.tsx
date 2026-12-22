@@ -793,8 +793,8 @@ export default function FinanceDashboardPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
-      <FinanceSidebar activeHref="/workspace/finance" showMobileNav={true} desktopFrom="lg" />
-      <main className="min-w-0 min-h-screen lg:ml-[264px] jbcs-finance-consistent-main">
+      <FinanceSidebar activeHref="/workspace/finance" showMobileNav={true} desktopFrom="md" />
+      <main className="min-w-0 min-h-screen md:ml-[264px] jbcs-finance-consistent-main">
           <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
             <div className="flex min-h-[76px] items-center justify-between gap-4 px-4 py-3 sm:px-6 xl:px-10">
               <div className="flex min-w-0 items-center gap-3">
