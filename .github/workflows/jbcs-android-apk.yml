@@ -55,8 +55,8 @@ jobs:
         working-directory: mobile/android
         run: |
           test -s app/build/outputs/apk/release/app-release.apk
-          test -d app/build/generated/assets/createBundleReleaseJsAndAssets
-          echo "Release APK exists and the release JavaScript bundle was generated."
+          test -s app/build/generated/assets/react/release/index.android.bundle
+          echo "Release APK exists and the embedded JavaScript bundle was generated."
 
       - name: Upload test APK artifact
         uses: actions/upload-artifact@v4
