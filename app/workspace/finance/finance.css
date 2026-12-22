@@ -2009,3 +2009,40 @@ main.jbcs-finance-page.jbcs-supplier-payments-page{
   .jbcs-products-redesign .jbcs-catalogue-register > div:first-child{padding:13px}
   .jbcs-products-redesign .jbcs-catalogue-register > .grid{min-height:unset!important}
 }
+
+
+/* Shared Finance design tokens: keep the Johden brand while standardising the workspace UI. */
+:root {
+  --jbcs-finance-brand: #9f1d35;
+  --jbcs-finance-accent: #f3192d;
+  --jbcs-finance-charcoal: #29252a;
+  --jbcs-finance-canvas: #f7f8fa;
+  --jbcs-finance-border: #e2e8f0;
+  --jbcs-finance-muted: #64748b;
+}
+
+body:has(.finance-shared-sidebar) {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: var(--jbcs-finance-charcoal);
+  background: var(--jbcs-finance-canvas);
+}
+
+body:has(.finance-shared-sidebar) .finance-shared-sidebar {
+  font-family: inherit;
+  border-right-color: var(--jbcs-finance-border);
+}
+
+body:has(.finance-shared-sidebar) .finance-mobile-nav {
+  font-family: inherit;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+body:has(.finance-shared-sidebar) main {
+  font-family: inherit;
+}
+
+body:has(.finance-shared-sidebar) :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid rgba(159, 29, 53, .65);
+  outline-offset: 2px;
+}
