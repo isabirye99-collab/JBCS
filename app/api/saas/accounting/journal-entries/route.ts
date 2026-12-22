@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSaasContext } from "@/lib/saas-context";
-import { fetchAllFinanceRows } from "@/lib/finance-rest-pagination";
+import { fetchAllFinanceRows, fetchFinanceRowsByIds } from "@/lib/finance-rest-pagination";
 import { hasSaasFeature, saasFeatureError } from "@/lib/saas-entitlements";
 
 export const dynamic = "force-dynamic";
@@ -101,9 +101,12 @@ export async function POST(request: NextRequest) {
   const base = `${ctx.url}/rest/v1`;
   const h = headers(ctx);
   const accountIds = [...new Set(lines.map(line => line.account_id))];
-  const accountResponse = await fetch(`${base}/accounting_accounts?workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}&id=in.(${accountIds.join(",")})&select=id,currency,is_active&limit=1000`, { headers: h, cache: "no-store" });
-  if (!accountResponse.ok) return NextResponse.json({ error: "Could not verify the selected accounts." }, { status: 502 });
-  const foundAccounts = await accountResponse.json() as Array<{id:string;currency:string;is_active:boolean}>;
+  const accountResult = await fetchFinanceRowsByIds<{ id: string; currency: string; is_active: boolean }>(
+    `${base}/accounting_accounts?workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}&select=id,currency,is_active&order=id.asc`,
+    h, accountIds, "journal accounts",
+  );
+  if (!accountResult.ok) return NextResponse.json({ error: accountResult.error }, { status: 502 });
+  const foundAccounts = accountResult.rows;
   if (foundAccounts.length !== accountIds.length || foundAccounts.some(account => !account.is_active || account.currency.trim() !== currency)) {
     return NextResponse.json({ error: "Choose active accounts in this workspace that all use the journal currency." }, { status: 400 });
   }
