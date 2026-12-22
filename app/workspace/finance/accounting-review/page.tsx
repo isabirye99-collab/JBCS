@@ -9,6 +9,35 @@ type Account = { id: string; account_code: string; account_name: string; account
 type Source = { source_table: string; source_id: string; amount: number; currency: string; date: string; reference: string; details: Record<string, unknown> };
 type Mapping = { debit: string; credit: string };
 
+type ReconInvoice = {
+  id: string;
+  invoice_number?: string | null;
+  currency?: string | null;
+  amount_paid?: number | string | null;
+  status?: string | null;
+};
+type ReconPayment = {
+  id?: string;
+  invoice_id?: string | null;
+  currency?: string | null;
+  amount?: number | string | null;
+};
+type CurrencyReconciliation = {
+  currency: string;
+  invoicePaid: number;
+  recordedPayments: number;
+  difference: number;
+};
+type ReconciliationSummary = {
+  invoiceCount: number;
+  paymentCount: number;
+  mismatchCount: number;
+  paidWithoutPayments: number;
+  currencyMismatchCount: number;
+  unlinkedPaymentCount: number;
+  currencies: CurrencyReconciliation[];
+};
+
 const labels: Record<string,string> = {
   expenses: "Expense", supplier_payments: "Supplier payment", business_loans: "Loan received",
   business_loan_installments: "Loan installment", owner_income_entries: "Owner income",
@@ -16,6 +45,19 @@ const labels: Record<string,string> = {
   business_obligations: "Money owed / obligation", business_obligation_payments: "Obligation payment",
 };
 const money = (value: number, currency: string) => new Intl.NumberFormat("en-UG", { style: "currency", currency, maximumFractionDigits: 2 }).format(value || 0);
+
+function reconciliationAmount(value: unknown): number {
+  if (typeof value === "number") return Number.isFinite(value) ? value : 0;
+  if (typeof value === "string") {
+    const parsed = Number(value.replace(/,/g, "").trim());
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+  return 0;
+}
+
+function isPaidStatus(value?: string | null): boolean {
+  return ["paid", "completed", "complete"].includes((value || "").trim().toLowerCase().replace(/[_-]+/g, " "));
+}
 
 function suggestedMapping(source: Source, accounts: Account[]): Mapping {
   const details = source.details || {};
@@ -47,6 +89,10 @@ export default function AccountingReviewPage() {
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [reconciliationInvoices, setReconciliationInvoices] = useState<ReconInvoice[] | null>(null);
+  const [reconciliationPayments, setReconciliationPayments] = useState<ReconPayment[] | null>(null);
+  const [reconciliationLoading, setReconciliationLoading] = useState(true);
+  const [reconciliationError, setReconciliationError] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -62,13 +108,114 @@ export default function AccountingReviewPage() {
     } catch (e) { setError(e instanceof Error ? e.message : "Could not load accounting source records."); }
     finally { setLoading(false); }
   }, []);
-  useEffect(() => { void load(); }, [load]);
+  const loadReconciliation = useCallback(async () => {
+    setReconciliationLoading(true);
+    setReconciliationError("");
+    try {
+      const [invoiceResponse, paymentResponse] = await Promise.all([
+        fetch("/api/saas/invoices", { cache: "no-store", credentials: "same-origin" }),
+        fetch("/api/saas/payments", { cache: "no-store", credentials: "same-origin" }),
+      ]);
+      if (!invoiceResponse.ok || !paymentResponse.ok) {
+        throw new Error("The invoice or payment register could not be loaded for reconciliation.");
+      }
+
+      const [invoiceData, paymentData] = await Promise.all([
+        invoiceResponse.json() as Promise<{ invoices?: ReconInvoice[] }>,
+        paymentResponse.json() as Promise<{ payments?: ReconPayment[] }>,
+      ]);
+      if (!Array.isArray(invoiceData.invoices) || !Array.isArray(paymentData.payments)) {
+        throw new Error("The invoice or payment register returned an unexpected response.");
+      }
+
+      setReconciliationInvoices(invoiceData.invoices);
+      setReconciliationPayments(paymentData.payments);
+    } catch (e) {
+      setReconciliationInvoices(null);
+      setReconciliationPayments(null);
+      setReconciliationError(e instanceof Error ? e.message : "The read-only reconciliation check could not be completed.");
+    } finally {
+      setReconciliationLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+    void loadReconciliation();
+  }, [load, loadReconciliation]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return sources.filter(s => (filter === "all" || s.source_table === filter) &&
       (!q || [labels[s.source_table],s.reference,s.date,s.currency,JSON.stringify(s.details)].join(" ").toLowerCase().includes(q)));
   }, [sources, search, filter]);
+
+  const reconciliation = useMemo<ReconciliationSummary | null>(() => {
+    if (!reconciliationInvoices || !reconciliationPayments) return null;
+
+    const invoiceById = new Map(reconciliationInvoices.map((invoice) => [invoice.id, invoice]));
+    const paymentsByInvoice = new Map<string, ReconPayment[]>();
+    let unlinkedPaymentCount = 0;
+
+    for (const payment of reconciliationPayments) {
+      const invoiceId = payment.invoice_id?.trim();
+      if (!invoiceId || !invoiceById.has(invoiceId)) {
+        unlinkedPaymentCount += 1;
+        continue;
+      }
+      const linked = paymentsByInvoice.get(invoiceId) || [];
+      linked.push(payment);
+      paymentsByInvoice.set(invoiceId, linked);
+    }
+
+    const currencyTotals = new Map<string, { currency: string; invoicePaid: number; recordedPayments: number }>();
+    const ensureCurrency = (currency: string) => {
+      const normalized = currency.trim().toUpperCase() || "UGX";
+      const current = currencyTotals.get(normalized) || { currency: normalized, invoicePaid: 0, recordedPayments: 0 };
+      currencyTotals.set(normalized, current);
+      return current;
+    };
+
+    let mismatchCount = 0;
+    let paidWithoutPayments = 0;
+    let currencyMismatchCount = 0;
+
+    for (const invoice of reconciliationInvoices) {
+      const currency = (invoice.currency || "UGX").trim().toUpperCase();
+      const linked = paymentsByInvoice.get(invoice.id) || [];
+      if (isPaidStatus(invoice.status) && linked.length === 0) paidWithoutPayments += 1;
+
+      const currencyMismatch = linked.some((payment) => {
+        const paymentCurrency = (payment.currency || currency).trim().toUpperCase();
+        return paymentCurrency !== currency;
+      });
+      if (currencyMismatch) {
+        currencyMismatchCount += 1;
+        continue;
+      }
+
+      const invoicePaid = reconciliationAmount(invoice.amount_paid);
+      const recordedPayments = linked.reduce((sum, payment) => sum + reconciliationAmount(payment.amount), 0);
+      const totals = ensureCurrency(currency);
+      totals.invoicePaid += invoicePaid;
+      totals.recordedPayments += recordedPayments;
+      if (Math.abs(invoicePaid - recordedPayments) > 0.01) mismatchCount += 1;
+    }
+
+    const currencies = Array.from(currencyTotals.values())
+      .map((item) => ({ ...item, difference: item.invoicePaid - item.recordedPayments }))
+      .sort((a, b) => a.currency.localeCompare(b.currency));
+
+    return {
+      invoiceCount: reconciliationInvoices.length,
+      paymentCount: reconciliationPayments.length,
+      mismatchCount,
+      paidWithoutPayments,
+      currencyMismatchCount,
+      unlinkedPaymentCount,
+      currencies,
+    };
+  }, [reconciliationInvoices, reconciliationPayments]);
 
   function setMapping(id: string, key: "debit" | "credit", value: string, source: Source) {
     const suggested = suggestedMapping(source, accounts.filter(a => a.currency.trim().toUpperCase() === source.currency.trim().toUpperCase()));
@@ -108,9 +255,66 @@ export default function AccountingReviewPage() {
       <div className="mx-auto max-w-[1600px] px-3 py-4 sm:px-5 lg:px-7">
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div><p className="text-xs font-bold uppercase tracking-[.16em] text-[#F3192D]">Accounting</p><h1 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">Accounting source review</h1><p className="mt-1 max-w-3xl text-sm text-slate-600">Debit and credit are suggested automatically for records with a clear mapping. Ambiguous transactions are left for review; nothing is posted without your confirmation.</p></div>
-          <button type="button" onClick={() => void load()} disabled={loading} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold hover:border-rose-200 disabled:opacity-50"><RefreshCw size={15} className={loading ? "animate-spin" : ""}/> Refresh</button>
+          <button type="button" onClick={() => { void load(); void loadReconciliation(); }} disabled={loading || reconciliationLoading} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold hover:border-rose-200 disabled:opacity-50"><RefreshCw size={15} className={loading || reconciliationLoading ? "animate-spin" : ""}/> Refresh</button>
         </div>
         <div className="mb-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-900"><AlertTriangle size={16} className="mt-0.5 shrink-0"/><p><strong>Review before posting.</strong> Safe suggestions are prefilled for supplier payments linked to expenses and sales receipts when the payment method identifies the cash account. Personal/business expenses, owner income, loan repayments and obligations stay unclassified until reviewed. Supplier payments must not duplicate expenses; loan installments and money-owed payments are not automatically treated as new expenses. Nothing is posted automatically.</p></div>
+        <section aria-labelledby="invoice-payment-reconciliation" className="mb-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 id="invoice-payment-reconciliation" className="text-base font-bold text-slate-900">Invoice-to-payment reconciliation</h2>
+              <p className="mt-1 max-w-3xl text-xs leading-5 text-slate-500">Read-only check of each invoice's recorded amount paid against its linked payment records, grouped by currency. This does not update transactions or replace the general ledger.</p>
+            </div>
+            <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-slate-600">Read only</span>
+          </div>
+          {reconciliationLoading ? (
+            <p className="mt-4 text-sm text-slate-500">Checking invoice and payment registers…</p>
+          ) : reconciliationError ? (
+            <div role="status" className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">{reconciliationError} The source-review list remains available; try Refresh to repeat this check.</div>
+          ) : reconciliation ? (
+            <>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+                  <p className="text-[11px] font-medium text-slate-500">Invoices checked</p>
+                  <p className="mt-1 text-xl font-bold tabular-nums text-slate-900">{reconciliation.invoiceCount.toLocaleString("en-UG")}</p>
+                </div>
+                <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+                  <p className="text-[11px] font-medium text-slate-500">Payment records checked</p>
+                  <p className="mt-1 text-xl font-bold tabular-nums text-slate-900">{reconciliation.paymentCount.toLocaleString("en-UG")}</p>
+                </div>
+                <div className={`rounded-lg border p-3 ${reconciliation.paidWithoutPayments > 0 ? "border-amber-200 bg-amber-50" : "border-slate-200 bg-slate-50/70"}`}>
+                  <p className="text-[11px] font-medium text-slate-600">Paid invoices without payment rows</p>
+                  <p className={`mt-1 text-xl font-bold tabular-nums ${reconciliation.paidWithoutPayments > 0 ? "text-amber-900" : "text-slate-900"}`}>{reconciliation.paidWithoutPayments.toLocaleString("en-UG")}</p>
+                </div>
+                <div className={`rounded-lg border p-3 ${reconciliation.mismatchCount > 0 || reconciliation.currencyMismatchCount > 0 || reconciliation.unlinkedPaymentCount > 0 ? "border-amber-200 bg-amber-50" : "border-slate-200 bg-slate-50/70"}`}>
+                  <p className="text-[11px] font-medium text-slate-600">Invoice/payment mismatches</p>
+                  <p className={`mt-1 text-xl font-bold tabular-nums ${reconciliation.mismatchCount > 0 || reconciliation.currencyMismatchCount > 0 || reconciliation.unlinkedPaymentCount > 0 ? "text-amber-900" : "text-slate-900"}`}>{reconciliation.mismatchCount.toLocaleString("en-UG")}</p>
+                </div>
+              </div>
+              {reconciliation.currencies.length > 0 && (
+                <div className="mt-4 overflow-x-auto rounded-lg border border-slate-200">
+                  <table className="w-full min-w-[620px] border-collapse text-left text-xs">
+                    <thead className="bg-slate-100 text-[10px] uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-2.5">Currency</th><th className="px-3 py-2.5 text-right">Invoice amount paid</th><th className="px-3 py-2.5 text-right">Linked payment records</th><th className="px-3 py-2.5 text-right">Difference</th></tr></thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {reconciliation.currencies.map((item) => <tr key={item.currency}>
+                        <td className="px-3 py-2.5 font-semibold text-slate-700">{item.currency}</td>
+                        <td className="px-3 py-2.5 text-right tabular-nums">{money(item.invoicePaid, item.currency)}</td>
+                        <td className="px-3 py-2.5 text-right tabular-nums">{money(item.recordedPayments, item.currency)}</td>
+                        <td className={`px-3 py-2.5 text-right font-semibold tabular-nums ${Math.abs(item.difference) > 0.01 ? "text-amber-800" : "text-emerald-700"}`}>{money(item.difference, item.currency)}</td>
+                      </tr>)}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              {(reconciliation.mismatchCount > 0 || reconciliation.paidWithoutPayments > 0 || reconciliation.currencyMismatchCount > 0 || reconciliation.unlinkedPaymentCount > 0) ? (
+                <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">
+                  <strong>Needs investigation before correcting records.</strong> {reconciliation.mismatchCount.toLocaleString("en-UG")} invoice amount(s) do not match their same-currency linked payment rows; {reconciliation.paidWithoutPayments.toLocaleString("en-UG")} invoice(s) marked paid have no linked payment rows; {reconciliation.currencyMismatchCount.toLocaleString("en-UG")} invoice(s) have cross-currency payment rows; {reconciliation.unlinkedPaymentCount.toLocaleString("en-UG")} payment row(s) have no matching invoice. Verify source receipts and bank or mobile-money evidence before making corrections.
+                </p>
+              ) : (
+                <p className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs leading-5 text-emerald-900">All checked invoice amounts paid match the linked same-currency payment records. This does not by itself verify ledger posting or bank settlement.</p>
+              )}
+            </>
+          ) : null}
+        </section>
         {error && <div role="alert" className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">{error}</div>}
         {notice && <div role="status" className="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{notice}</div>}
         <div className="mb-3 grid gap-2 sm:grid-cols-[minmax(200px,1fr)_220px]">
