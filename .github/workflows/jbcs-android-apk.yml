@@ -45,17 +45,24 @@ jobs:
         working-directory: mobile
         run: npx expo prebuild --platform android --non-interactive
 
-      - name: Build debug APK against the preview environment
+      - name: Build self-contained release APK against the preview environment
         working-directory: mobile/android
         env:
           EXPO_PUBLIC_API_BASE_URL: https://jbcs-business-suite-git-feature-jbcs-mobile-app-jbcs.vercel.app
-        run: chmod +x gradlew && ./gradlew --no-daemon assembleDebug
+        run: chmod +x gradlew && ./gradlew --no-daemon assembleRelease
+
+      - name: Verify bundled JavaScript and APK
+        working-directory: mobile/android
+        run: |
+          test -s app/build/outputs/apk/release/app-release.apk
+          test -d app/build/generated/assets/createBundleReleaseJsAndAssets
+          echo "Release APK exists and the release JavaScript bundle was generated."
 
       - name: Upload test APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: JBCS-Android-Test-APK
-          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          path: mobile/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 7
 
@@ -64,10 +71,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION="mobile-test-${GITHUB_SHA:0:7}"
-          APK="mobile/android/app/build/outputs/apk/debug/app-debug.apk"
+          APK="mobile/android/app/build/outputs/apk/release/app-release.apk"
           gh release create "$VERSION" "$APK#JBCS Android APK" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "JBCS Android Test ${GITHUB_SHA:0:7}" \
-            --notes "Installable Android test APK. This build connects to the JBCS mobile preview environment, not the production deployment." \
+            --notes "Self-contained Android test APK with JavaScript bundled. This build connects to the JBCS mobile preview environment, not the production deployment." \
             --prerelease
