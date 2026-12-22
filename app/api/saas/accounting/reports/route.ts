@@ -80,6 +80,27 @@ export async function GET() {
     ...item,
     balanced: Math.abs(item.debits - item.credits) < 0.01,
   }));
+
+  // A currency-level net can hide two journal entries that are individually out
+  // of balance, so also verify every posted entry and that each has ledger lines.
+  const entryTotals = new Map<string, { entry_number: string; currency: string; debits: number; credits: number; line_count: number }>();
+  for (const row of rows) {
+    const current = entryTotals.get(row.journal_entry_id) || {
+      entry_number: row.entry_number,
+      currency: row.currency,
+      debits: 0,
+      credits: 0,
+      line_count: 0,
+    };
+    current.debits += row.debit;
+    current.credits += row.credit;
+    current.line_count += 1;
+    entryTotals.set(row.journal_entry_id, current);
+  }
+  const unbalancedEntries = [...entryTotals.values()].filter((entry) =>
+    Math.abs(entry.debits - entry.credits) >= 0.01
+  );
+  const entriesWithoutLines = entries.filter((entry) => !entryTotals.has(String(entry.id))).length;
   const debits = rows.reduce((sum, row) => sum + row.debit, 0);
   const credits = rows.reduce((sum, row) => sum + row.credit, 0);
 
@@ -89,7 +110,9 @@ export async function GET() {
     line_count: rows.length,
     total_debits: debits,
     total_credits: credits,
-    balanced: currencyBalances.every((item) => item.balanced),
+    balanced: currencyBalances.every((item) => item.balanced) && unbalancedEntries.length === 0 && entriesWithoutLines === 0,
     currency_balances: currencyBalances,
+    unbalanced_entry_count: unbalancedEntries.length,
+    entries_without_lines: entriesWithoutLines,
   });
 }
