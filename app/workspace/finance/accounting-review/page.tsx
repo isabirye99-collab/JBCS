@@ -3,7 +3,7 @@
 import FinanceSidebar from "@/components/finance/FinanceSidebar";
 import "../finance.css";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { RefreshCw, Search, BookOpen, AlertTriangle } from "lucide-react";
+import { RefreshCw, Search, BookOpen, AlertTriangle, Download } from "lucide-react";
 
 type Account = { id: string; account_code: string; account_name: string; account_type: string; currency: string; is_active: boolean };
 type Source = { source_table: string; source_id: string; amount: number; currency: string; date: string; reference: string; details: Record<string, unknown> };
@@ -324,6 +324,43 @@ export default function AccountingReviewPage() {
     );
   }, [reconciliation, reconciliationSearch]);
 
+  function exportReconciliationCsv() {
+    if (!reconciliation || reconciliation.exceptions.length === 0) return;
+    const columns = [
+      ["Issue", "issue"],
+      ["Invoice number", "invoiceNumber"],
+      ["Customer", "customer"],
+      ["Invoice status", "status"],
+      ["Invoice currency", "currency"],
+      ["Invoice amount paid", "invoicePaid"],
+      ["Payment row count", "paymentCount"],
+      ["Linked payment total (same currency)", "linkedPaymentTotal"],
+      ["Linked payment amounts by currency", "linkedPaymentSummary"],
+      ["Difference (invoice paid less linked payments)", "difference"],
+      ["Invoice due date", "dueDate"],
+      ["Receipt / payment reference", "references"],
+    ] as const;
+    const escapeCsv = (value: unknown) => {
+      const text = value === null || value === undefined ? "" : String(value);
+      return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+    };
+    const rows = [
+      columns.map(([label]) => label),
+      ...reconciliation.exceptions.map((exception) =>
+        columns.map(([, key]) => exception[key]),
+      ),
+    ];
+    const csv = "\uFEFF" + rows.map((row) => row.map(escapeCsv).join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `jbcs-invoice-payment-reconciliation-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  }
+
   function setMapping(id: string, key: "debit" | "credit", value: string, source: Source) {
     const suggested = suggestedMapping(source, accounts.filter(a => a.currency.trim().toUpperCase() === source.currency.trim().toUpperCase()));
     setMappings(current => {
@@ -419,13 +456,24 @@ export default function AccountingReviewPage() {
                       <h3 className="text-sm font-bold text-slate-900">Invoice and payment exceptions</h3>
                       <p className="mt-0.5 text-xs text-slate-500">Search and review the individual records before making any changes.</p>
                     </div>
-                    <input
-                      value={reconciliationSearch}
-                      onChange={(event) => setReconciliationSearch(event.target.value)}
-                      placeholder="Search invoice, customer or reference"
-                      aria-label="Search reconciliation exceptions"
-                      className="w-full max-w-[340px] rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-[#F3192D]"
-                    />
+                    <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                      <input
+                        value={reconciliationSearch}
+                        onChange={(event) => setReconciliationSearch(event.target.value)}
+                        placeholder="Search invoice, customer or reference"
+                        aria-label="Search reconciliation exceptions"
+                        className="w-full min-w-[220px] flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-[#F3192D] sm:w-[280px]"
+                      />
+                      <button
+                        type="button"
+                        onClick={exportReconciliationCsv}
+                        disabled={!reconciliation || reconciliation.exceptions.length === 0}
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-rose-200 disabled:cursor-not-allowed disabled:opacity-50"
+                        aria-label="Export reconciliation exceptions as CSV"
+                      >
+                        <Download size={14} /> Export CSV
+                      </button>
+                    </div>
                   </div>
                   <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
                     <span>{filteredReconciliationExceptions.length.toLocaleString("en-UG")} of {reconciliation.exceptions.length.toLocaleString("en-UG")} exceptions</span>
