@@ -14,19 +14,41 @@ type ReconInvoice = {
   invoice_number?: string | null;
   currency?: string | null;
   amount_paid?: number | string | null;
+  total?: number | string | null;
+  issue_date?: string | null;
+  due_date?: string | null;
   status?: string | null;
+  business_contacts?: { name?: string | null } | Array<{ name?: string | null }> | null;
 };
 type ReconPayment = {
   id?: string;
   invoice_id?: string | null;
   currency?: string | null;
   amount?: number | string | null;
+  payment_date?: string | null;
+  receipt_number?: string | null;
+  payment_reference?: string | null;
 };
 type CurrencyReconciliation = {
   currency: string;
   invoicePaid: number;
   recordedPayments: number;
   difference: number;
+};
+type ReconciliationException = {
+  key: string;
+  issue: string;
+  invoiceNumber: string;
+  customer: string;
+  status: string;
+  currency: string;
+  invoicePaid: number | null;
+  paymentCount: number;
+  linkedPaymentTotal: number | null;
+  linkedPaymentSummary: string;
+  difference: number | null;
+  dueDate: string;
+  references: string;
 };
 type ReconciliationSummary = {
   invoiceCount: number;
@@ -36,6 +58,7 @@ type ReconciliationSummary = {
   currencyMismatchCount: number;
   unlinkedPaymentCount: number;
   currencies: CurrencyReconciliation[];
+  exceptions: ReconciliationException[];
 };
 
 const labels: Record<string,string> = {
@@ -93,6 +116,7 @@ export default function AccountingReviewPage() {
   const [reconciliationPayments, setReconciliationPayments] = useState<ReconPayment[] | null>(null);
   const [reconciliationLoading, setReconciliationLoading] = useState(true);
   const [reconciliationError, setReconciliationError] = useState("");
+  const [reconciliationSearch, setReconciliationSearch] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -156,11 +180,30 @@ export default function AccountingReviewPage() {
     const invoiceById = new Map(reconciliationInvoices.map((invoice) => [invoice.id, invoice]));
     const paymentsByInvoice = new Map<string, ReconPayment[]>();
     let unlinkedPaymentCount = 0;
+    const exceptions: ReconciliationException[] = [];
 
     for (const payment of reconciliationPayments) {
       const invoiceId = payment.invoice_id?.trim();
       if (!invoiceId || !invoiceById.has(invoiceId)) {
         unlinkedPaymentCount += 1;
+        const currency = (payment.currency || "UGX").trim().toUpperCase();
+        const amount = reconciliationAmount(payment.amount);
+        const reference = [payment.receipt_number, payment.payment_reference].filter(Boolean).join(" / ") || payment.id || "No reference";
+        exceptions.push({
+          key: `unlinked-payment:${payment.id || reference}`,
+          issue: "Payment has no matching invoice",
+          invoiceNumber: "—",
+          customer: "—",
+          status: "Unlinked payment",
+          currency,
+          invoicePaid: null,
+          paymentCount: 1,
+          linkedPaymentTotal: amount,
+          linkedPaymentSummary: money(amount, currency),
+          difference: null,
+          dueDate: "—",
+          references: reference,
+        });
         continue;
       }
       const linked = paymentsByInvoice.get(invoiceId) || [];
@@ -183,28 +226,79 @@ export default function AccountingReviewPage() {
     for (const invoice of reconciliationInvoices) {
       const currency = (invoice.currency || "UGX").trim().toUpperCase();
       const linked = paymentsByInvoice.get(invoice.id) || [];
-      if (isPaidStatus(invoice.status) && linked.length === 0) paidWithoutPayments += 1;
+      const isPaid = isPaidStatus(invoice.status);
+      if (isPaid && linked.length === 0) paidWithoutPayments += 1;
 
-      const currencyMismatch = linked.some((payment) => {
+      const currencyTotalsForInvoice = new Map<string, number>();
+      for (const payment of linked) {
         const paymentCurrency = (payment.currency || currency).trim().toUpperCase();
-        return paymentCurrency !== currency;
-      });
+        currencyTotalsForInvoice.set(
+          paymentCurrency,
+          (currencyTotalsForInvoice.get(paymentCurrency) || 0) + reconciliationAmount(payment.amount),
+        );
+      }
+      const currencyMismatch = Array.from(currencyTotalsForInvoice.keys()).some((value) => value !== currency);
+      const sameCurrencyPayments = currencyTotalsForInvoice.get(currency) || 0;
+      const invoicePaid = reconciliationAmount(invoice.amount_paid);
+      const difference = invoicePaid - sameCurrencyPayments;
+      const customerRelation = invoice.business_contacts;
+      const customer = Array.isArray(customerRelation)
+        ? (customerRelation[0]?.name || "—")
+        : (customerRelation?.name || "—");
+      const references = linked.map((payment) =>
+        [payment.receipt_number, payment.payment_reference].filter(Boolean).join(" / ") || payment.id || "",
+      ).filter(Boolean);
+      const linkedPaymentSummary = Array.from(currencyTotalsForInvoice.entries())
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([paymentCurrency, value]) => money(value, paymentCurrency))
+        .join(" + ") || money(0, currency);
+
       if (currencyMismatch) {
         currencyMismatchCount += 1;
-        continue;
+      } else {
+        const totals = ensureCurrency(currency);
+        totals.invoicePaid += invoicePaid;
+        totals.recordedPayments += sameCurrencyPayments;
       }
+      if (!currencyMismatch && Math.abs(difference) > 0.01) mismatchCount += 1;
 
-      const invoicePaid = reconciliationAmount(invoice.amount_paid);
-      const recordedPayments = linked.reduce((sum, payment) => sum + reconciliationAmount(payment.amount), 0);
-      const totals = ensureCurrency(currency);
-      totals.invoicePaid += invoicePaid;
-      totals.recordedPayments += recordedPayments;
-      if (Math.abs(invoicePaid - recordedPayments) > 0.01) mismatchCount += 1;
+      const hasAmountMismatch = !currencyMismatch && Math.abs(difference) > 0.01;
+      const hasNoPaymentRows = linked.length === 0 && isPaid;
+      if (currencyMismatch || hasAmountMismatch || hasNoPaymentRows) {
+        exceptions.push({
+          key: `invoice:${invoice.id}`,
+          issue: currencyMismatch
+            ? "Payment currency differs from invoice"
+            : hasNoPaymentRows
+              ? "Invoice marked paid but has no linked payments"
+              : "Paid amount differs from linked payments",
+          invoiceNumber: invoice.invoice_number || invoice.id,
+          customer,
+          status: invoice.status || "Unknown",
+          currency,
+          invoicePaid,
+          paymentCount: linked.length,
+          linkedPaymentTotal: currencyMismatch ? null : sameCurrencyPayments,
+          linkedPaymentSummary,
+          difference: currencyMismatch ? null : difference,
+          dueDate: invoice.due_date || "—",
+          references: references.join(", ") || "No linked payment reference",
+        });
+      }
     }
 
     const currencies = Array.from(currencyTotals.values())
       .map((item) => ({ ...item, difference: item.invoicePaid - item.recordedPayments }))
       .sort((a, b) => a.currency.localeCompare(b.currency));
+
+    exceptions.sort((a, b) => {
+      const issueRank = (issue: string) => issue === "Payment currency differs from invoice" ? 0
+        : issue === "Invoice marked paid but has no linked payments" ? 1
+        : issue === "Payment has no matching invoice" ? 2 : 3;
+      return issueRank(a.issue) - issueRank(b.issue)
+        || Math.abs(b.difference ?? b.linkedPaymentTotal ?? 0) - Math.abs(a.difference ?? a.linkedPaymentTotal ?? 0)
+        || a.invoiceNumber.localeCompare(b.invoiceNumber);
+    });
 
     return {
       invoiceCount: reconciliationInvoices.length,
@@ -214,8 +308,21 @@ export default function AccountingReviewPage() {
       currencyMismatchCount,
       unlinkedPaymentCount,
       currencies,
+      exceptions,
     };
   }, [reconciliationInvoices, reconciliationPayments]);
+
+  const filteredReconciliationExceptions = useMemo(() => {
+    const query = reconciliationSearch.trim().toLowerCase();
+    if (!reconciliation) return [];
+    if (!query) return reconciliation.exceptions;
+    return reconciliation.exceptions.filter((row) =>
+      [
+        row.issue, row.invoiceNumber, row.customer, row.status, row.currency,
+        row.dueDate, row.references, row.linkedPaymentSummary,
+      ].join(" ").toLowerCase().includes(query),
+    );
+  }, [reconciliation, reconciliationSearch]);
 
   function setMapping(id: string, key: "debit" | "credit", value: string, source: Source) {
     const suggested = suggestedMapping(source, accounts.filter(a => a.currency.trim().toUpperCase() === source.currency.trim().toUpperCase()));
@@ -303,6 +410,65 @@ export default function AccountingReviewPage() {
                       </tr>)}
                     </tbody>
                   </table>
+                </div>
+              )}
+              {reconciliation.exceptions.length > 0 && (
+                <div className="mt-4 overflow-hidden rounded-lg border border-slate-200">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white p-3">
+                    <div>
+                      <h3 className="text-sm font-bold text-slate-900">Invoice and payment exceptions</h3>
+                      <p className="mt-0.5 text-xs text-slate-500">Search and review the individual records before making any changes.</p>
+                    </div>
+                    <input
+                      value={reconciliationSearch}
+                      onChange={(event) => setReconciliationSearch(event.target.value)}
+                      placeholder="Search invoice, customer or reference"
+                      aria-label="Search reconciliation exceptions"
+                      className="w-full max-w-[340px] rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-[#F3192D]"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
+                    <span>{filteredReconciliationExceptions.length.toLocaleString("en-UG")} of {reconciliation.exceptions.length.toLocaleString("en-UG")} exceptions</span>
+                    <span>Read only · no records changed</span>
+                  </div>
+                  <div className="max-h-[560px] overflow-auto">
+                    <table className="w-full min-w-[1280px] border-collapse text-left text-[11px]">
+                      <thead className="sticky top-0 z-10 bg-slate-100 text-[10px] uppercase tracking-wide text-slate-500">
+                        <tr>
+                          <th className="px-3 py-2.5">Issue</th>
+                          <th className="px-3 py-2.5">Invoice</th>
+                          <th className="px-3 py-2.5">Customer</th>
+                          <th className="px-3 py-2.5">Status</th>
+                          <th className="px-3 py-2.5">Currency</th>
+                          <th className="px-3 py-2.5 text-right">Invoice paid</th>
+                          <th className="px-3 py-2.5 text-right">Payment rows</th>
+                          <th className="px-3 py-2.5 text-right">Linked payment total</th>
+                          <th className="px-3 py-2.5 text-right">Difference</th>
+                          <th className="px-3 py-2.5">Due date</th>
+                          <th className="px-3 py-2.5">Receipt / reference</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {filteredReconciliationExceptions.length === 0 ? (
+                          <tr><td colSpan={11} className="px-4 py-8 text-center text-slate-500">No exceptions match your search.</td></tr>
+                        ) : filteredReconciliationExceptions.map((row) => (
+                          <tr key={row.key} className="align-top hover:bg-slate-50/80">
+                            <td className="max-w-[220px] px-3 py-2.5 font-semibold text-amber-800">{row.issue}</td>
+                            <td className="whitespace-nowrap px-3 py-2.5 font-semibold text-slate-800">{row.invoiceNumber}</td>
+                            <td className="max-w-[200px] px-3 py-2.5 text-slate-700">{row.customer}</td>
+                            <td className="px-3 py-2.5 text-slate-600">{row.status}</td>
+                            <td className="px-3 py-2.5 text-slate-600">{row.currency}</td>
+                            <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums">{row.invoicePaid === null ? "—" : money(row.invoicePaid, row.currency)}</td>
+                            <td className="px-3 py-2.5 text-right tabular-nums">{row.paymentCount.toLocaleString("en-UG")}</td>
+                            <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums">{row.linkedPaymentTotal === null ? row.linkedPaymentSummary : money(row.linkedPaymentTotal, row.currency)}</td>
+                            <td className={`whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums ${row.difference === null ? "text-slate-500" : Math.abs(row.difference) > 0.01 ? "text-amber-800" : "text-slate-600"}`}>{row.difference === null ? "—" : money(row.difference, row.currency)}</td>
+                            <td className="whitespace-nowrap px-3 py-2.5 text-slate-600">{row.dueDate}</td>
+                            <td className="max-w-[300px] break-words px-3 py-2.5 text-slate-600">{row.references}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               )}
               {(reconciliation.mismatchCount > 0 || reconciliation.paidWithoutPayments > 0 || reconciliation.currencyMismatchCount > 0 || reconciliation.unlinkedPaymentCount > 0) ? (
