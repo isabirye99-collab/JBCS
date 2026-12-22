@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSaasContext } from "@/lib/saas-context";
+import { fetchAllFinanceRows } from "@/lib/finance-rest-pagination";
 
 export const dynamic = "force-dynamic";
 const clean = (v: unknown, max = 500) => typeof v === "string" ? v.trim().slice(0, max) : "";
@@ -14,12 +15,13 @@ const validDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(
 export async function GET() {
   const ctx = await getSaasContext();
   if ("error" in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status });
-  const response = await fetch(
-    `${base(ctx)}/business_obligations?workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}&select=*&order=created_at.desc&limit=2000`,
-    { headers: headers(ctx), cache: "no-store" },
+  const result = await fetchAllFinanceRows<Record<string, unknown>>(
+    `${base(ctx)}/business_obligations?workspace_id=eq.${encodeURIComponent(ctx.workspaceId)}&select=*&order=created_at.desc,id.asc`,
+    headers(ctx),
+    "money owed records",
   );
-  if (!response.ok) return NextResponse.json({ error: "Unable to load money owed records. Confirm the database migration has been applied." }, { status: 502 });
-  return NextResponse.json({ obligations: await response.json() });
+  if (!result.ok) return NextResponse.json({ error: result.error }, { status: 502 });
+  return NextResponse.json({ obligations: result.rows });
 }
 
 export async function POST(request: NextRequest) {
