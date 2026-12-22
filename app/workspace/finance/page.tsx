@@ -943,7 +943,7 @@ export default function FinanceDashboardPage() {
               <MetricCard
                 title="Money owed"
                 value={obligationsAvailable ? stats.outstandingObligationsLabel : "—"}
-                detail={obligationsAvailable ? `${stats.overdueObligationCount} overdue · ${stats.dueSoonObligationCount} due in 30 days` : "Money Owed register unavailable; check database migration"}
+                detail={obligationsAvailable ? `${stats.overdueObligationCount} overdue · ${stats.dueSoonObligationCount} due in 30 days · loan balances shown separately` : "Money Owed register unavailable; check database migration"}
                 icon={Landmark}
                 tone="amber"
                 href="/workspace/finance/money-owed"
@@ -956,7 +956,7 @@ export default function FinanceDashboardPage() {
                     ? "—"
                     : money(stats.monthlySales)
                 }
-                detail="Paid invoices recorded this month"
+                detail="Invoice payments and direct sales receipts recorded this month"
                 icon={ChartNoAxesCombined}
                 tone="green"
               />
