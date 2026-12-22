@@ -80,6 +80,7 @@ export async function POST(request: NextRequest) {
         ? {
             ok: true,
             accessToken: auth.access_token,
+            refreshToken: auth.refresh_token,
             expiresIn: Number(auth.expires_in) || 3600,
             user: { id: String(auth.user.id), email: String(auth.user.email || email) },
             workspaceId: preferredWorkspace?.workspace_id ?? null,
