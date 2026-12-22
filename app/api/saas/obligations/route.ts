@@ -10,7 +10,8 @@ const headers = (ctx: { serviceKey: string }) => ({
   "Content-Type": "application/json",
 });
 const base = (ctx: { url: string }) => `${ctx.url}/rest/v1`;
-const validDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+const validDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v + "T00:00:00Z").toISOString().slice(0, 10) === v;
+const todayInUganda = () => { const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Kampala", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date()); const part = (type: string) => parts.find((item) => item.type === type)?.value || ""; return `${part("year")}-${part("month")}-${part("day")}`; };
 
 export async function GET() {
   const ctx = await getSaasContext();
@@ -38,7 +39,7 @@ export async function POST(request: NextRequest) {
   const originalAmount = Number(body.original_amount);
   const outstandingAmount = body.outstanding_amount === undefined || body.outstanding_amount === null || body.outstanding_amount === ""
     ? originalAmount : Number(body.outstanding_amount);
-  const incurredDate = clean(body.received_or_incurred_date, 10) || new Date().toISOString().slice(0, 10);
+  const incurredDate = clean(body.received_or_incurred_date, 10) || todayInUganda();
   const dueDate = clean(body.due_date, 10);
   const interestType = clean(body.interest_type, 30) || "unspecified";
   const frequency = clean(body.repayment_frequency, 30) || "flexible";
@@ -59,7 +60,7 @@ export async function POST(request: NextRequest) {
   if (!validDate(incurredDate) || (dueDate && !validDate(dueDate))) return NextResponse.json({ error: "Enter valid dates." }, { status: 400 });
   if (interestRate !== null && (!Number.isFinite(interestRate) || interestRate < 0 || interestRate > 1000)) return NextResponse.json({ error: "Enter a valid interest rate." }, { status: 400 });
 
-  const status = outstandingAmount === 0 ? "settled" : outstandingAmount < originalAmount ? "partially_paid" : dueDate && dueDate < new Date().toISOString().slice(0, 10) ? "overdue" : "open";
+  const status = outstandingAmount === 0 ? "settled" : outstandingAmount < originalAmount ? "partially_paid" : dueDate && dueDate < todayInUganda() ? "overdue" : "open";
   const payload = {
     workspace_id: ctx.workspaceId, obligation_type: obligationType, lender_type: lenderType,
     lender_name: lenderName, lender_contact: clean(body.lender_contact, 200) || null,
