@@ -297,7 +297,7 @@ export default function App() {
   const errorKey: Record<Screen, string> = { Overview: "", Invoices: "invoices", Expenses: "expenses", "Sales Receipts": "receipts", "Supplier Payments": "supplierPayments", "Money Owed": "obligations", "Journal Entries": "journals", Reports: "reportRows", More: "" };
   const loadError = data.errors[errorKey[screen]] || "";
   return <View style={S.safe}><StatusBar barStyle="dark-content" />
-    <View style={S.topbar}><View style={S.topLogo}><Logo small /></View><Pressable onPress={() => void loadData()} style={S.headerButton}><Text style={S.headerGlyph}>↻</Text></Pressable><Pressable onPress={() => void signOut()} style={S.headerButton}><Text style={S.signout}>⇥</Text></Pressable></View>
+    <View style={S.topbar}><View style={S.topLogo}><Logo small /></View><Pressable accessibilityRole="button" accessibilityLabel="Refresh finance data" onPress={() => void loadData()} style={S.headerButton}><Text style={S.headerGlyph}>↻</Text></Pressable></View>
     <View style={S.workspaceStrip}><View style={S.dot} /><Text style={S.workspaceText} numberOfLines={1}>{session.workspaces.find((w) => w.workspace_id === session.workspaceId)?.name || "JBCS Finance Workspace"}</Text><Text style={S.curr}>{session.workspaces.find((w) => w.workspace_id === session.workspaceId)?.base_currency || "UGX"}</Text></View>
     
     <ScrollView style={{ flex: 1 }} contentContainerStyle={S.content} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void loadData()} tintColor={C.red} colors={[C.red]} />}>
@@ -314,7 +314,7 @@ export default function App() {
       </>}
       <View style={S.footer}><Text style={S.footerTitle}>JBCS Finance</Text><Text style={S.small}>Secure access · Shared with your finance website</Text><Text style={S.small}>Signed in as {session.user.email}</Text></View>
     </ScrollView>
-    <View style={S.bottomNav}>{NAV.map((item) => <Pressable key={item.name} accessibilityRole="button" accessibilityLabel={item.label} onPress={() => { setScreen(item.name); setSearch(""); setKind(null); }} style={S.bottomNavItem}><View style={[S.bottomIconWrap, screen === item.name && S.bottomIconWrapActive]}><Text style={[S.bottomIcon, screen === item.name && S.bottomIconActive]}>{item.icon}</Text></View><Text style={[S.bottomLabel, screen === item.name && S.bottomLabelActive]}>{item.label}</Text></Pressable>)}</View>
+    <View style={S.bottomNav}>{NAV.map((item) => <Pressable key={item.name} accessibilityRole="button" accessibilityLabel={item.label} onPress={() => { setScreen(item.name); setSearch(""); setKind(null); }} style={S.bottomNavItem}><View style={[S.bottomIconWrap, (screen === item.name || (item.name === "More" && !["Overview", "Invoices", "Expenses"].includes(screen))) && S.bottomIconWrapActive]}><Text style={[S.bottomIcon, (screen === item.name || (item.name === "More" && !["Overview", "Invoices", "Expenses"].includes(screen))) && S.bottomIconActive]}>{item.icon}</Text></View><Text style={[S.bottomLabel, (screen === item.name || (item.name === "More" && !["Overview", "Invoices", "Expenses"].includes(screen))) && S.bottomLabelActive]}>{item.label}</Text></Pressable>)}</View>
   </View>;
 }
 
