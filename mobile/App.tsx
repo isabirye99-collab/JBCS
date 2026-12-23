@@ -9,12 +9,20 @@ const API = (process.env.EXPO_PUBLIC_API_BASE_URL || "https://api.jodhen.com").r
 type Workspace = { workspace_id: string; role: string; name: string; slug: string; base_currency: string };
 type Session = { accessToken: string; refreshToken: string; expiresAt: number; user: { id: string; email: string }; workspaceId: string | null; workspaces: Workspace[] };
 type Row = Record<string, any>;
-type Screen = "Overview" | "Invoices" | "Expenses" | "Sales Receipts" | "Supplier Payments" | "Money Owed" | "Journal Entries" | "Reports";
+type Screen = "Overview" | "Invoices" | "Expenses" | "Sales Receipts" | "Supplier Payments" | "Money Owed" | "Journal Entries" | "Reports" | "More";
 type FormKind = "invoice" | "expense" | "receipt" | null;
 type FormData = { description: string; category: string; amount: string; date: string; method: string; customerId: string; customerSearch: string; item: string; quantity: string; price: string; tax: string; due: string; notes: string };
-const NAV: { name: Screen; icon: string }[] = [
-  { name: "Overview", icon: "⌂" }, { name: "Invoices", icon: "▤" }, { name: "Expenses", icon: "↘" }, { name: "Sales Receipts", icon: "▧" },
-  { name: "Supplier Payments", icon: "⇄" }, { name: "Money Owed", icon: "◉" }, { name: "Journal Entries", icon: "≡" }, { name: "Reports", icon: "▥" }
+const MODULES: { name: Screen; icon: string; hint: string }[] = [
+  { name: "Invoices", icon: "▤", hint: "Customer billing and draft invoices" },
+  { name: "Expenses", icon: "↘", hint: "Business spending and expense records" },
+  { name: "Sales Receipts", icon: "▧", hint: "Money received from sales" },
+  { name: "Supplier Payments", icon: "⇄", hint: "Payments made to suppliers" },
+  { name: "Money Owed", icon: "◉", hint: "Outstanding balances and obligations" },
+  { name: "Journal Entries", icon: "≡", hint: "Accounting journal activity" },
+  { name: "Reports", icon: "▥", hint: "Ledger totals and financial reports" }
+];
+const NAV: { name: Screen; icon: string; label: string }[] = [
+  { name: "Overview", icon: "⌂", label: "Home" }, { name: "Invoices", icon: "▤", label: "Invoices" }, { name: "Expenses", icon: "↘", label: "Expenses" }, { name: "More", icon: "•••", label: "More" }
 ];
 const blankData = () => ({ invoices: [] as Row[], expenses: [] as Row[], receipts: [] as Row[], supplierPayments: [] as Row[], obligations: [] as Row[], journals: [] as Row[], reportRows: [] as Row[], customers: [] as Row[], reportMeta: null as Row | null, errors: {} as Record<string, string> });
 function day() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
@@ -68,7 +76,7 @@ function Pill(p: { label: string; selected: boolean; press: () => void }) { retu
 function Metric(p: { label: string; value: string; hint: string; color: string }) { return <View style={S.metric}><View style={[S.accent, { backgroundColor: p.color }]} /><Text style={S.metricLabel}>{p.label}</Text><Text style={S.metricValue}>{p.value}</Text><Text style={S.metricHint}>{p.hint}</Text></View>; }
 function Empty(p: { title: string; message: string }) { return <View style={S.empty}><Text style={S.emptyIcon}>▤</Text><Text style={S.emptyTitle}>{p.title}</Text><Text style={S.emptyMessage}>{p.message}</Text></View>; }
 function moduleDescription(m: Screen) {
-  const d: Record<Screen, string> = { Overview: "Your financial summary.", Invoices: "Review and create draft invoices.", Expenses: "Track spending in the existing finance register.", "Sales Receipts": "Review direct sales and record new receipts.", "Supplier Payments": "Review payments made to suppliers.", "Money Owed": "Track outstanding obligations and balances.", "Journal Entries": "Review journal activity and posting status.", Reports: "View posted ledger information when available to your account." };
+  const d: Record<Screen, string> = { Overview: "Your financial summary.", Invoices: "Review and create draft invoices.", Expenses: "Track spending in the existing finance register.", "Sales Receipts": "Review direct sales and record new receipts.", "Supplier Payments": "Review payments made to suppliers.", "Money Owed": "Track outstanding obligations and balances.", "Journal Entries": "Review journal activity and posting status.", Reports: "View posted ledger information when available to your account.", More: "All finance tools in one place." };
   return d[m];
 }
 function titleOf(r: Row, m: Screen) {
@@ -212,10 +220,9 @@ export default function App() {
   const outstanding = useMemo(() => data.invoices.reduce((sum, r) => { const st = status(r).toLowerCase(); if (["paid", "void", "cancelled", "canceled", "draft", "deleted"].includes(st)) return sum; const due = r.amount_due !== undefined ? n(r.amount_due) : Math.max(0, n(r.total ?? r.total_amount) - n(r.amount_paid)); return sum + Math.max(0, due); }, 0), [data.invoices]);
   const expensesMonth = useMemo(() => data.expenses.reduce((sum, r) => pick(r, ["expense_date", "created_at"]).slice(0, 7) === day().slice(0, 7) ? sum + n(r.amount) : sum, 0), [data.expenses]);
   const salesMonth = useMemo(() => data.receipts.reduce((sum, r) => pick(r, ["sale_date", "created_at"]).slice(0, 7) === day().slice(0, 7) ? sum + n(r.total) : sum, 0), [data.receipts]);
-  const owed = useMemo(() => data.obligations.reduce((sum, r) => ["paid", "settled", "closed", "cancelled", "void"].includes(status(r).toLowerCase()) ? sum : sum + Math.max(0, n(r.outstanding_amount ?? r.amount_due ?? r.balance)), 0), [data.obligations]);
   const overdue = useMemo(() => data.invoices.filter((r) => pick(r, ["due_date"]) && pick(r, ["due_date"]) < day() && !["paid", "void", "cancelled", "canceled", "draft"].includes(status(r).toLowerCase())).length, [data.invoices]);
   const list = useMemo(() => {
-    const map: Record<Screen, Row[]> = { Overview: [], Invoices: data.invoices, Expenses: data.expenses, "Sales Receipts": data.receipts, "Supplier Payments": data.supplierPayments, "Money Owed": data.obligations, "Journal Entries": data.journals, Reports: data.reportRows };
+    const map: Record<Screen, Row[]> = { Overview: [], Invoices: data.invoices, Expenses: data.expenses, "Sales Receipts": data.receipts, "Supplier Payments": data.supplierPayments, "Money Owed": data.obligations, "Journal Entries": data.journals, Reports: data.reportRows, More: [] };
     const found = map[screen] || [], q = search.trim().toLowerCase();
     return q ? found.filter((r) => Object.values(r).some((v) => v !== null && v !== undefined && String(v).toLowerCase().includes(q))) : found;
   }, [screen, data, search]);
@@ -224,14 +231,14 @@ export default function App() {
   const card = (r: Row, m: Screen, i: number) => {
     const amount = amountOf(r, m), st = status(r);
     return <Pressable key={str(r.id, titleOf(r, m) + "-" + i)} style={S.record} onPress={() => showRow(r, m)}>
-      <View style={S.recordMark}><Text style={S.recordMarkText}>{NAV.find((x) => x.name === m)?.icon || "J"}</Text></View>
+      <View style={S.recordMark}><Text style={S.recordMarkText}>{MODULES.find((x) => x.name === m)?.icon || "J"}</Text></View>
       <View style={S.recordText}><Text style={S.recordTitle} numberOfLines={1}>{titleOf(r, m)}</Text><Text style={S.recordSub} numberOfLines={2}>{subtitleOf(r, m)}</Text>{st ? <Text style={[S.status, statusColor(st)]}>{st}</Text> : null}</View>
       <View style={S.trailing}><Text style={S.amount}>{amount === null ? "—" : money(amount, pick(r, ["currency"], "UGX"))}</Text><Text style={S.chevron}>›</Text></View>
     </Pressable>;
   };
   const overview = () => <View>
     <View style={S.greeting}><View style={{ flex: 1, paddingRight: 8 }}><Text style={S.eyebrow}>FINANCE OVERVIEW</Text><Text style={S.title}>Clear numbers. Better decisions.</Text><Text style={S.muted}>A live view of your JBCS workspace.</Text></View><View style={S.avatar}><Text style={S.avatarText}>J</Text></View></View>
-    <View style={S.metrics}><Metric label="Outstanding invoices" value={money(outstanding)} hint={overdue + " overdue"} color={C.red} /><Metric label="Expenses this month" value={money(expensesMonth)} hint="Recorded this month" color={C.orange} /><Metric label="Sales receipts this month" value={money(salesMonth)} hint={data.receipts.length + " receipts"} color={C.green} /><Metric label="Money owed" value={money(owed)} hint={data.obligations.length + " records"} color="#6551B8" /></View>
+    <View style={S.metrics}><Metric label="To collect" value={money(outstanding)} hint={overdue ? overdue + " overdue" : "Open invoices"} color={C.red} /><Metric label="Spent this month" value={money(expensesMonth)} hint="Recorded expenses" color={C.orange} /><Metric label="Sales this month" value={money(salesMonth)} hint={data.receipts.length + " receipts"} color={C.green} /></View>
     <View style={S.sectionHead}><Text style={S.sectionTitle}>Quick actions</Text><Text style={S.small}>Create a record</Text></View>
     <View style={S.actions}><Pressable style={S.action} onPress={() => startForm("invoice")}><Text style={[S.actionIcon, { color: C.red, backgroundColor: "#FFF0F1" }]}>＋</Text><Text style={S.actionText}>New invoice</Text></Pressable><Pressable style={S.action} onPress={() => startForm("expense")}><Text style={[S.actionIcon, { color: C.orange, backgroundColor: "#FFF4E8" }]}>↘</Text><Text style={S.actionText}>Record expense</Text></Pressable><Pressable style={S.action} onPress={() => startForm("receipt")}><Text style={[S.actionIcon, { color: C.green, backgroundColor: "#E8F5ED" }]}>▧</Text><Text style={S.actionText}>Sales receipt</Text></Pressable></View>
     <View style={S.sectionHead}><Text style={S.sectionTitle}>Recent invoices</Text><Pressable onPress={() => { setScreen("Invoices"); setSearch(""); }}><Text style={S.link}>View all ›</Text></Pressable></View>
@@ -239,6 +246,12 @@ export default function App() {
     {data.errors.invoices ? <Text style={S.small}>{data.errors.invoices}</Text> : null}
     {!loading && !data.invoices.length && !data.errors.invoices ? <Empty title="No invoices to show yet" message="Invoices from your JBCS website will appear here." /> : null}
   </View>;
+  const moreView = () => <View>
+    <Text style={S.eyebrow}>YOUR WORKSPACE</Text><Text style={S.title}>Finance tools</Text><Text style={[S.muted, { marginBottom: 18 }]}>Choose a section to view records and manage your finances.</Text>
+    <View style={S.moduleGrid}>{MODULES.map((m) => <Pressable key={m.name} accessibilityRole="button" style={S.moduleCard} onPress={() => { setScreen(m.name); setSearch(""); setKind(null); }}><View style={S.moduleIcon}><Text style={S.moduleIconText}>{m.icon}</Text></View><Text style={S.moduleTitle}>{m.name}</Text><Text style={S.moduleHint}>{m.hint}</Text><Text style={S.moduleOpen}>Open section  ›</Text></Pressable>)}</View>
+    <View style={S.profileCard}><View style={S.profileAvatar}><Text style={S.profileAvatarText}>{(session?.user.email || "J").slice(0,1).toUpperCase()}</Text></View><View style={{ flex: 1 }}><Text style={S.profileTitle}>Your account</Text><Text style={S.profileEmail}>{session?.user.email}</Text><Text style={S.small}>Securely connected to JBCS Finance</Text></View><Pressable accessibilityRole="button" onPress={() => void signOut()} style={S.profileSignOut}><Text style={S.profileSignOutText}>Sign out</Text></Pressable></View>
+  </View>;
+
   const formView = () => {
     if (!kind) return null;
     return <View style={S.formPage}>
@@ -281,14 +294,14 @@ export default function App() {
     <Pressable style={S.secondary} onPress={() => void signOut()}><Text style={S.secondaryText}>Sign out</Text></Pressable>
   </View></View>;
 
-  const errorKey: Record<Screen, string> = { Overview: "", Invoices: "invoices", Expenses: "expenses", "Sales Receipts": "receipts", "Supplier Payments": "supplierPayments", "Money Owed": "obligations", "Journal Entries": "journals", Reports: "reportRows" };
+  const errorKey: Record<Screen, string> = { Overview: "", Invoices: "invoices", Expenses: "expenses", "Sales Receipts": "receipts", "Supplier Payments": "supplierPayments", "Money Owed": "obligations", "Journal Entries": "journals", Reports: "reportRows", More: "" };
   const loadError = data.errors[errorKey[screen]] || "";
   return <View style={S.safe}><StatusBar barStyle="dark-content" />
     <View style={S.topbar}><View style={S.topLogo}><Logo small /></View><Pressable onPress={() => void loadData()} style={S.headerButton}><Text style={S.headerGlyph}>↻</Text></Pressable><Pressable onPress={() => void signOut()} style={S.headerButton}><Text style={S.signout}>⇥</Text></Pressable></View>
     <View style={S.workspaceStrip}><View style={S.dot} /><Text style={S.workspaceText} numberOfLines={1}>{session.workspaces.find((w) => w.workspace_id === session.workspaceId)?.name || "JBCS Finance Workspace"}</Text><Text style={S.curr}>{session.workspaces.find((w) => w.workspace_id === session.workspaceId)?.base_currency || "UGX"}</Text></View>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={S.nav}>{NAV.map((item) => <Pressable key={item.name} onPress={() => { setScreen(item.name); setSearch(""); setKind(null); }} style={[S.navItem, screen === item.name && S.navItemActive]}><Text style={[S.navIcon, screen === item.name && S.navTextActive]}>{item.icon}</Text><Text style={[S.navText, screen === item.name && S.navTextActive]}>{item.name}</Text></Pressable>)}</ScrollView>
+    
     <ScrollView style={{ flex: 1 }} contentContainerStyle={S.content} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void loadData()} tintColor={C.red} colors={[C.red]} />}>
-      {kind ? formView() : screen === "Overview" ? overview() : <>
+      {kind ? formView() : screen === "Overview" ? overview() : screen === "More" ? moreView() : <>
         <Text style={S.eyebrow}>JBCS FINANCE</Text><Text style={S.title}>{screen}</Text><Text style={[S.muted, { marginBottom: 13 }]}>{moduleDescription(screen)}</Text>
         {["Invoices", "Expenses", "Sales Receipts"].includes(screen) ? <Button label={screen === "Invoices" ? "＋ Create invoice" : screen === "Expenses" ? "＋ Record expense" : "＋ New sales receipt"} press={() => startForm(screen === "Invoices" ? "invoice" : screen === "Expenses" ? "expense" : "receipt")} /> : null}
         {screen === "Reports" && data.reportMeta ? <View style={S.report}><Text style={S.cardTitle}>Posted ledger overview</Text><View style={S.reportRow}><View style={S.reportCell}><Text style={S.small}>Total debits</Text><Text style={S.reportAmount}>{money(data.reportMeta.total_debits)}</Text></View><View style={S.reportCell}><Text style={S.small}>Total credits</Text><Text style={S.reportAmount}>{money(data.reportMeta.total_credits)}</Text></View></View><Text style={[S.status, data.reportMeta.balanced ? S.good : S.bad]}>{data.reportMeta.balanced ? "Debits and credits balance" : "Please review ledger balance"}</Text></View> : null}
@@ -301,33 +314,38 @@ export default function App() {
       </>}
       <View style={S.footer}><Text style={S.footerTitle}>JBCS Finance</Text><Text style={S.small}>Secure access · Shared with your finance website</Text><Text style={S.small}>Signed in as {session.user.email}</Text></View>
     </ScrollView>
+    <View style={S.bottomNav}>{NAV.map((item) => <Pressable key={item.name} accessibilityRole="button" accessibilityLabel={item.label} onPress={() => { setScreen(item.name); setSearch(""); setKind(null); }} style={S.bottomNavItem}><View style={[S.bottomIconWrap, screen === item.name && S.bottomIconWrapActive]}><Text style={[S.bottomIcon, screen === item.name && S.bottomIconActive]}>{item.icon}</Text></View><Text style={[S.bottomLabel, screen === item.name && S.bottomLabelActive]}>{item.label}</Text></Pressable>)}</View>
   </View>;
 }
 
 const S = StyleSheet.create({
   safe: { flex: 1, backgroundColor: C.bg }, boot: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: C.bg, padding: 20 },
   logo: { backgroundColor: C.white, borderRadius: 15, paddingHorizontal: 7, paddingVertical: 5, alignSelf: "center", alignItems: "center", justifyContent: "center" }, logoSmall: { borderRadius: 8, paddingHorizontal: 0, paddingVertical: 0 },
-  loginScroll: { flexGrow: 1, padding: 22, paddingTop: 32, paddingBottom: 28, justifyContent: "center" }, eyebrow: { color: C.red, fontSize: 10, letterSpacing: 1.6, fontWeight: "900", marginBottom: 8 },
-  loginTitle: { color: C.dark, fontSize: 27, lineHeight: 34, fontWeight: "900", letterSpacing: -0.5, marginBottom: 8 }, title: { color: C.dark, fontSize: 24, lineHeight: 30, fontWeight: "900", letterSpacing: -0.35, marginBottom: 7 },
-  muted: { color: C.muted, fontSize: 12, lineHeight: 19 }, small: { color: C.muted, fontSize: 10, lineHeight: 16 }, loginCard: { backgroundColor: C.white, borderRadius: 21, padding: 19, borderWidth: 1, borderColor: C.border, marginTop: 2, elevation: 2 },
-  cardTitle: { color: C.dark, fontSize: 17, fontWeight: "900", marginBottom: 13 }, field: { marginBottom: 13 }, label: { color: C.dark, fontSize: 11, fontWeight: "800", marginBottom: 7 },
-  input: { height: 47, paddingHorizontal: 13, borderRadius: 12, borderWidth: 1, borderColor: C.border, backgroundColor: "#FAFAFB", color: C.dark, fontSize: 13 }, multi: { height: 84, textAlignVertical: "top", paddingTop: 11 },
-  button: { minHeight: 48, borderRadius: 13, backgroundColor: C.red, alignItems: "center", justifyContent: "center", paddingHorizontal: 15, marginTop: 8 }, buttonText: { color: C.white, fontWeight: "900", fontSize: 13 },
+  loginScroll: { flexGrow: 1, padding: 22, paddingTop: 30, paddingBottom: 28, justifyContent: "center" }, eyebrow: { color: C.red, fontSize: 11, letterSpacing: 1.4, fontWeight: "900", marginBottom: 8 },
+  loginTitle: { color: C.dark, fontSize: 30, lineHeight: 37, fontWeight: "900", letterSpacing: -0.6, marginBottom: 9 }, title: { color: C.dark, fontSize: 27, lineHeight: 33, fontWeight: "900", letterSpacing: -0.45, marginBottom: 8 },
+  muted: { color: C.muted, fontSize: 14, lineHeight: 21 }, small: { color: C.muted, fontSize: 11, lineHeight: 17 }, loginCard: { backgroundColor: C.white, borderRadius: 22, padding: 20, borderWidth: 1, borderColor: C.border, marginTop: 2, elevation: 2 },
+  cardTitle: { color: C.dark, fontSize: 19, fontWeight: "900", marginBottom: 15 }, field: { marginBottom: 14 }, label: { color: C.dark, fontSize: 13, fontWeight: "800", marginBottom: 8 },
+  input: { height: 52, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: C.border, backgroundColor: "#FAFAFB", color: C.dark, fontSize: 15 }, multi: { height: 84, textAlignVertical: "top", paddingTop: 11 },
+  button: { minHeight: 52, borderRadius: 15, backgroundColor: C.red, alignItems: "center", justifyContent: "center", paddingHorizontal: 16, marginTop: 9 }, buttonText: { color: C.white, fontWeight: "900", fontSize: 14 },
   disabled: { opacity: 0.5 }, pressed: { opacity: 0.88 }, error: { color: "#B42332", fontSize: 12, lineHeight: 17, marginBottom: 8 }, loginNote: { color: C.muted, fontSize: 10, textAlign: "center", lineHeight: 15, marginTop: 14 }, version: { color: C.muted, textAlign: "center", fontSize: 10, marginTop: 20 },
   topbar: { height: 64, backgroundColor: C.white, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: "row", alignItems: "center", paddingHorizontal: 12, gap: 7 }, topLogo: { flex: 1, alignItems: "flex-start", overflow: "hidden" },
   headerButton: { width: 40, height: 40, borderRadius: 12, borderWidth: 1, borderColor: C.border, alignItems: "center", justifyContent: "center" }, headerGlyph: { color: C.red, fontSize: 22, fontWeight: "700" }, signout: { color: C.dark, fontSize: 20, fontWeight: "900" },
   workspaceStrip: { height: 33, flexDirection: "row", alignItems: "center", backgroundColor: C.white, paddingHorizontal: 17, borderBottomWidth: 1, borderBottomColor: C.border }, dot: { width: 7, height: 7, borderRadius: 5, backgroundColor: C.green, marginRight: 7 },
   workspaceText: { color: C.muted, fontSize: 10, fontWeight: "800", flex: 1 }, curr: { color: C.dark, fontSize: 10, fontWeight: "900", marginLeft: 8 }, nav: { paddingHorizontal: 11, paddingTop: 9, paddingBottom: 10, gap: 6, backgroundColor: C.white, borderBottomWidth: 1, borderBottomColor: C.border },
   navItem: { minHeight: 36, borderRadius: 11, borderWidth: 1, borderColor: C.border, backgroundColor: C.white, paddingHorizontal: 10, alignItems: "center", flexDirection: "row", gap: 5 }, navItemActive: { borderColor: C.red, backgroundColor: "#FFF1F2" }, navIcon: { color: C.muted, fontSize: 13, fontWeight: "900" }, navText: { color: "#5F5C65", fontSize: 10, fontWeight: "800" }, navTextActive: { color: C.red },
-  content: { padding: 15, paddingBottom: 30 }, greeting: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 15 }, avatar: { width: 40, height: 40, borderRadius: 14, backgroundColor: C.dark, alignItems: "center", justifyContent: "center" }, avatarText: { color: C.white, fontWeight: "900", fontSize: 17 },
-  metrics: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" }, metric: { width: "48.4%", minHeight: 122, borderRadius: 15, backgroundColor: C.white, borderWidth: 1, borderColor: C.border, padding: 12, marginBottom: 10, overflow: "hidden" }, accent: { height: 4, width: 28, borderRadius: 3, marginBottom: 10 },
-  metricLabel: { color: C.muted, fontSize: 10, fontWeight: "800", lineHeight: 14 }, metricValue: { color: C.dark, fontSize: 16, fontWeight: "900", marginTop: 6 }, metricHint: { color: C.muted, fontSize: 10, marginTop: 6, lineHeight: 14 },
-  sectionHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 12, marginBottom: 11 }, sectionTitle: { color: C.dark, fontSize: 15, fontWeight: "900" },
+  content: { padding: 18, paddingBottom: 26 },
+  bottomNav: { flexDirection: "row", justifyContent: "space-around", alignItems: "center", paddingTop: 8, paddingBottom: Platform.OS === "android" ? 10 : 20, paddingHorizontal: 8, backgroundColor: C.white, borderTopWidth: 1, borderTopColor: C.border },
+  bottomNavItem: { flex: 1, alignItems: "center", justifyContent: "center", minHeight: 48, gap: 3 }, bottomIconWrap: { minWidth: 44, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" }, bottomIconWrapActive: { backgroundColor: "#FFF0F1" }, bottomIcon: { color: C.muted, fontSize: 19, fontWeight: "800" }, bottomIconActive: { color: C.red }, bottomLabel: { color: C.muted, fontSize: 11, fontWeight: "700" }, bottomLabelActive: { color: C.red, fontWeight: "900" },
+  moduleGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 10 }, moduleCard: { width: "48.2%", minHeight: 164, backgroundColor: C.white, borderRadius: 18, borderWidth: 1, borderColor: C.border, padding: 14 }, moduleIcon: { width: 42, height: 42, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: "#FFF0F1", marginBottom: 12 }, moduleIconText: { color: C.red, fontSize: 20, fontWeight: "900" }, moduleTitle: { color: C.dark, fontSize: 14, fontWeight: "900", marginBottom: 5 }, moduleHint: { color: C.muted, fontSize: 11, lineHeight: 16, flex: 1 }, moduleOpen: { color: C.red, fontSize: 11, fontWeight: "900", marginTop: 12 },
+  profileCard: { flexDirection: "row", alignItems: "center", gap: 10, padding: 14, marginTop: 18, backgroundColor: C.white, borderWidth: 1, borderColor: C.border, borderRadius: 17 }, profileAvatar: { width: 40, height: 40, borderRadius: 14, backgroundColor: C.dark, alignItems: "center", justifyContent: "center" }, profileAvatarText: { color: C.white, fontSize: 16, fontWeight: "900" }, profileTitle: { color: C.dark, fontSize: 13, fontWeight: "900", marginBottom: 3 }, profileEmail: { color: C.dark, fontSize: 11, marginBottom: 3 }, profileSignOut: { paddingHorizontal: 10, paddingVertical: 9, borderRadius: 10, backgroundColor: "#FFF0F1" }, profileSignOutText: { color: C.red, fontSize: 11, fontWeight: "900" }, greeting: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 15 }, avatar: { width: 40, height: 40, borderRadius: 14, backgroundColor: C.dark, alignItems: "center", justifyContent: "center" }, avatarText: { color: C.white, fontWeight: "900", fontSize: 17 },
+  metrics: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" }, metric: { width: "48.4%", minHeight: 116, borderRadius: 17, backgroundColor: C.white, borderWidth: 1, borderColor: C.border, padding: 12, marginBottom: 10, overflow: "hidden" }, accent: { height: 4, width: 28, borderRadius: 3, marginBottom: 10 },
+  metricLabel: { color: C.muted, fontSize: 11, fontWeight: "800", lineHeight: 15 }, metricValue: { color: C.dark, fontSize: 15, fontWeight: "900", marginTop: 7 }, metricHint: { color: C.muted, fontSize: 11, marginTop: 6, lineHeight: 15 },
+  sectionHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 17, marginBottom: 12 }, sectionTitle: { color: C.dark, fontSize: 17, fontWeight: "900" },
   actions: { flexDirection: "row", gap: 8, marginBottom: 10 }, action: { flex: 1, minHeight: 96, alignItems: "center", justifyContent: "center", backgroundColor: C.white, borderRadius: 14, borderWidth: 1, borderColor: C.border, padding: 8 },
   actionIcon: { width: 36, height: 36, borderRadius: 12, textAlign: "center", textAlignVertical: "center", overflow: "hidden", fontSize: 21, fontWeight: "900", marginBottom: 8 }, actionText: { color: C.dark, fontSize: 10, fontWeight: "900", textAlign: "center" }, link: { color: C.red, fontSize: 12, fontWeight: "900" },
   record: { flexDirection: "row", alignItems: "center", padding: 11, marginBottom: 8, backgroundColor: C.white, borderWidth: 1, borderColor: C.border, borderRadius: 14 }, recordMark: { width: 36, height: 36, borderRadius: 11, backgroundColor: "#FFF0F1", alignItems: "center", justifyContent: "center", marginRight: 9 },
-  recordMarkText: { color: C.red, fontSize: 16, fontWeight: "900" }, recordText: { flex: 1, minWidth: 0 }, recordTitle: { color: C.dark, fontSize: 11, fontWeight: "900", marginBottom: 4 }, recordSub: { color: C.muted, fontSize: 10, lineHeight: 14 },
-  status: { fontSize: 10, fontWeight: "900", marginTop: 4, textTransform: "capitalize" }, good: { color: C.green }, bad: { color: C.red }, pending: { color: C.orange }, trailing: { maxWidth: 105, alignItems: "flex-end", marginLeft: 6 }, amount: { color: C.dark, fontSize: 10, fontWeight: "900", textAlign: "right" }, chevron: { color: "#AAA7B0", fontSize: 20 },
+  recordMarkText: { color: C.red, fontSize: 16, fontWeight: "900" }, recordText: { flex: 1, minWidth: 0 }, recordTitle: { color: C.dark, fontSize: 13, fontWeight: "800", marginBottom: 4 }, recordSub: { color: C.muted, fontSize: 12, lineHeight: 17 },
+  status: { fontSize: 11, fontWeight: "800", marginTop: 5, textTransform: "capitalize" }, good: { color: C.green }, bad: { color: C.red }, pending: { color: C.orange }, trailing: { maxWidth: 115, alignItems: "flex-end", marginLeft: 8 }, amount: { color: C.dark, fontSize: 12, fontWeight: "800", textAlign: "right" }, chevron: { color: "#AAA7B0", fontSize: 20 },
   formPage: { paddingBottom: 10 }, back: { alignSelf: "flex-start", paddingVertical: 7, marginBottom: 9 }, formCols: { flexDirection: "row", gap: 9 }, pills: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 13 },
   pill: { paddingHorizontal: 11, paddingVertical: 9, borderWidth: 1, borderColor: C.border, borderRadius: 10, backgroundColor: C.white }, pillSelected: { borderColor: C.red, backgroundColor: "#FFF0F1" }, pillText: { color: C.muted, fontSize: 10, fontWeight: "800" }, pillTextSelected: { color: C.red },
   customerList: { maxHeight: 170, overflow: "hidden", borderWidth: 1, borderColor: C.border, borderRadius: 12, backgroundColor: C.white, marginBottom: 13 }, customerOption: { flexDirection: "row", alignItems: "center", paddingVertical: 9, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.border },
