@@ -895,7 +895,7 @@ export default function FinanceDashboardPage() {
           </header>
 
           <div className="mx-auto max-w-[1600px] space-y-7 p-4 sm:p-6 xl:p-10">
-            <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <section className="jbcs-dashboard-hero flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
               <div>
                 <div className="mb-2 flex items-center gap-2 text-sm text-slate-500">
                   <CalendarDays size={16} />
