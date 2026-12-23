@@ -399,7 +399,7 @@ export default function AccountingReviewPage() {
   const typeOptions = Array.from(new Set(sources.map(s => s.source_table))).sort();
   return <div className="min-h-screen bg-slate-50 text-slate-900">
     <FinanceSidebar activeHref="/workspace/finance/accounting-review" />
-    <main className="min-w-0 md:pl-[264px]">
+    <main className="min-w-0 md:pl-[264px] jbcs-finance-consistent-main">
       <div className="mx-auto max-w-[1600px] px-3 py-4 sm:px-5 lg:px-7">
         <div className="jbcs-page-header-banner mb-4 flex flex-wrap items-start justify-between gap-3">
           <div><p className="text-xs font-bold uppercase tracking-[.16em] text-[#F3192D]">Accounting</p><h1 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">Accounting source review</h1><p className="mt-1 max-w-3xl text-sm text-slate-600">Debit and credit are suggested automatically for records with a clear mapping. Ambiguous transactions are left for review; nothing is posted without your confirmation.</p></div>
