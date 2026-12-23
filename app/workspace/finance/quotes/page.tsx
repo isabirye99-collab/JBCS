@@ -299,7 +299,7 @@ export default function QuotesPage() {
       <main className="jbcs-quotes-page min-w-0 px-4 py-5 sm:px-6 lg:px-8 md:ml-[264px] jbcs-finance-consistent-main">
         
         <div className="mx-auto max-w-[1440px] space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="jbcs-module-banner flex flex-wrap items-center justify-between gap-4">
             <div>
               <Link href="/workspace/finance" className="text-sm font-semibold text-slate-500 hover:text-[#F3192D]">← Finance overview</Link>
               <div className="mt-4 flex items-center gap-3">
