@@ -389,6 +389,7 @@ function AnimatedMetricValue({ value }: { value: string }) {
 function MetricCard({
   title,
   value,
+  detail,
   icon: Icon,
   tone,
   href,
@@ -398,14 +399,15 @@ function MetricCard({
   value: string;
   detail?: string;
   icon: typeof Users;
-  tone: "blue" | "green" | "amber" | "purple";
+  tone: "blue" | "green" | "amber" | "orange" | "purple";
   href?: string;
   linkText?: string;
 }) {
   const tones = {
-    blue: "bg-rose-50 text-[#9f1d35]",
+    blue: "bg-sky-50 text-sky-700",
     green: "bg-emerald-50 text-emerald-700",
-    amber: "bg-amber-50 text-amber-700",
+    amber: "bg-rose-50 text-[#D7192D]",
+    orange: "bg-orange-50 text-[#F58220]",
     purple: "bg-violet-50 text-violet-700",
   };
 
@@ -417,9 +419,10 @@ function MetricCard({
           <p className="mt-2 max-w-full break-words [overflow-wrap:anywhere] text-[clamp(1.05rem,1.35vw,1.5rem)] font-bold leading-tight tracking-tight text-slate-950">
             <AnimatedMetricValue value={value} />
           </p>
+          {detail && <p className="mt-1.5 text-xs leading-4 text-slate-500">{detail}</p>}
         </div>
-        <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset ring-black/[0.03] transition duration-200 group-hover:scale-105 ${tones[tone]}`}>
-          <Icon size={15} strokeWidth={2} />
+        <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset ring-black/[0.03] transition duration-200 group-hover:scale-105 ${tones[tone]}`}>
+          <Icon size={17} strokeWidth={2} />
         </div>
       </div>
       {href && (
@@ -902,7 +905,7 @@ export default function FinanceDashboardPage() {
                   {today}
                 </div>
                 <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                  Welcome to your workspace
+                  Business performance overview
                 </h2>
                 <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
                   Keep track of customers, sales, outstanding invoices and
@@ -910,36 +913,7 @@ export default function FinanceDashboardPage() {
                 </p>
               </div>
 
-              <div className="flex flex-wrap gap-2">
-                <Link
-                  href="/workspace/finance/customers"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
-                >
-                  <Plus size={17} />
-                  Add customer
-                </Link>
-                <Link
-                  href="/workspace/finance/invoices"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#F3192D] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#CF1022]"
-                >
-                  <FilePlus2 size={17} />
-                  Create invoice
-                </Link>
-                <Link
-                  href="/workspace/finance/payments"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-rose-200 hover:bg-rose-50"
-                >
-                  <CreditCard size={17} />
-                  Record payment
-                </Link>
-                <Link
-                  href="/workspace/finance/expenses"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-rose-200 hover:bg-rose-50"
-                >
-                  <Wallet size={17} />
-                  Add expense
-                </Link>
-              </div>
+
             </section>
 
             {error && (
@@ -969,54 +943,42 @@ export default function FinanceDashboardPage() {
               </div>
             )}
 
-            <section aria-label="Key business and finance metrics" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:gap-5">
+            <section aria-label="Key business and finance metrics" className="jbcs-dashboard-metrics grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:gap-5">
               <MetricCard
                 title="Outstanding invoices"
-                value={
-                  loading && invoices.length === 0
-                    ? "—"
-                    : money(stats.outstanding)
-                }
+                value={loading && invoices.length === 0 ? "—" : money(stats.outstanding)}
                 detail={`${stats.overdueCount} overdue invoice${stats.overdueCount === 1 ? "" : "s"}`}
                 icon={CircleDollarSign}
                 tone="amber"
               />
               <MetricCard
-                title="Money owed"
-                value={obligationsAvailable ? stats.outstandingObligationsLabel : "—"}
-                detail={obligationsAvailable ? `${stats.overdueObligationCount} overdue · ${stats.dueSoonObligationCount} due in 30 days · loan balances shown separately` : "Money Owed register unavailable; check database migration"}
-                icon={Landmark}
-                tone="amber"
-                href="/workspace/finance/money-owed"
-                linkText="View register"
-              />
-              <MetricCard
                 title="Sales collected this month"
-                value={
-                  loading && invoices.length === 0
-                    ? "—"
-                    : money(stats.monthlySales)
-                }
-                detail="Invoice payments and direct sales receipts recorded this month"
+                value={loading && invoices.length === 0 ? "—" : money(stats.monthlySales)}
+                detail="Payments and direct sales receipts"
                 icon={ChartNoAxesCombined}
                 tone="green"
               />
               <MetricCard
                 title="Expenses this month"
-                value={
-                  loading && expenses.length === 0
-                    ? "—"
-                    : money(stats.monthlyExpenses)
-                }
-                detail="Expense records only; supplier payments are shown separately"
+                value={loading && expenses.length === 0 ? "—" : money(stats.monthlyExpenses)}
+                detail="Recorded business expenses"
                 icon={Wallet}
-                tone="purple"
+                tone="orange"
+              />
+              <MetricCard
+                title="Total customers"
+                value={loading && customers.length === 0 ? "—" : stats.customerCount.toLocaleString("en-UG")}
+                detail="Customers in this workspace"
+                icon={Users}
+                tone="blue"
+                href="/workspace/finance/customers"
+                linkText="View customers"
               />
             </section>
 
             <FinanceDashboardCharts invoices={invoices} customers={customers} obligations={obligationsAvailable ? obligations : []} supplierPayments={supplierPayments} />
 
-            <section className="grid gap-6 xl:grid-cols-[1.65fr_1fr]">
+            <section className="jbcs-dashboard-activity-grid grid gap-6 xl:grid-cols-[1.65fr_1fr]">
               <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
                 <SectionTitle
                   title="Recent invoices"
@@ -1193,7 +1155,38 @@ export default function FinanceDashboardPage() {
                   </div>
                 </div>
 
+                <div className="jbcs-dashboard-glance rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                  <SectionTitle title="Workspace at a glance" subtitle="Current records and balances" />
+                  <div className="mt-4 space-y-2">
+                    <Link href="/workspace/finance/invoices" className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3.5 py-3 transition hover:bg-rose-50">
+                      <span className="flex items-center gap-2 text-sm font-medium text-slate-700"><FileText size={16} className="text-[#D7192D]" /> Invoices</span>
+                      <strong className="text-sm text-slate-900">{stats.invoiceCount.toLocaleString("en-UG")}</strong>
+                    </Link>
+                    <Link href="/workspace/finance/expenses" className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3.5 py-3 transition hover:bg-orange-50">
+                      <span className="flex items-center gap-2 text-sm font-medium text-slate-700"><Wallet size={16} className="text-[#F58220]" /> Expenses</span>
+                      <strong className="text-sm text-slate-900">{expenses.length.toLocaleString("en-UG")}</strong>
+                    </Link>
+                    <Link href="/workspace/finance/money-owed" className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3.5 py-3 transition hover:bg-rose-50">
+                      <span className="flex items-center gap-2 text-sm font-medium text-slate-700"><Landmark size={16} className="text-[#D7192D]" /> Money owed</span>
+                      <strong className="text-right text-sm text-slate-900">{obligationsAvailable ? stats.outstandingObligationsLabel : "—"}</strong>
+                    </Link>
+                  </div>
+                </div>
 
+                <div className="jbcs-dashboard-notifications rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                  <SectionTitle title="Notifications" subtitle="Invoices needing attention" href="/workspace/finance/invoices" />
+                  {stats.overdueCount > 0 ? (
+                    <div className="mt-4 flex items-start gap-3 rounded-xl border border-rose-100 bg-rose-50 p-3.5">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#D7192D]"><Bell size={17} /></span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-bold text-slate-900">{stats.overdueCount} invoice{stats.overdueCount === 1 ? "" : "s"} overdue</p>
+                        <p className="mt-1 text-xs text-slate-600">Outstanding overdue amount: {money(stats.overdueAmount)}</p>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="mt-4 rounded-xl bg-emerald-50 px-3.5 py-3 text-sm font-medium text-emerald-800">No overdue invoices in the current register.</p>
+                  )}
+                </div>
               </div>
             </section>
 
