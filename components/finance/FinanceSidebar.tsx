@@ -73,15 +73,13 @@ export default function FinanceSidebar({
         <Link
           href="/workspace/finance"
           aria-label="Johden Business Suite finance overview"
-          className="flex min-h-[98px] items-center gap-3 border-b border-slate-100 px-4"
+          className="flex min-h-[88px] items-center justify-center border-b border-slate-100 px-4 py-3"
         >
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#f5dfe2] bg-white">
-            <img src="/johden-logo.svg" alt="" className="h-full w-full object-contain" />
-          </span>
-          <span className="min-w-0">
-            <span className="block text-sm font-extrabold tracking-wide text-slate-900">JOHDEN</span>
-            <span className="mt-0.5 block text-[10px] font-bold tracking-[.15em] text-[#F3192D]">BUSINESS SUITE</span>
-          </span>
+          <img
+            src="/johden-logo.svg"
+            alt="Johden Business Consultancy Services"
+            className="block h-auto w-full max-w-[218px] object-contain"
+          />
         </Link>
         <div className="px-4 pb-2 pt-6 text-[10px] font-bold uppercase tracking-[.18em] text-slate-400">Finance &amp; Billing</div>
         <nav aria-label="Finance navigation" className="flex-1 space-y-1 overflow-y-auto px-2 pb-4">
@@ -94,7 +92,7 @@ export default function FinanceSidebar({
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 title={item.label}
-                className={"flex min-w-0 items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-semibold leading-5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F3192D] " + (active ? "bg-[#F3192D] text-white shadow-sm" : "text-slate-700 hover:bg-[#fff5f5] hover:text-[#C91024]")}
+                className={"flex min-w-0 items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-semibold leading-5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D7192D] " + (active ? "bg-[#D7192D] text-white shadow-sm" : "text-slate-700 hover:bg-[#fff5f5] hover:text-[#B91527]")}
               >
                 <Icon size={18} strokeWidth={1.9} className="shrink-0" aria-hidden="true" />
                 <span className="min-w-0 flex-1">{item.label}</span>
@@ -105,7 +103,7 @@ export default function FinanceSidebar({
           <form action="/api/saas/logout" method="post">
             <button
               type="submit"
-              className="flex w-full min-w-0 items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-semibold leading-5 text-slate-700 transition-colors hover:bg-[#fff5f5] hover:text-[#C91024] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F3192D]"
+              className="flex w-full min-w-0 items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-semibold leading-5 text-slate-700 transition-colors hover:bg-[#fff5f5] hover:text-[#C91024] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D7192D]"
             >
               <LogOut size={18} strokeWidth={1.9} className="shrink-0" aria-hidden="true" />
               <span className="min-w-0 flex-1">Log out</span>
@@ -126,7 +124,7 @@ export default function FinanceSidebar({
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={"shrink-0 rounded-lg border px-3 py-2 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F3192D] " + (active ? "border-[#F3192D] bg-[#F3192D] text-white" : "border-slate-200 bg-white text-slate-700 hover:border-rose-200 hover:text-[#C91024]")}
+                className={"shrink-0 rounded-lg border px-3 py-2 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D7192D] " + (active ? "border-[#D7192D] bg-[#D7192D] text-white" : "border-slate-200 bg-white text-slate-700 hover:border-rose-200 hover:text-[#B91527]")}
               >
                 {item.label}
               </Link>
