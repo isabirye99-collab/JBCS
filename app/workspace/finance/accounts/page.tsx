@@ -54,9 +54,9 @@ export default function ChartOfAccountsPage() {
 
   return <div className="min-h-screen bg-[#F7F8FA] text-slate-900">
     <FinanceSidebar activeHref="/workspace/finance/accounts" />
-    <main className="min-h-screen px-4 pb-10 pt-5 md:ml-[264px] md:px-8">
+    <main className="min-h-screen px-4 pb-10 pt-5 md:ml-[264px] md:px-8 jbcs-finance-consistent-main">
       <div className="mb-5"><Link href="/workspace/finance/reports/balance-sheet" className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-[#F3192D]"><ArrowLeft size={16}/>Back to Balance Sheet</Link></div>
-      <header className="mb-6"><p className="text-xs font-bold uppercase tracking-[.16em] text-[#F3192D]">ACCOUNTING SETUP</p><h1 className="mt-2 text-2xl font-bold tracking-tight">Chart of Accounts</h1><p className="mt-2 max-w-3xl text-sm text-slate-600">Set up the accounts JBCS will use for the general ledger and balance sheet. This does not change existing invoices, expenses or payment records.</p></header>
+      <header className="jbcs-page-header-banner mb-6"><p className="text-xs font-bold uppercase tracking-[.16em] text-[#F3192D]">ACCOUNTING SETUP</p><h1 className="mt-2 text-2xl font-bold tracking-tight">Chart of Accounts</h1><p className="mt-2 max-w-3xl text-sm text-slate-600">Set up the accounts JBCS will use for the general ledger and balance sheet. This does not change existing invoices, expenses or payment records.</p></header>
       {error && <div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{error}</div>}
       {notice && <div role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</div>}
       <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
