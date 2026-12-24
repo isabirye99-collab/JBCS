@@ -118,7 +118,6 @@ export default function FinanceModule({ module }: { module: string }) {
 
       <main className="jbcs-finance-consistent-main" style={{ flex: 1, minWidth: 0, padding: "30px clamp(16px, 3vw, 40px) 56px" }}>
         <div style={{ maxWidth: 1250, margin: "0 auto" }}>
-          <div style={{ fontSize: 11, color: "#8b8188", fontWeight: 800, letterSpacing: ".12em", textTransform: "uppercase" }}>Johden Business Suite / Finance</div>
           <header className="jbcs-module-shared-header" style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 16, margin: "8px 0 24px" }}>
             <div><h1 style={{ margin: 0, fontSize: "clamp(26px, 3vw, 36px)", letterSpacing: "-.04em" }}>{cfg.title}</h1><p style={{ margin: "8px 0 0", color: "#756d75", fontSize: 13 }}>Workspace-scoped business records Â· Base currency UGX</p></div>
           </header>
