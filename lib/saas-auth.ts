@@ -23,7 +23,17 @@ export async function getSaasSession() {
     if (!response.ok) return null;
     const user = await response.json();
     if (!user?.id || !user?.email) return null;
-    return { token, user: { id: String(user.id), email: String(user.email) } };
+    const metadata = user.user_metadata && typeof user.user_metadata === "object" ? user.user_metadata : {};
+    const displayName = [metadata.full_name, metadata.name, metadata.display_name, metadata.first_name]
+      .find((value) => typeof value === "string" && value.trim().length > 0);
+    return {
+      token,
+      user: {
+        id: String(user.id),
+        email: String(user.email),
+        name: typeof displayName === "string" ? displayName.trim() : "",
+      },
+    };
   } catch {
     return null;
   }

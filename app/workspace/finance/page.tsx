@@ -423,7 +423,7 @@ export default function FinanceDashboardPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [accountEmail, setAccountEmail] = useState("");
-  const [accountDisplayName, setAccountDisplayName] = useState("Hellen Mawanda");
+  const [accountDisplayName, setAccountDisplayName] = useState("");
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [catalogItemCount, setCatalogItemCount] = useState(0);
   const [search, setSearch] = useState("");
@@ -1016,7 +1016,7 @@ export default function FinanceDashboardPage() {
           <div className="jh-dashboard-top-grid">
             <div className="jh-dashboard-summary">
               <section className="jh-dashboard-welcome">
-                <h1>Good morning, {accountDisplayName} <span aria-hidden="true">👋</span></h1>
+                <h1>Good morning{accountDisplayName ? `, ${accountDisplayName}` : ""} <span aria-hidden="true">👋</span></h1>
                 <p>Here is your business performance today.</p>
               </section>
 

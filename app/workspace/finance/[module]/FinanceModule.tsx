@@ -48,8 +48,8 @@ const modules: Record<string, {
 
 const navLinkStyle = (active: boolean): CSSProperties => ({
   display: "flex", alignItems: "center", gap: 11, padding: "10px 12px",
-  borderRadius: 10, textDecoration: "none", color: active ? "#fff" : "#3f3b40",
-  background: active ? "#D7192D" : "transparent", fontSize: 13, fontWeight: active ? 700 : 600,
+  borderRadius: 8, textDecoration: "none", color: active ? "#fff" : "#d5d0d4",
+  background: active ? "#9f1d35" : "transparent", fontSize: 13, fontWeight: active ? 700 : 500,
   marginBottom: 3, whiteSpace: "nowrap",
 });
 
@@ -100,7 +100,7 @@ export default function FinanceModule({ module }: { module: string }) {
 
   return (
     <div style={{ display: "flex", minHeight: "100vh", background: "#f5f6f8", color: "#29252a", fontFamily: "Arial, sans-serif" }}>
-      <aside className="finance-shared-sidebar" style={{ width: 248, flex: "0 0 248px", background: "#FFFFFF", color: "#262326", borderRight: "1px solid #E4E7EC", padding: "18px 14px", boxSizing: "border-box", height: "100vh", overflowY: "auto", position: "sticky", top: 0, display: "flex", flexDirection: "column" }}>
+      <aside style={{ width: 248, flex: "0 0 248px", background: "#292629", color: "#fff", padding: "18px 14px", boxSizing: "border-box", height: "100vh", overflowY: "auto", position: "sticky", top: 0, display: "flex", flexDirection: "column" }}>
         <Link href="/workspace/finance" style={{ display: "flex", background: "#fff", borderRadius: 9, minHeight: 76, alignItems: "center", justifyContent: "center", padding: 10, marginBottom: 20 }}>
           <img src="/johden-logo.svg" alt="Johden Business Consultancy Services" style={{ display: "block", maxWidth: "100%", width: 190, maxHeight: 58, objectFit: "contain" }} />
         </Link>
@@ -113,12 +113,13 @@ export default function FinanceModule({ module }: { module: string }) {
             return <div key={item.href}>{group && <div style={{ padding: "15px 12px 7px", color: "#aaa2a8", fontSize: 10, letterSpacing: ".14em", fontWeight: 800 }}>{group}</div>}<Link href={item.href} title={item.label} style={navLinkStyle(active)}><span style={{ width: 18, minWidth: 18, display: "inline-flex", alignItems: "center", justifyContent: "center" }}><Icon size={16} strokeWidth={1.9} /></span><span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{item.label}</span></Link></div>;
           })}
         </nav>
-        <div style={{ marginTop: 14, borderTop: "1px solid #E4E7EC", padding: "14px 4px 0" }}><Link href="/workspace/settings" style={navLinkStyle(module === "settings")}><SettingsIcon size={16} />Settings</Link><form action="/api/saas/logout" method="post" style={{ marginTop: 8 }}><button type="submit" style={{ ...navLinkStyle(false), width: "100%", border: "1px solid #4a4549", cursor: "pointer", textAlign: "left" }}><span aria-hidden="true">↪</span>Log out</button></form></div>
+        <div style={{ marginTop: 14, borderTop: "1px solid #484348", padding: "14px 4px 0" }}><Link href="/workspace/settings" style={navLinkStyle(module === "settings")}><SettingsIcon size={16} />Settings</Link><form action="/api/saas/logout" method="post" style={{ marginTop: 8 }}><button type="submit" style={{ ...navLinkStyle(false), width: "100%", border: "1px solid #4a4549", cursor: "pointer", textAlign: "left" }}><span aria-hidden="true">↪</span>Log out</button></form></div>
       </aside>
 
-      <main className="jbcs-finance-consistent-main" style={{ flex: 1, minWidth: 0, padding: "30px clamp(16px, 3vw, 40px) 56px" }}>
+      <main style={{ flex: 1, minWidth: 0, padding: "30px clamp(16px, 3vw, 40px) 56px" }}>
         <div style={{ maxWidth: 1250, margin: "0 auto" }}>
-          <header className="jbcs-module-shared-header" style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 16, margin: "8px 0 24px" }}>
+          <div style={{ fontSize: 11, color: "#8b8188", fontWeight: 800, letterSpacing: ".12em", textTransform: "uppercase" }}>Johden Business Suite / Finance</div>
+          <header style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 16, margin: "8px 0 24px" }}>
             <div><h1 style={{ margin: 0, fontSize: "clamp(26px, 3vw, 36px)", letterSpacing: "-.04em" }}>{cfg.title}</h1><p style={{ margin: "8px 0 0", color: "#756d75", fontSize: 13 }}>Workspace-scoped business records Â· Base currency UGX</p></div>
           </header>
 
