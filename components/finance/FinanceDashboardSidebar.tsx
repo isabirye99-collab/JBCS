@@ -59,6 +59,10 @@ export default function FinanceDashboardSidebar() {
   ];
   const financeGroup = { label: "Finance", icon: Landmark, items: financeItems };
   const expensesItem = directItems[0];
+  const ExpensesIcon = expensesItem.icon;
+  const expensesActive = routeIsActive(pathname, expensesItem.href);
+  const financeChildActive = financeGroup.items.some((item) => routeIsActive(pathname, item.href));
+  const financeIsExpanded = expanded[financeGroup.label] ?? financeChildActive;
 
   return (
     <>
@@ -108,51 +112,38 @@ export default function FinanceDashboardSidebar() {
             );
           })}
 
-          {(() => {
-            const Icon = expensesItem.icon;
-            const active = routeIsActive(pathname, expensesItem.href);
-            return (
-              <Link href={expensesItem.href} aria-current={active ? "page" : undefined} className={"jh-sidebar-row" + (active ? " is-active" : "")}>
-                <Icon size={24} strokeWidth={2.1} />
-                <span>{expensesItem.label}</span>
-              </Link>
-            );
-          })()}
+          <Link href={expensesItem.href} aria-current={expensesActive ? "page" : undefined} className={"jh-sidebar-row" + (expensesActive ? " is-active" : "")}>
+            <ExpensesIcon size={24} strokeWidth={2.1} />
+            <span>{expensesItem.label}</span>
+          </Link>
 
-          {(() => {
-            const Icon = financeGroup.icon;
-            const childActive = financeGroup.items.some((item) => routeIsActive(pathname, item.href));
-            const isExpanded = expanded[financeGroup.label] ?? childActive;
-            return (
-              <div className="jh-sidebar-group" key={financeGroup.label}>
-                <button
-                  type="button"
-                  className={"jh-sidebar-row jh-sidebar-group-button" + (childActive ? " has-active-child" : "")}
-                  aria-expanded={isExpanded}
-                  onClick={() => setExpanded((current) => ({ ...current, [financeGroup.label]: !isExpanded }))}
-                >
-                  <Icon size={24} strokeWidth={2.1} />
-                  <span>{financeGroup.label}</span>
-                  {isExpanded ? <ChevronDown size={19} /> : <ChevronRight size={19} />}
-                </button>
-                {isExpanded && (
-                  <div className="jh-sidebar-subnav">
-                    {financeGroup.items.map((item) => (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        aria-current={pathname === item.href ? "page" : undefined}
-                        className={"jh-sidebar-subrow" + (routeIsActive(pathname, item.href) ? " is-active" : "")}
-                      >
-                        <span className="jh-sidebar-subdot" />
-                        <span>{item.label}</span>
-                      </Link>
-                    ))}
-                  </div>
-                )}
+          <div className="jh-sidebar-group" key={financeGroup.label}>
+            <button
+              type="button"
+              className={"jh-sidebar-row jh-sidebar-group-button" + (financeChildActive ? " has-active-child" : "")}
+              aria-expanded={financeIsExpanded}
+              onClick={() => setExpanded((current) => ({ ...current, [financeGroup.label]: !financeIsExpanded }))}
+            >
+              <Landmark size={24} strokeWidth={2.1} />
+              <span>{financeGroup.label}</span>
+              {financeIsExpanded ? <ChevronDown size={19} /> : <ChevronRight size={19} />}
+            </button>
+            {financeIsExpanded && (
+              <div className="jh-sidebar-subnav">
+                {financeGroup.items.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={pathname === item.href ? "page" : undefined}
+                    className={"jh-sidebar-subrow" + (routeIsActive(pathname, item.href) ? " is-active" : "")}
+                  >
+                    <span className="jh-sidebar-subdot" />
+                    <span>{item.label}</span>
+                  </Link>
+                ))}
               </div>
-            );
-          })()}
+            )}
+          </div>
 
           {directItems.slice(1).map((item) => {
             const Icon = item.icon;
