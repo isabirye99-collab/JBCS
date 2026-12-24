@@ -464,7 +464,6 @@ export default function FinanceDashboardPage() {
       active = false;
     };
   }, []);
-  const [search, setSearch] = useState("");
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
   const loadDashboard = useCallback(async (manual = false) => {
