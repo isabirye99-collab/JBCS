@@ -525,7 +525,33 @@ export default function CustomersPage() {
               </article>
             </div>
 
-            <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <section className="jbcs-customer-records mb-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
+                  <div><h2 className="text-lg font-extrabold text-slate-900">Customers ({filteredCustomers.length.toLocaleString("en-UG")})</h2><p className="mt-1 text-xs text-slate-500">Search or use Quick Access above to narrow the records.</p></div>
+                  <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-600">{quickAccessFilter === "all" ? "All customers" : quickAccessFilter === "email" ? "With email" : "Suppliers"}</span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[760px] text-left">
+                    <thead><tr><th className="px-5 py-3">#</th><th className="px-4 py-3">Customer Name</th><th className="px-4 py-3">Phone</th><th className="px-4 py-3">Email</th><th className="px-4 py-3">TIN</th><th className="px-4 py-3">Type</th><th className="px-5 py-3 text-right">Action</th></tr></thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {loading ? <tr><td colSpan={7} className="px-5 py-12 text-center text-sm text-slate-500"><LoaderCircle className="mx-auto mb-2 animate-spin" size={20} />Loading customers…</td></tr> :
+                      filteredCustomers.length === 0 ? <tr><td colSpan={7} className="px-5 py-12 text-center text-sm text-slate-500">{search.trim() ? "No customers match your search." : "No customer records found."}</td></tr> :
+                      filteredCustomers.map((customer, index) => <tr key={customer.id} className={`cursor-pointer ${selectedCustomer?.id === customer.id ? "bg-[#FFF7F7]" : ""}`} onClick={() => setSelectedId(customer.id)}>
+                        <td className="px-5 py-3.5 text-xs text-slate-500">{index + 1}</td>
+                        <td className="px-4 py-3.5"><span className="block max-w-[220px] truncate text-sm font-bold text-slate-900">{customer.name}</span><span className="mt-0.5 block text-[11px] text-slate-500">{customer.address || "Address not provided"}</span></td>
+                        <td className="px-4 py-3.5 text-sm text-slate-700">{customer.phone || "—"}</td>
+                        <td className="px-4 py-3.5 text-sm text-slate-700">{customer.email || "—"}</td>
+                        <td className="px-4 py-3.5 text-sm text-slate-700">{customer.tax_number || "—"}</td>
+                        <td className="px-4 py-3.5"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-bold ${customer.is_supplier ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-[#A80D1B]"}`}>{customer.is_supplier ? "Supplier" : "Customer"}</span></td>
+                        <td className="px-5 py-3.5 text-right"><button type="button" onClick={(event) => { event.stopPropagation(); setSelectedId(customer.id); setShowDirectory(false); }} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:border-rose-200 hover:text-[#A80D1B]">View <ChevronRight size={14} /></button></td>
+                      </tr>)}
+                    </tbody>
+                  </table>
+                </div>
+                <div className="border-t border-slate-100 px-5 py-3 text-xs text-slate-500">Showing {filteredCustomers.length.toLocaleString("en-UG")} matching records.</div>
+              </section>
+
+              <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <div className="border-b border-slate-100 bg-gradient-to-br from-[#20232B] via-[#A80D1B] to-[#F3192D] px-5 py-5 text-white sm:px-6">
                   <p className="text-xs font-semibold tracking-wide text-white/75">
                     CUSTOMER PROFILE
