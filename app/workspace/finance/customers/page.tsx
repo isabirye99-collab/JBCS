@@ -381,7 +381,7 @@ export default function CustomersPage() {
 
         <main className="jbcs-customers-page min-w-0 flex-1 md:ml-[264px] jbcs-finance-consistent-main">
           <div className="jbcs-customers-content mx-auto max-w-[1500px] space-y-6 p-4 sm:p-7 lg:p-9">
-            <div className="jbcs-customers-module-intro flex flex-col justify-between gap-4 md:flex-row md:items-center">
+            <header className="jbcs-customers-module-intro flex flex-col justify-between gap-4 md:flex-row md:items-center">
               <div className="min-w-0">
                 <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
                   Know your customers
@@ -415,7 +415,7 @@ export default function CustomersPage() {
                   Add customer
                 </button>
               </div>
-            </div>
+            </header>
 
             {notice && (
               <div
