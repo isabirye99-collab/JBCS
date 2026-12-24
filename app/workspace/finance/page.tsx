@@ -839,16 +839,16 @@ export default function FinanceDashboardPage() {
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <FinanceSidebar activeHref="/workspace/finance" showMobileNav={true} desktopFrom="md" />
       <main className="min-w-0 min-h-screen md:ml-[264px] jbcs-finance-consistent-main">
-          <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
-            <div className="flex min-h-[76px] items-center justify-between gap-4 px-4 py-3 sm:px-6 xl:px-10">
+          <header className="jbcs-dashboard-hero sticky top-0 z-20">
+            <div className="flex min-h-[112px] items-center justify-between gap-4 px-4 py-4 sm:px-6 xl:px-10">
               <div className="flex min-w-0 items-center gap-3">
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#9f1d35]">
-                    Johden Business Suite
-                  </p>
-                  <h1 className="truncate text-lg font-bold tracking-tight sm:text-xl">
-                    Overview
+                  <h1 className="text-xl font-extrabold tracking-tight sm:text-2xl">
+                    Business performance overview
                   </h1>
+                  <p className="mt-1 max-w-2xl text-sm leading-5 text-slate-500">
+                    {today} · Keep track of customers, sales, balances and expenses from one place.
+                  </p>
                 </div>
               </div>
 
@@ -898,24 +898,6 @@ export default function FinanceDashboardPage() {
           </header>
 
           <div className="mx-auto max-w-[1600px] space-y-7 p-4 sm:p-6 xl:p-10">
-            <section className="jbcs-dashboard-hero flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-              <div>
-                <div className="mb-2 flex items-center gap-2 text-sm text-slate-500">
-                  <CalendarDays size={16} />
-                  {today}
-                </div>
-                <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                  Business performance overview
-                </h2>
-                <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
-                  Keep track of customers, sales, outstanding invoices and
-                  business expenses from one place.
-                </p>
-              </div>
-
-
-            </section>
-
             {error && (
               <div
                 role="alert"
