@@ -2374,6 +2374,23 @@ body:has(.finance-shared-sidebar) :is(button, a, input, select, textarea):focus-
 .jbcs-finance-consistent-main .jbcs-finance-top {
   display: none !important;
 }
+.jbcs-finance-consistent-main .jbcs-dashboard-hero [title="Notifications"] span {
+  background-color: #F58220 !important;
+  --tw-ring-color: #FFFFFF !important;
+}
+.jbcs-finance-consistent-main .jbcs-dashboard-hero .ring-white {
+  --tw-ring-color: #FFFFFF !important;
+}
+.jbcs-finance-consistent-main .jbcs-module-shared-header h1 {
+  margin: 0 !important;
+  color: #FFFFFF !important;
+  font-family: 'Manrope', 'DM Sans', Arial, sans-serif !important;
+  font-size: clamp(24px, 2.25vw, 31px) !important;
+  font-weight: 800 !important;
+  line-height: 1.16 !important;
+  letter-spacing: -.04em !important;
+}
+
 .jbcs-finance-consistent-main .jbcs-customers-module-intro h1 {
   margin: 0 !important;
   color: #FFFFFF !important;
