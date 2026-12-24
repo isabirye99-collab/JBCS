@@ -2515,3 +2515,14 @@ body:has(.finance-shared-sidebar) :is(button, a, input, select, textarea):focus-
     width: 100%;
   }
 }
+
+.jbcs-finance-consistent-main .jbcs-page-header-banner > div:last-child > span {
+  border-color: rgba(255,255,255,.7) !important;
+  background: #FFFFFF !important;
+  color: #D7192D !important;
+}
+.jbcs-finance-consistent-main .jbcs-page-header-banner form button {
+  border: 1px solid #FFFFFF !important;
+  background: #FFFFFF !important;
+  color: #D7192D !important;
+}
