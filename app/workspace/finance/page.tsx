@@ -14,7 +14,6 @@ import {
   ArrowUpRight,
   Bell,
   BriefcaseBusiness,
-  CalendarDays,
   ChartNoAxesCombined,
   CheckCircle2,
   ChevronDown,
