@@ -3,39 +3,27 @@
 
 
 import "./finance.css";
-import FinanceDashboardCharts from "./FinanceDashboardCharts";
-import FinanceSidebar from "@/components/finance/FinanceSidebar";
+import FinanceDashboardSidebar from "@/components/finance/FinanceDashboardSidebar";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Activity,
-  ArrowDownRight,
   ArrowRight,
-  ArrowUpRight,
   Bell,
-  BriefcaseBusiness,
-  ChartNoAxesCombined,
-  CheckCircle2,
   ChevronDown,
+  ChevronRight,
   CircleDollarSign,
+  CircleHelp,
   Clock3,
-  CreditCard,
-  FileBarChart,
-  FilePlus2,
   FileText,
-  LayoutDashboard,
-  Landmark,
-  LoaderCircle,
   Package,
   Plus,
   Receipt,
   RefreshCw,
   Search,
-  Settings,
-  ShoppingBag,
   Users,
   Wallet,
   XCircle,
+  ChartNoAxesCombined,
+  CheckCircle2,
 } from "lucide-react";
 
 type Customer = {
@@ -67,11 +55,15 @@ type Invoice = {
 
 type Expense = {
   id: string;
+  expense_number?: string | null;
+  reference?: string | null;
   description?: string | null;
   name?: string | null;
   category?: string | null;
   amount?: number | string | null;
   total?: number | string | null;
+  currency?: string | null;
+  status?: string | null;
   expense_date?: string | null;
   date?: string | null;
   created_at?: string | null;
@@ -90,96 +82,61 @@ type SupplierPayment = {
   payment_method?: string | null;
   payment_reference?: string | null;
   notes?: string | null;
+  status?: string | null;
   created_at?: string | null;
 };
+type PaymentContactRecord = { name?: string | null };
+type PaymentContact = PaymentContactRecord | PaymentContactRecord[] | null;
+type PaymentInvoiceRecord = {
+  id?: string;
+  invoice_number?: string | null;
+  status?: string | null;
+  business_contacts?: PaymentContact;
+};
+type PaymentInvoice = PaymentInvoiceRecord | PaymentInvoiceRecord[] | null;
 type CustomerPayment = {
   id: string;
+  invoice_id?: string | null;
+  receipt_number?: string | null;
+  payment_reference?: string | null;
   payment_date?: string | null;
   amount?: number | string | null;
+  currency?: string | null;
+  method?: string | null;
+  notes?: string | null;
+  invoices?: PaymentInvoice;
   created_at?: string | null;
 };
 type DirectSalesReceipt = {
   id: string;
+  receipt_number?: string | null;
   sale_date?: string | null;
   total?: number | string | null;
+  currency?: string | null;
+  payment_method?: string | null;
+  payment_reference?: string | null;
+  notes?: string | null;
+  business_contacts?: PaymentContact;
   created_at?: string | null;
 };
-
-type NavItem = {
-  label: string;
+type DashboardTransaction = {
+  id: string;
+  date?: string | null;
+  type: string;
+  reference: string;
+  details: string;
+  amount: number;
+  currency: string;
+  status: string;
   href: string;
-  icon: typeof LayoutDashboard;
 };
-
-const navigation: { heading: string; items: NavItem[] }[] = [
-  {
-    heading: "WORKSPACE",
-    items: [
-      {
-        label: "Overview",
-        href: "/workspace/finance",
-        icon: LayoutDashboard,
-      },
-      {
-        label: "Customers",
-        href: "/workspace/finance/customers",
-        icon: Users,
-      },
-      
-    ],
-  },
-  {
-    // Keep each sales navigation entry as one object in this array.
-    heading: "SALES",
-    items: [
-      {
-        label: "Invoices",
-        href: "/workspace/finance/invoices",
-        icon: FileText,
-      },
-      {
-        label: "Quotes",
-        href: "/workspace/finance/quotes",
-        icon: FilePlus2,
-      },
-      {
-        label: "Receipts & Payments",
-        href: "/workspace/finance/payments",
-        icon: CreditCard,
-      },
-    ],
-  },
-  {
-    heading: "FINANCE",
-    items: [
-      {
-        label: "Expenses",
-        href: "/workspace/finance/expenses",
-        icon: Wallet,
-      },
-      {
-        label: "Owner's Income & Commissions",
-        href: "/workspace/finance/owner-income",
-        icon: Wallet,
-      },
-      {
-        label: "Loans",
-        href: "/workspace/finance/loans",
-        icon: Landmark,
-      },
-      {
-        label: "Money Owed",
-        href: "/workspace/finance/money-owed",
-        icon: Receipt,
-      },
-      {
-        label: "Reports",
-        href: "/workspace/finance/reports",
-        icon: FileBarChart,
-      },
-    ],
-  },
-];
+type DashboardSearchItem = {
+  id: string;
+  type: string;
+  title: string;
+  detail: string;
+  href: string;
+};
 
 function asNumber(value: unknown): number {
   if (typeof value === "number") {
@@ -257,6 +214,32 @@ function money(value: number, currency = "UGX"): string {
   } catch {
     return `${currency} ${Math.round(value).toLocaleString("en-UG")}`;
   }
+}
+
+function compactMoney(value: number, currency = "UGX"): string {
+  const compact = new Intl.NumberFormat("en-UG", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(Math.max(0, value));
+  return currency + " " + compact;
+}
+
+function chartTickLabel(value: number): string {
+  if (value <= 0) return "0";
+  if (value >= 1000000) return (value / 1000000).toFixed(1) + "M";
+  return Math.round(value / 1000).toLocaleString("en-UG") + "K";
+}
+
+function changeLabel(current: number, previous: number): string {
+  if (previous <= 0) return current > 0 ? "Up this month" : "No activity this month";
+  const change = Math.round(((current - previous) / previous) * 100);
+  if (change === 0) return "No change vs last month";
+  return (change > 0 ? "↑ +" : "↓ ") + change + "% vs last month";
+}
+
+function firstRelation<T>(value: T | T[] | null | undefined): T | undefined {
+  if (Array.isArray(value)) return value[0];
+  return value ?? undefined;
 }
 
 function dateKeyInUganda(value?: string | null): string | null {
@@ -403,64 +386,25 @@ function MetricCard({
   linkText?: string;
 }) {
   const tones = {
-    blue: "bg-sky-50 text-sky-700",
-    green: "bg-emerald-50 text-emerald-700",
-    amber: "bg-rose-50 text-[#D7192D]",
-    orange: "bg-orange-50 text-[#F58220]",
-    purple: "bg-violet-50 text-violet-700",
+    blue: "jh-metric-icon-blue",
+    green: "jh-metric-icon-green",
+    amber: "jh-metric-icon-red",
+    orange: "jh-metric-icon-orange",
+    purple: "jh-metric-icon-blue",
   };
 
   return (
-    <div className="dashboard-metric-card group flex min-h-[112px] min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-rose-200 hover:shadow-md sm:p-4">
-      <div className="flex min-w-0 items-start justify-between gap-2 sm:gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold leading-5 text-slate-600">{title}</p>
-          <p className="mt-2 max-w-full break-words [overflow-wrap:anywhere] text-[clamp(1.05rem,1.35vw,1.5rem)] font-bold leading-tight tracking-tight text-slate-950">
-            <AnimatedMetricValue value={value} />
-          </p>
-          {detail && <p className="mt-1.5 text-xs leading-4 text-slate-500">{detail}</p>}
-        </div>
-        <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset ring-black/[0.03] transition duration-200 group-hover:scale-105 ${tones[tone]}`}>
-          <Icon size={17} strokeWidth={2} />
-        </div>
+    <div className={"dashboard-metric-card jh-metric-card jh-metric-" + tone}>
+      <span className={"jh-metric-icon " + tones[tone]} aria-hidden="true">
+        <Icon size={25} strokeWidth={2.1} />
+      </span>
+      <div className="jh-metric-copy">
+        <p className="jh-metric-title">{title}</p>
+        <p className="jh-metric-value"><AnimatedMetricValue value={value} /></p>
+        {detail && <p className="jh-metric-detail">{detail}</p>}
+        {href && <Link href={href} className="jh-metric-link">{linkText || "View details"} <ArrowRight size={12} /></Link>}
       </div>
-      {href && (
-          <Link href={href} className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#9f1d35] hover:gap-2.5 hover:underline">
-            {linkText || "View details"} <ArrowRight size={13} />
-          </Link>
-      )}
-    </div>
-  );
-}
-
-function SectionTitle({
-  title,
-  subtitle,
-  href,
-  linkText = "View all",
-}: {
-  title: string;
-  subtitle: string;
-  href?: string;
-  linkText?: string;
-}) {
-  return (
-    <div className="flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h2 className="text-lg font-bold tracking-tight text-slate-900">
-          {title}
-        </h2>
-        <p className="mt-1 text-sm text-slate-500">{subtitle}</p>
-      </div>
-      {href && (
-        <Link
-          href={href}
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#F3192D] hover:text-blue-900"
-        >
-          {linkText}
-          <ArrowRight size={15} />
-        </Link>
-      )}
+      <ChevronRight className="jh-metric-chevron" size={21} aria-hidden="true" />
     </div>
   );
 }
@@ -478,8 +422,14 @@ export default function FinanceDashboardPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [accountEmail, setAccountEmail] = useState("");
-  const [planKey, setPlanKey] = useState("basic");
+  const [accountDisplayName, setAccountDisplayName] = useState("Hellen Mawanda");
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+  const [catalogItemCount, setCatalogItemCount] = useState(0);
+  const [search, setSearch] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [trendMonths, setTrendMonths] = useState(6);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -497,9 +447,13 @@ export default function FinanceDashboardPage() {
         if (active && typeof data?.email === "string") {
           setAccountEmail(data.email);
         }
+        const preferredName = [data?.display_name, data?.full_name, data?.name]
+          .find((value) => typeof value === "string" && value.trim().length > 0);
+        if (active && typeof preferredName === "string") {
+          setAccountDisplayName(preferredName.trim());
+        }
         if (active && data?.isSuperAdmin === true) {
           setIsSuperAdmin(true);
-          setPlanKey("pro");
         }
       })
       .catch(() => {
@@ -525,7 +479,6 @@ export default function FinanceDashboardPage() {
       if (!planResponse.ok) throw new Error(planData.error || "Could not verify the subscription plan.");
       const adminAccess = !!planData.plan?.isSuperAdmin;
       const effectivePlan = planData.plan?.key === "pro" || adminAccess ? "pro" : "basic";
-      setPlanKey(effectivePlan);
       setIsSuperAdmin(adminAccess);
 
       const requests = [
@@ -534,8 +487,9 @@ export default function FinanceDashboardPage() {
         fetch("/api/saas/expenses", { cache: "no-store", credentials: "same-origin" }),
         fetch("/api/saas/payments", { cache: "no-store", credentials: "same-origin" }),
         fetch("/api/saas/sales-receipts", { cache: "no-store", credentials: "same-origin" }),
+        fetch("/api/saas/items", { cache: "no-store", credentials: "same-origin" }),
       ];
-      const labels = ["customers", "invoices", "expenses", "customer payments", "sales receipts"];
+      const labels = ["customers", "invoices", "expenses", "customer payments", "sales receipts", "products and services"];
       if (effectivePlan === "pro") {
         requests.push(fetch("/api/saas/supplier-payments", { cache: "no-store", credentials: "same-origin" }));
         labels.push("supplier payments");
@@ -609,6 +563,9 @@ export default function FinanceDashboardPage() {
       const directSalesReceiptPayload = data["sales receipts"] as
         | { receipts?: DirectSalesReceipt[] }
         | undefined;
+      const catalogPayload = data["products and services"] as
+        | { items?: unknown[] }
+        | undefined;
 
       setCustomers(
         Array.isArray(customerPayload?.customers)
@@ -639,6 +596,9 @@ export default function FinanceDashboardPage() {
         Array.isArray(directSalesReceiptPayload?.receipts)
           ? directSalesReceiptPayload.receipts
           : []
+      );
+      setCatalogItemCount(
+        Array.isArray(catalogPayload?.items) ? catalogPayload.items.length : 0
       );
       if (supplierPaymentPayload?.migration_required) {
         errors.push("Supplier payment records could not be loaded. Check the supplier payments database setup.");
@@ -790,8 +750,8 @@ export default function FinanceDashboardPage() {
 
   const monthlyTrend = useMemo(() => {
     const now = new Date();
-    return Array.from({ length: 6 }, (_, index) => {
-      const monthStartDate = new Date(now.getFullYear(), now.getMonth() - 5 + index, 1);
+    return Array.from({ length: trendMonths }, (_, index) => {
+      const monthStartDate = new Date(now.getFullYear(), now.getMonth() - trendMonths + 1 + index, 1);
       const nextMonthDate = new Date(monthStartDate.getFullYear(), monthStartDate.getMonth() + 1, 1);
       const inMonth = (value?: string | null) => {
         if (!value) return false;
@@ -814,379 +774,439 @@ export default function FinanceDashboardPage() {
         expenses: costs,
       };
     });
-  }, [invoices, expenses, customerPayments, directSalesReceipts]);
+  }, [invoices, expenses, customerPayments, directSalesReceipts, trendMonths]);
 
-  const filteredInvoices = stats.recentInvoices.filter((invoice) => {
+  const newCustomersThisMonth = customers.filter((customer) => isThisMonth(customer.created_at)).length;
+
+  const previousMonthTrend = monthlyTrend.length > 1 ? monthlyTrend[monthlyTrend.length - 2] : { sales: 0, expenses: 0 };
+  const currentMonthTrend = monthlyTrend.length > 0 ? monthlyTrend[monthlyTrend.length - 1] : { sales: 0, expenses: 0 };
+
+  const invoiceCollection = useMemo(() => {
+    const validInvoices = invoices.filter((invoice) => !isCancelled(invoice) && !isDraft(invoice));
+    const billed = validInvoices.reduce((sum, invoice) => sum + invoiceTotal(invoice), 0);
+    const collected = validInvoices.reduce((sum, invoice) => sum + Math.min(invoiceTotal(invoice), Math.max(0, asNumber(invoice.amount_paid))), 0);
+    return {
+      billed,
+      collected,
+      percent: billed > 0 ? Math.max(0, Math.min(100, Math.round((collected / billed) * 100))) : 0,
+    };
+  }, [invoices]);
+
+  const globalSearchItems = useMemo<DashboardSearchItem[]>(() => {
     const term = search.trim().toLowerCase();
-    if (!term) return true;
+    if (!term) return [];
+    const matches: DashboardSearchItem[] = [
+      ...customers.map((customer) => ({
+        id: "customer-" + customer.id,
+        type: "Customer",
+        title: customer.name || "Unnamed customer",
+        detail: customer.email || customer.phone || "Customer record",
+        href: "/workspace/finance/customers",
+      })),
+      ...invoices.map((invoice) => ({
+        id: "invoice-" + invoice.id,
+        type: "Invoice",
+        title: invoiceNumber(invoice),
+        detail: customerName(invoice) + " · " + money(invoiceTotal(invoice), invoice.currency || "UGX"),
+        href: "/workspace/finance/invoices",
+      })),
+      ...expenses.map((expense) => ({
+        id: "expense-" + expense.id,
+        type: "Expense",
+        title: expense.description || expense.name || expense.category || "Business expense",
+        detail: (expense.category || "Expense") + " · " + money(expenseAmount(expense), expense.currency || "UGX"),
+        href: "/workspace/finance/expenses",
+      })),
+    ];
+    return matches.filter((item) => (item.title + " " + item.detail + " " + item.type).toLowerCase().includes(term)).slice(0, 7);
+  }, [customers, invoices, expenses, search]);
 
-    return [
-      invoiceNumber(invoice),
-      customerName(invoice),
-      invoice.status ?? "",
-    ].some((value) => value.toLowerCase().includes(term));
-  });
+  const recentTransactions = useMemo<DashboardTransaction[]>(() => {
+    const paymentRows: DashboardTransaction[] = customerPayments.map((payment) => {
+      const linkedInvoice = firstRelation(payment.invoices);
+      const linkedContact = firstRelation<PaymentContactRecord>(linkedInvoice?.business_contacts);
+      return {
+        id: "payment-" + payment.id,
+        date: payment.payment_date || payment.created_at,
+        type: "Invoice Payment",
+        reference: linkedInvoice?.invoice_number || payment.receipt_number || payment.payment_reference || ("PAY-" + payment.id.slice(0, 4).toUpperCase()),
+        details: payment.notes || linkedContact?.name || "Client payment",
+        amount: asNumber(payment.amount),
+        currency: payment.currency || "UGX",
+        status: "Paid",
+        href: "/workspace/finance/payments",
+      };
+    });
+    const receiptRows: DashboardTransaction[] = directSalesReceipts.map((receipt) => {
+      const contact = firstRelation<PaymentContactRecord>(receipt.business_contacts);
+      return {
+        id: "receipt-" + receipt.id,
+        date: receipt.sale_date || receipt.created_at,
+        type: "Sales Receipt",
+        reference: receipt.receipt_number || ("SR-" + receipt.id.slice(0, 4).toUpperCase()),
+        details: receipt.notes || contact?.name || "Direct sale",
+        amount: asNumber(receipt.total),
+        currency: receipt.currency || "UGX",
+        status: "Paid",
+        href: "/workspace/finance/sales-receipts",
+      };
+    });
+    const expenseRows: DashboardTransaction[] = expenses.map((expense) => ({
+      id: "expense-" + expense.id,
+      date: expense.expense_date || expense.date || expense.created_at,
+      type: "Expense",
+      reference: expense.expense_number || expense.reference || ("EXP-" + expense.id.slice(0, 4).toUpperCase()),
+      details: expense.description || expense.name || expense.category || "Business expense",
+      amount: expenseAmount(expense),
+      currency: expense.currency || "UGX",
+      status: expense.status || "Recorded",
+      href: "/workspace/finance/expenses",
+    }));
+    const supplierRows: DashboardTransaction[] = supplierPayments.map((payment) => ({
+      id: "supplier-" + payment.id,
+      date: payment.payment_date || payment.created_at,
+      type: "Supplier Payment",
+      reference: payment.invoice_number || payment.payment_reference || ("SUP-" + payment.id.slice(0, 4).toUpperCase()),
+      details: payment.supplier_name || payment.expense_description || payment.notes || "Supplier payment",
+      amount: supplierPaymentAmount(payment),
+      currency: payment.currency || "UGX",
+      status: payment.status || "Recorded",
+      href: "/workspace/finance/supplier-payments",
+    }));
+    return [...paymentRows, ...receiptRows, ...expenseRows, ...supplierRows]
+      .sort((a, b) => {
+        const bTime = b.date ? new Date(b.date).getTime() : 0;
+        const aTime = a.date ? new Date(a.date).getTime() : 0;
+        return (Number.isFinite(bTime) ? bTime : 0) - (Number.isFinite(aTime) ? aTime : 0);
+      })
+      .slice(0, 5);
+  }, [customerPayments, directSalesReceipts, expenses, supplierPayments]);
 
-  const today = new Intl.DateTimeFormat("en-UG", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date());
+  const maxTrendValue = Math.max(0, ...monthlyTrend.map((month) => Math.max(month.sales, month.expenses)));
+  const chartMax = Math.max(500000, Math.ceil(maxTrendValue / 500000) * 500000);
+  const chartTicks = Array.from({ length: 7 }, (_, index) => chartMax * (6 - index) / 6);
+  const avatarInitials = accountDisplayName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase() || "").join("") || "HM";
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <FinanceSidebar activeHref="/workspace/finance" showMobileNav={true} desktopFrom="md" />
-      <main className="min-w-0 min-h-screen md:ml-[264px] jbcs-finance-consistent-main">
-          <header className="jbcs-dashboard-hero sticky top-0 z-20">
-            <div className="flex min-h-[112px] items-center justify-between gap-4 px-4 py-4 sm:px-6 xl:px-10">
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="min-w-0">
-                  <h1 className="text-xl font-extrabold tracking-tight sm:text-2xl">
-                    Business performance overview
-                  </h1>
-                  <p className="mt-1 max-w-2xl text-sm leading-5 text-slate-500">
-                    {today} · Keep track of customers, sales, balances and expenses from one place.
-                  </p>
-                </div>
-              </div>
+    <div className="jh-dashboard-shell min-h-screen">
+      <header className="jh-dashboard-topbar">
+        <Link href="/workspace/finance" aria-label="Johden Finance Dashboard" className="jh-dashboard-brand">
+          <img src="/johden-logo.svg" alt="JODHEN Business Consultancy Services" />
+        </Link>
 
-              <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-                {isSuperAdmin && <Link href="/workspace/admin" className="hidden rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-semibold text-[#9f1d35] hover:bg-rose-100 sm:inline-flex">Platform Admin</Link>}
-                <button
-                  type="button"
-                  onClick={() => void loadDashboard(true)}
-                  disabled={loading || refreshing}
-                  title="Refresh dashboard"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+        <div className="jh-dashboard-global-search">
+          <Search size={21} strokeWidth={2.4} aria-hidden="true" />
+          <input
+            ref={searchInputRef}
+            value={search}
+            onChange={(event) => { setSearch(event.target.value); setSearchOpen(true); }}
+            onFocus={() => setSearchOpen(true)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") setSearchOpen(false);
+              if (event.key === "Enter" && globalSearchItems[0]) {
+                window.location.href = globalSearchItems[0].href;
+              }
+            }}
+            placeholder="Search customers, invoices, expenses..."
+            aria-label="Search customers, invoices and expenses"
+            aria-expanded={searchOpen && search.trim().length > 0}
+            aria-controls="jh-global-search-results"
+          />
+          <kbd>Ctrl + K</kbd>
+          {searchOpen && search.trim() && (
+            <div id="jh-global-search-results" className="jh-global-search-results" role="listbox" aria-label="Search results">
+              {globalSearchItems.length ? globalSearchItems.map((item) => (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  role="option"
+                  aria-selected={false}
+                  onClick={() => setSearchOpen(false)}
+                  className="jh-global-search-result"
                 >
-                  <RefreshCw
-                    size={17}
-                    className={
-                      refreshing ? "animate-spin" : ""
-                    }
-                  />
-                </button>
-                <button
-                  type="button"
-                  title="Notifications"
-                  className="relative hidden h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 sm:flex"
-                >
-                  <Bell size={18} />
-                  <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#F3192D] ring-2 ring-white" />
-                </button>
-                <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-                  <div className="hidden min-w-0 text-right sm:block">
-                    <p className="max-w-[220px] truncate text-sm font-semibold text-slate-800">
-                      {accountEmail || "Signed-in user"}
-                    </p>
-                    <p className="text-xs text-slate-500">Logged in</p>
-                  </div>
-                  <form action="/api/saas/logout" method="post">
-                    <button
-                      type="submit"
-                      className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 transition hover:border-[#F3192D] hover:bg-[#fff5f5] hover:text-[#9f1d35]"
-                    >
-                      <span aria-hidden="true">↪</span>
-                      <span>Log Out</span>
-                    </button>
-                  </form>
-                </div>
-              </div>
+                  <span className="jh-search-result-type">{item.type}</span>
+                  <span className="jh-search-result-copy">
+                    <strong>{item.title}</strong>
+                    <small>{item.detail}</small>
+                  </span>
+                  <ChevronRight size={16} aria-hidden="true" />
+                </Link>
+              )) : (
+                <p className="jh-search-empty">No matching customer, invoice or expense found.</p>
+              )}
             </div>
-          </header>
+          )}
+        </div>
 
-          <div className="mx-auto max-w-[1600px] space-y-7 p-4 sm:p-6 xl:p-10">
-            {error && (
-              <div
-                role="alert"
-                className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4"
-              >
-                <XCircle
-                  size={21}
-                  className="mt-0.5 shrink-0 text-amber-700"
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-amber-900">
-                    Some dashboard information is unavailable
-                  </p>
-                  <p className="mt-1 text-sm leading-6 text-amber-800">
-                    {error}
-                  </p>
+        <div className="jh-dashboard-topbar-actions">
+          <button
+            type="button"
+            aria-label="Jump to notifications"
+            title="Notifications"
+            className="jh-topbar-icon-button jh-topbar-notification"
+            onClick={() => document.getElementById("dashboard-notifications")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+          >
+            <Bell size={22} strokeWidth={2.1} />
+            {stats.overdueCount > 0 && <span className="jh-notification-dot" aria-label={stats.overdueCount + " overdue invoices"} />}
+          </button>
+          <Link href="/workspace/settings" aria-label="Help and settings" title="Help" className="jh-topbar-icon-button">
+            <CircleHelp size={24} strokeWidth={1.9} />
+          </Link>
+          <div className="jh-profile-wrap">
+            <button
+              type="button"
+              className="jh-profile-button"
+              aria-expanded={profileMenuOpen}
+              aria-haspopup="menu"
+              onClick={() => setProfileMenuOpen((open) => !open)}
+            >
+              <span className="jh-profile-avatar">{avatarInitials}</span>
+              <span className="jh-profile-copy">
+                <strong>{accountDisplayName}</strong>
+                <small>{isSuperAdmin ? "Administrator" : "Workspace user"}</small>
+              </span>
+              <ChevronDown size={20} />
+            </button>
+            {profileMenuOpen && (
+              <div className="jh-profile-menu" role="menu">
+                <div className="jh-profile-menu-account">
+                  <strong>{accountDisplayName}</strong>
+                  <small>{accountEmail || "Signed-in account"}</small>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => void loadDashboard(true)}
-                  className="shrink-0 rounded-lg px-3 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-100"
-                >
-                  Retry
-                </button>
+                <Link href="/workspace/settings" role="menuitem" onClick={() => setProfileMenuOpen(false)}>Settings</Link>
+                {isSuperAdmin && <Link href="/workspace/admin" role="menuitem" onClick={() => setProfileMenuOpen(false)}>Platform Admin</Link>}
+                <form action="/api/saas/logout" method="post">
+                  <button type="submit" role="menuitem">Log Out</button>
+                </form>
               </div>
             )}
+          </div>
+        </div>
+      </header>
 
-            <section aria-label="Key business and finance metrics" className="jbcs-dashboard-metrics grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:gap-5">
-              <MetricCard
-                title="Outstanding invoices"
-                value={loading && invoices.length === 0 ? "—" : money(stats.outstanding)}
-                detail={`${stats.overdueCount} overdue invoice${stats.overdueCount === 1 ? "" : "s"}`}
-                icon={CircleDollarSign}
-                tone="amber"
-              />
-              <MetricCard
-                title="Sales collected this month"
-                value={loading && invoices.length === 0 ? "—" : money(stats.monthlySales)}
-                detail="Payments and direct sales receipts"
-                icon={ChartNoAxesCombined}
-                tone="green"
-              />
-              <MetricCard
-                title="Expenses this month"
-                value={loading && expenses.length === 0 ? "—" : money(stats.monthlyExpenses)}
-                detail="Recorded business expenses"
-                icon={Wallet}
-                tone="orange"
-              />
-              <MetricCard
-                title="Total customers"
-                value={loading && customers.length === 0 ? "—" : stats.customerCount.toLocaleString("en-UG")}
-                detail="Customers in this workspace"
-                icon={Users}
-                tone="blue"
-                href="/workspace/finance/customers"
-                linkText="View customers"
-              />
+      <FinanceDashboardSidebar />
+
+      <main className="jh-dashboard-main">
+        <div className="jh-dashboard-content">
+          {error && (
+            <div role="alert" className="jh-dashboard-error">
+              <XCircle size={20} aria-hidden="true" />
+              <div><strong>Some dashboard information is unavailable</strong><p>{error}</p></div>
+              <button type="button" onClick={() => void loadDashboard(true)}>Retry</button>
+            </div>
+          )}
+
+          <div className="jh-dashboard-top-grid">
+            <div className="jh-dashboard-summary">
+              <section className="jh-dashboard-welcome">
+                <h1>Good morning, {accountDisplayName} <span aria-hidden="true">👋</span></h1>
+                <p>Here is your business performance today.</p>
+              </section>
+
+              <section className="jh-dashboard-metrics" aria-label="Key business metrics">
+                <MetricCard
+                  title="Outstanding Invoices"
+                  value={loading && invoices.length === 0 ? "—" : compactMoney(stats.outstanding)}
+                  detail={stats.overdueCount + " overdue"}
+                  icon={CircleDollarSign}
+                  tone="amber"
+                />
+                <MetricCard
+                  title="Sales Collected"
+                  value={loading && invoices.length === 0 ? "—" : compactMoney(stats.monthlySales)}
+                  detail={changeLabel(currentMonthTrend.sales, previousMonthTrend.sales)}
+                  icon={ChartNoAxesCombined}
+                  tone="green"
+                />
+                <MetricCard
+                  title="Expenses This Month"
+                  value={loading && expenses.length === 0 ? "—" : compactMoney(stats.monthlyExpenses)}
+                  detail={changeLabel(currentMonthTrend.expenses, previousMonthTrend.expenses)}
+                  icon={Wallet}
+                  tone="orange"
+                />
+                <MetricCard
+                  title="Total Customers"
+                  value={loading && customers.length === 0 ? "—" : stats.customerCount.toLocaleString("en-UG")}
+                  detail={newCustomersThisMonth + " new this month"}
+                  icon={Users}
+                  tone="blue"
+                  href="/workspace/finance/customers"
+                  linkText="View customers"
+                />
+              </section>
+            </div>
+
+            <section className="jh-dashboard-panel jh-quick-actions">
+              <h2>Quick Actions</h2>
+              <Link href="/workspace/finance/invoices" className="jh-quick-action jh-quick-action-primary">
+                <Plus size={22} strokeWidth={2.6} /><span>Create Invoice</span><ChevronRight size={20} />
+              </Link>
+              <Link href="/workspace/finance/expenses" className="jh-quick-action jh-quick-action-orange">
+                <Wallet size={22} strokeWidth={2.3} /><span>Record Expense</span><ChevronRight size={20} />
+              </Link>
+              <Link href="/workspace/finance/customers" className="jh-quick-action jh-quick-action-soft">
+                <Users size={22} strokeWidth={2.3} /><span>Add Customer</span><ChevronRight size={20} />
+              </Link>
+            </section>
+          </div>
+
+          <div className="jh-dashboard-middle-grid">
+            <section className="jh-dashboard-panel jh-cashflow-panel">
+              <div className="jh-panel-heading">
+                <h2>Cashflow Trend</h2>
+                <div className="jh-chart-controls">
+                  <select value={trendMonths} onChange={(event) => setTrendMonths(Number(event.target.value))} aria-label="Cashflow period">
+                    <option value={3}>Last 3 Months</option>
+                    <option value={6}>Last 6 Months</option>
+                    <option value={12}>Last 12 Months</option>
+                  </select>
+                  <button type="button" onClick={() => void loadDashboard(true)} disabled={loading || refreshing} title="Refresh dashboard data" aria-label="Refresh dashboard data" className="jh-refresh-button">
+                    <RefreshCw size={16} className={refreshing ? "jh-spin" : ""} />
+                  </button>
+                </div>
+              </div>
+              <div className="jh-cashflow-chart">
+                <svg viewBox="0 0 640 230" role="img" aria-label={"Cashflow trend for the last " + trendMonths + " months"}>
+                  {chartTicks.map((tick, index) => {
+                    const y = 178 - (tick / chartMax) * 150;
+                    return (
+                      <g key={"tick-" + index}>
+                        <line x1="50" y1={y} x2="626" y2={y} stroke="#ECEEF1" strokeWidth="1" />
+                        <text x="40" y={y + 4} textAnchor="end" fill="#6B6870" fontSize="12">{chartTickLabel(tick)}</text>
+                      </g>
+                    );
+                  })}
+                  {monthlyTrend.map((month, index) => {
+                    const slot = 576 / Math.max(1, monthlyTrend.length);
+                    const center = 50 + slot * index + slot / 2;
+                    const barWidth = Math.min(25, slot * 0.29);
+                    const salesHeight = Math.max(0, (month.sales / chartMax) * 150);
+                    const expensesHeight = Math.max(0, (month.expenses / chartMax) * 150);
+                    return (
+                      <g key={month.label + "-" + index}>
+                        <rect x={center - barWidth - 2} y={178 - salesHeight} width={barWidth} height={salesHeight} rx="4" fill="#D7192D" />
+                        <rect x={center + 2} y={178 - expensesHeight} width={barWidth} height={expensesHeight} rx="4" fill="#F58220" />
+                        <text x={center} y="204" textAnchor="middle" fill="#29262A" fontSize="12" fontWeight="600">{month.label}</text>
+                      </g>
+                    );
+                  })}
+                </svg>
+              </div>
+              <div className="jh-chart-legend">
+                <span><i className="jh-legend-sales" />Sales</span>
+                <span><i className="jh-legend-expenses" />Expenses</span>
+              </div>
             </section>
 
-            <FinanceDashboardCharts invoices={invoices} customers={customers} obligations={obligationsAvailable ? obligations : []} supplierPayments={supplierPayments} />
-
-            <section className="jbcs-dashboard-activity-grid grid gap-6 xl:grid-cols-[1.65fr_1fr]">
-              <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-                <SectionTitle
-                  title="Recent invoices"
-                  subtitle="A quick view of your latest billing activity"
-                  href="/workspace/finance/invoices"
-                />
-
-                <div className="mt-5">
-                  <div className="mb-4 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3">
-                    <Search size={17} className="shrink-0 text-slate-400" />
-                    <input
-                      value={search}
-                      onChange={(event) => setSearch(event.target.value)}
-                      placeholder="Search recent invoices..."
-                      aria-label="Search recent invoices"
-                      className="h-10 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400"
+            <section className="jh-dashboard-panel jh-invoice-collection">
+              <div className="jh-panel-heading"><h2>Invoice Collection</h2></div>
+              <div className="jh-collection-content">
+                <div className="jh-collection-donut">
+                  <svg viewBox="0 0 128 128" role="img" aria-label={invoiceCollection.percent + "% of invoiced value collected"}>
+                    <circle cx="64" cy="64" r="47" fill="none" stroke="#E4E6E9" strokeWidth="12" />
+                    <circle
+                      cx="64" cy="64" r="47" fill="none" stroke="#D7192D" strokeWidth="12" strokeLinecap="round"
+                      strokeDasharray={2 * Math.PI * 47}
+                      strokeDashoffset={2 * Math.PI * 47 * (1 - invoiceCollection.percent / 100)}
+                      transform="rotate(-90 64 64)"
                     />
+                    <text x="64" y="61" textAnchor="middle" fill="#202024" fontSize="24" fontWeight="800">{invoiceCollection.percent}%</text>
+                    <text x="64" y="79" textAnchor="middle" fill="#55525A" fontSize="11" fontWeight="600">Collected</text>
+                  </svg>
+                </div>
+                <div className="jh-collection-values">
+                  <div className="jh-collection-value">
+                    <span className="jh-collection-status jh-collection-collected"><CircleDollarSign size={21} /></span>
+                    <span><strong>{compactMoney(invoiceCollection.collected)}</strong><small>Collected to date</small></span>
                   </div>
-
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[540px] text-left">
-                      <thead>
-                        <tr className="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                          <th className="pb-3 pr-3">Invoice</th>
-                          <th className="pb-3 pr-3">Customer</th>
-                          <th className="pb-3 pr-3">Date</th>
-                          <th className="pb-3 pr-3">Amount</th>
-                          <th className="pb-3">Status</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {loading && invoices.length === 0 ? (
-                          <tr>
-                            <td colSpan={5} className="py-12 text-center">
-                              <LoaderCircle
-                                size={18}
-                                className="mx-auto animate-spin text-[#F3192D]"
-                              />
-                              <p className="mt-2 text-sm text-slate-500">
-                                Loading invoices...
-                              </p>
-                            </td>
-                          </tr>
-                        ) : filteredInvoices.length === 0 ? (
-                          <tr>
-                            <td colSpan={5} className="py-12 text-center">
-                              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
-                                <FileText size={18} />
-                              </div>
-                              <p className="mt-3 text-sm font-semibold text-slate-700">
-                                No invoices to display
-                              </p>
-                              <p className="mt-1 text-xs text-slate-500">
-                                {search
-                                  ? "Try another search term."
-                                  : "Your recent invoices will appear here."}
-                              </p>
-                            </td>
-                          </tr>
-                        ) : (
-                          filteredInvoices.map((invoice) => (
-                            <tr
-                              key={invoice.id}
-                              className="transition hover:bg-slate-50/80"
-                            >
-                              <td className="py-4 pr-3">
-                                <span className="text-sm font-semibold text-slate-800">
-                                  {invoiceNumber(invoice)}
-                                </span>
-                              </td>
-                              <td className="max-w-[150px] truncate py-4 pr-3 text-sm text-slate-600">
-                                {customerName(invoice)}
-                              </td>
-                              <td className="whitespace-nowrap py-4 pr-3 text-xs text-slate-500">
-                                {dateLabel(
-                                  invoice.issue_date ?? invoice.created_at
-                                )}
-                              </td>
-                              <td className="whitespace-nowrap py-4 pr-3 text-sm font-semibold text-slate-800">
-                                {money(invoiceTotal(invoice), invoice.currency || "UGX")}
-                              </td>
-                              <td className="py-4">
-                                <StatusBadge
-                                  status={
-                                    isOverdue(invoice)
-                                      ? "overdue"
-                                      : invoice.status
-                                  }
-                                />
-                              </td>
-                            </tr>
-                          ))
-                        )}
-                      </tbody>
-                    </table>
+                  <div className="jh-collection-value">
+                    <span className="jh-collection-status jh-collection-outstanding"><Clock3 size={21} /></span>
+                    <span><strong>{compactMoney(stats.outstanding)}</strong><small>Outstanding</small></span>
                   </div>
                 </div>
+              </div>
+            </section>
 
-                <Link
-                  href="/workspace/finance/invoices"
-                  className="mt-4 flex items-center justify-center gap-2 rounded-xl border border-slate-200 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-                >
-                  Open invoice register
-                  <ArrowRight size={16} />
+            <section className="jh-dashboard-panel jh-month-glance">
+              <div className="jh-panel-heading"><h2>This Month at a Glance</h2></div>
+              <div className="jh-glance-list">
+                <Link href="/workspace/finance/invoices" className="jh-glance-row">
+                  <FileText size={20} /><span>Invoices</span><strong>{loading && invoices.length === 0 ? "—" : stats.invoiceCount.toLocaleString("en-UG")}</strong>
+                </Link>
+                <Link href="/workspace/finance/expenses" className="jh-glance-row">
+                  <Wallet size={20} /><span>Expenses</span><strong>{loading && expenses.length === 0 ? "—" : expenses.length.toLocaleString("en-UG")}</strong>
+                </Link>
+                <Link href="/workspace/finance/customers" className="jh-glance-row">
+                  <Users size={20} /><span>New Customers</span><strong>{loading && customers.length === 0 ? "—" : newCustomersThisMonth.toLocaleString("en-UG")}</strong>
+                </Link>
+                <Link href="/workspace/finance/items" className="jh-glance-row">
+                  <Package size={20} /><span>Products / Services</span><strong>{loading ? "—" : catalogItemCount.toLocaleString("en-UG")}</strong>
                 </Link>
               </div>
+            </section>
+          </div>
 
-              <div className="space-y-6">
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-                  <SectionTitle
-                    title="Quick actions"
-                    subtitle="Common tasks for your business"
-                  />
-
-                  <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
-                    {[
-                      {
-                        title: "Create an invoice",
-                        description: "Bill a customer",
-                        icon: FilePlus2,
-                        href: "/workspace/finance/invoices",
-                        tone: "bg-blue-50 text-[#F3192D]",
-                      },
-                      {
-                        title: "Add a customer",
-                        description: "Register a client",
-                        icon: Users,
-                        href: "/workspace/finance/customers",
-                        tone: "bg-emerald-50 text-emerald-700",
-                      },
-                      {
-                        title: "Record an expense",
-                        description: "Track business spending",
-                        icon: Wallet,
-                        href: "/workspace/finance/expenses",
-                        tone: "bg-amber-50 text-amber-700",
-                      },
-                      {
-                        title: "View reports",
-                        description: "Review business performance",
-                        icon: FileBarChart,
-                        href: "/workspace/finance/reports",
-                        tone: "bg-violet-50 text-violet-700",
-                      },
-                    ].filter((action) => isSuperAdmin || planKey === "pro" || action.title !== "View reports").map((action) => {
-                      const Icon = action.icon;
-
+          <div className="jh-dashboard-bottom-grid">
+            <section className="jh-dashboard-panel jh-recent-transactions">
+              <div className="jh-panel-heading">
+                <h2>Recent Transactions</h2>
+                <Link href="/workspace/finance/payments">View All</Link>
+              </div>
+              <div className="jh-transactions-table-wrap">
+                <table className="jh-transactions-table">
+                  <thead>
+                    <tr><th>Date</th><th>Type</th><th>Reference</th><th>Details</th><th>Amount</th><th>Status</th></tr>
+                  </thead>
+                  <tbody>
+                    {loading && recentTransactions.length === 0 ? (
+                      <tr><td colSpan={6} className="jh-table-empty">Loading transactions…</td></tr>
+                    ) : recentTransactions.length === 0 ? (
+                      <tr><td colSpan={6} className="jh-table-empty">Your latest invoices, payments and expenses will appear here.</td></tr>
+                    ) : recentTransactions.map((transaction) => {
+                      const statusClass = transaction.status.toLowerCase().includes("paid") ? "jh-status-paid" : transaction.status.toLowerCase().includes("overdue") ? "jh-status-overdue" : "jh-status-recorded";
                       return (
-                        <Link
-                          key={action.title}
-                          href={action.href}
-                          className="group flex items-center gap-3 rounded-xl border border-slate-100 p-3 transition hover:border-blue-200 hover:bg-blue-50/40"
-                        >
-                          <div
-                            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${action.tone}`}
-                          >
-                            <Icon size={17} />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="text-sm font-semibold text-slate-800">
-                              {action.title}
-                            </p>
-                            <p className="mt-1 text-xs text-slate-500">
-                              {action.description}
-                            </p>
-                          </div>
-                          <ArrowRight
-                            size={16}
-                            className="shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-[#F3192D]"
-                          />
-                        </Link>
+                        <tr key={transaction.id}>
+                          <td className="jh-transaction-date">{dateLabel(transaction.date)}</td>
+                          <td><span className={"jh-transaction-type " + (transaction.type === "Expense" ? "is-expense" : transaction.type === "Invoice Payment" ? "is-payment" : "is-other")}>{transaction.type}</span></td>
+                          <td><Link href={transaction.href} className="jh-transaction-reference">{transaction.reference}</Link></td>
+                          <td className="jh-transaction-details">{transaction.details}</td>
+                          <td className="jh-transaction-amount">{money(transaction.amount, transaction.currency)}</td>
+                          <td><span className={"jh-transaction-status " + statusClass}>{transaction.status}</span></td>
+                        </tr>
                       );
                     })}
-                  </div>
-                </div>
-
-                <div className="jbcs-dashboard-glance rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-                  <SectionTitle title="Workspace at a glance" subtitle="Current records and balances" />
-                  <div className="mt-4 space-y-2">
-                    <Link href="/workspace/finance/invoices" className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3.5 py-3 transition hover:bg-rose-50">
-                      <span className="flex items-center gap-2 text-sm font-medium text-slate-700"><FileText size={16} className="text-[#D7192D]" /> Invoices</span>
-                      <strong className="text-sm text-slate-900">{stats.invoiceCount.toLocaleString("en-UG")}</strong>
-                    </Link>
-                    <Link href="/workspace/finance/expenses" className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3.5 py-3 transition hover:bg-orange-50">
-                      <span className="flex items-center gap-2 text-sm font-medium text-slate-700"><Wallet size={16} className="text-[#F58220]" /> Expenses</span>
-                      <strong className="text-sm text-slate-900">{expenses.length.toLocaleString("en-UG")}</strong>
-                    </Link>
-                    <Link href="/workspace/finance/money-owed" className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3.5 py-3 transition hover:bg-rose-50">
-                      <span className="flex items-center gap-2 text-sm font-medium text-slate-700"><Landmark size={16} className="text-[#D7192D]" /> Money owed</span>
-                      <strong className="text-right text-sm text-slate-900">{obligationsAvailable ? stats.outstandingObligationsLabel : "—"}</strong>
-                    </Link>
-                  </div>
-                </div>
-
-                <div className="jbcs-dashboard-notifications rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-                  <SectionTitle title="Notifications" subtitle="Invoices needing attention" href="/workspace/finance/invoices" />
-                  {stats.overdueCount > 0 ? (
-                    <div className="mt-4 flex items-start gap-3 rounded-xl border border-rose-100 bg-rose-50 p-3.5">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#D7192D]"><Bell size={17} /></span>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-bold text-slate-900">{stats.overdueCount} invoice{stats.overdueCount === 1 ? "" : "s"} overdue</p>
-                        <p className="mt-1 text-xs text-slate-600">Outstanding overdue amount: {money(stats.overdueAmount)}</p>
-                      </div>
-                    </div>
-                  ) : (
-                    <p className="mt-4 rounded-xl bg-emerald-50 px-3.5 py-3 text-sm font-medium text-emerald-800">No overdue invoices in the current register.</p>
-                  )}
-                </div>
+                  </tbody>
+                </table>
               </div>
             </section>
 
-            <footer className="flex flex-col justify-between gap-2 border-t border-slate-200 py-5 text-xs text-slate-400 sm:flex-row sm:items-center">
-              <p>Johden Business Consultancy Services · Finance workspace</p>
-              <p>
-                {lastUpdated
-                  ? `Last refreshed ${lastUpdated.toLocaleTimeString("en-UG", {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}`
-                  : "Dashboard"}
-              </p>
-            </footer>
+            <section id="dashboard-notifications" className="jh-dashboard-panel jh-dashboard-notification-panel">
+              <div className="jh-panel-heading">
+                <h2>Notifications</h2>
+                <Link href="/workspace/finance/invoices">View All</Link>
+              </div>
+              {stats.overdueCount > 0 ? (
+                <Link href="/workspace/finance/invoices" className="jh-notification-card">
+                  <span className="jh-notification-icon"><Bell size={21} /></span>
+                  <span className="jh-notification-copy">
+                    <strong>{stats.overdueCount} invoice{stats.overdueCount === 1 ? "" : "s"} {stats.overdueCount === 1 ? "is" : "are"} overdue</strong>
+                    <small>Total: {compactMoney(stats.overdueAmount)}</small>
+                  </span>
+                  <small className="jh-notification-date">Today</small>
+                </Link>
+              ) : (
+                <p className="jh-notification-clear"><CheckCircle2 size={17} /> No overdue invoices right now.</p>
+              )}
+            </section>
           </div>
+
+          <footer className="jh-dashboard-footer">
+            <span>JODHEN Business Consultancy Services · Finance workspace</span>
+            <span>{lastUpdated ? "Last refreshed " + lastUpdated.toLocaleTimeString("en-UG", { hour: "2-digit", minute: "2-digit" }) : "Dashboard"}</span>
+          </footer>
+        </div>
       </main>
     </div>
   );
 }
-
-
-
