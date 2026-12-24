@@ -5,7 +5,8 @@ import Svg, { Path, Text as SvgText } from "react-native-svg";
 
 const C = { red: "#F3192D", orange: "#F58220", dark: "#262326", muted: "#74717A", bg: "#F5F6F8", border: "#E8E8ED", white: "#FFFFFF", green: "#14804A" };
 const KEY = "jbcs.mobile.session.v1";
-const API = (process.env.EXPO_PUBLIC_API_BASE_URL || "https://api.johden.com").replace(/\/+$/, "");
+const configuredApiBaseUrl = (process.env.EXPO_PUBLIC_API_BASE_URL || "https://api.johden.com").replace(/\/+$/, "");
+const API = configuredApiBaseUrl.replace(/^https?:\/\/api\.jodhen\.com(?=\/|$)/i, "https://api.johden.com");
 type Workspace = { workspace_id: string; role: string; name: string; slug: string; base_currency: string };
 type Session = { accessToken: string; refreshToken: string; expiresAt: number; user: { id: string; email: string }; workspaceId: string | null; workspaces: Workspace[] };
 type Row = Record<string, any>;
