@@ -5,7 +5,7 @@ import "../finance.css";
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowLeft, CheckCircle2, FileUp, LoaderCircle, UploadCloud, XCircle } from "lucide-react";
+import { CheckCircle2, FileUp, LoaderCircle, UploadCloud, XCircle } from "lucide-react";
 
 type ImportType = "customers" | "suppliers" | "items" | "expenses" | "invoices" | "payments" | "recurring";
 type Row = Record<string, string>;
@@ -149,12 +149,7 @@ export default function FinanceImportPage() {
     <FinanceSidebar activeHref="/workspace/finance/import" />
     <main className="min-h-screen px-4 py-6 md:ml-[264px] md:px-8 jbcs-finance-consistent-main">
     <div className="mx-auto max-w-6xl">
-      <Link href="/workspace/finance" className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-slate-900"><ArrowLeft size={16}/> Back to Finance</Link>
-      <div className="mb-6">
-        <p className="text-xs font-bold uppercase tracking-[.18em] text-rose-600">Data management</p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight">Import CSV data</h1>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">Upload customers, suppliers, items, invoices, expenses, recurring templates and dated payment transactions from one place. Zoho column names are mapped automatically, and the original transaction dates are retained for sorting.</p>
-      </div>
+      <header className="jbcs-module-banner"><h1>Import CSV data</h1></header>
       <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <label className="mb-2 block text-sm font-semibold" htmlFor="import-type">Import into</label>

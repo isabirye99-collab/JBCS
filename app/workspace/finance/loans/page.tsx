@@ -3,7 +3,7 @@
 import Link from "next/link";
 import FinanceSidebar from "@/components/finance/FinanceSidebar";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { ArrowLeft, RefreshCw, Landmark, CalendarDays, CircleDollarSign, CheckCircle2, Clock3, Search, X } from "lucide-react";
+import { RefreshCw, Landmark, CalendarDays, CircleDollarSign, CheckCircle2, Clock3, Search, X } from "lucide-react";
 
 type Loan = {
   id: string; lender_name: string; loan_name: string; currency: string;
@@ -71,15 +71,11 @@ export default function LoansPage() {
     finally { setSaving(false); }
   }
 
-  return <main style={{minHeight:"100vh",background:"#f7f7f8",padding:"26px clamp(14px,3vw,34px)",color:"#211f22"}}>
+  return <main className="jbcs-finance-consistent-main" style={{minHeight:"100vh",background:"#f7f7f8",padding:"26px clamp(14px,3vw,34px)",color:"#211f22"}}>
     <FinanceSidebar activeHref="/workspace/finance/loans" />
       <div className="w-full md:ml-[280px] md:w-[calc(100%-280px)]" style={{maxWidth:1440}}>
 
-      <div style={{display:"flex",gap:16,alignItems:"center",flexWrap:"wrap",marginBottom:18}}><Link href="/workspace/finance" style={{display:"inline-flex",alignItems:"center",gap:7,color:"#7b2438",textDecoration:"none",fontWeight:700,fontSize:13}}><ArrowLeft size={16}/> Finance overview</Link><Link href="/workspace/finance/money-owed" style={{display:"inline-flex",alignItems:"center",gap:7,color:"#7b2438",textDecoration:"none",fontWeight:700,fontSize:13}}>All loans &amp; money owed →</Link></div>
-      <header style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:16,flexWrap:"wrap",marginBottom:22}}>
-        <div><p style={{fontSize:11,fontWeight:800,letterSpacing:".16em",color:"#9f1d35",margin:"0 0 8px"}}>FINANCE / BORROWING</p><h1 style={{fontSize:"clamp(27px,3vw,36px)",margin:0,letterSpacing:"-.04em"}}>Loans</h1><p style={{color:"#77717a",fontSize:14,margin:"8px 0 0"}}>Track loan terms, scheduled instalments and confirmed payments.</p></div>
-        <button onClick={()=>void load()} disabled={loading} style={{border:"1px solid #ded9dc",borderRadius:9,background:"#fff",padding:"10px 13px",fontWeight:700,cursor:"pointer",display:"inline-flex",gap:8,alignItems:"center"}}><RefreshCw size={15}/>{loading?"Refreshing":"Refresh"}</button>
-      </header>
+      <header className="jbcs-module-banner"><h1>Loans</h1><div className="flex flex-wrap gap-2"><Link href="/workspace/finance/money-owed" className="jbcs-secondary-button">All loans &amp; money owed</Link><button onClick={()=>void load()} disabled={loading} className="jbcs-secondary-button"><RefreshCw size={15}/>{loading?"Refreshing":"Refresh"}</button></div></header>
       {error&&<div role="alert" style={{background:"#fff1f2",border:"1px solid #fecdd3",color:"#9f1239",padding:13,borderRadius:10,marginBottom:16}}>{error}</div>}
       {notice&&<div role="status" style={{background:"#f0fdf4",border:"1px solid #bbf7d0",color:"#166534",padding:13,borderRadius:10,marginBottom:16}}>{notice}</div>}
       {!loading&&!loans.length&&!error&&<section style={{background:"#fff",border:"1px solid #e7e3e5",borderRadius:14,padding:24}}>No loans have been configured for this workspace.</section>}

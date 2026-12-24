@@ -116,12 +116,9 @@ export default function FinanceModule({ module }: { module: string }) {
         <div style={{ marginTop: 14, borderTop: "1px solid #484348", padding: "14px 4px 0" }}><Link href="/workspace/settings" style={navLinkStyle(module === "settings")}><SettingsIcon size={16} />Settings</Link><form action="/api/saas/logout" method="post" style={{ marginTop: 8 }}><button type="submit" style={{ ...navLinkStyle(false), width: "100%", border: "1px solid #4a4549", cursor: "pointer", textAlign: "left" }}><span aria-hidden="true">↪</span>Log out</button></form></div>
       </aside>
 
-      <main style={{ flex: 1, minWidth: 0, padding: "30px clamp(16px, 3vw, 40px) 56px" }}>
+      <main className="jbcs-finance-consistent-main" style={{ flex: 1, minWidth: 0, padding: "30px clamp(16px, 3vw, 40px) 56px" }}>
         <div style={{ maxWidth: 1250, margin: "0 auto" }}>
-          <div style={{ fontSize: 11, color: "#8b8188", fontWeight: 800, letterSpacing: ".12em", textTransform: "uppercase" }}>Johden Business Suite / Finance</div>
-          <header style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 16, margin: "8px 0 24px" }}>
-            <div><h1 style={{ margin: 0, fontSize: "clamp(26px, 3vw, 36px)", letterSpacing: "-.04em" }}>{cfg.title}</h1><p style={{ margin: "8px 0 0", color: "#756d75", fontSize: 13 }}>Workspace-scoped business records Â· Base currency UGX</p></div>
-          </header>
+          <header className="jbcs-module-banner"><h1>{cfg.title}</h1></header>
 
 
           <section style={{ background: "#fff", border: "1px solid #e4e5e9", borderRadius: 12, padding: 20, marginBottom: 20 }}>
