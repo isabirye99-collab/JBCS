@@ -12,7 +12,6 @@ import {
   type FormEvent,
 } from "react";
 import {
-  ArrowLeft,
   Building2,
   CheckCircle2,
   ChevronRight,
