@@ -68,7 +68,6 @@ export default function FinanceDashboardSidebar() {
             );
           })}
         </nav>
-        <div className="jh-sidebar-decoration" aria-hidden="true" />
       </aside>
 
       <nav className="jh-dashboard-mobile-nav" aria-label="Mobile finance navigation">
