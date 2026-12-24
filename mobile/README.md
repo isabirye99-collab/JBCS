@@ -6,7 +6,7 @@ JBCS Mobile is an Expo app for Android and iPhone. It uses the existing JBCS fin
 
 1. Install Node.js 22.13 or later.
 2. Open a terminal in this folder and run npm install.
-3. Copy .env.example to .env. The default server is the dedicated mobile API hostname: https://api.jodhen.com. The hostname serves only the mobile API routes; the existing Finance website keeps its current deployment protection. The API enforces JBCS sign-in, workspace membership and permissions.
+3. Copy .env.example to .env. The default server is the dedicated mobile API hostname: https://api.johden.com. The hostname serves only the mobile API routes; the existing Finance website keeps its current deployment protection. The API enforces JBCS sign-in, workspace membership and permissions.
 4. Run npx expo start.
 5. Install Expo Go for free and scan the QR code on your phone.
 
