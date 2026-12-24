@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers as requestHeaders } from "next/headers";
 import { getSaasSession, supabaseConfig } from "@/lib/saas-auth";
 
 const BASIC_FEATURES = {
@@ -22,18 +22,18 @@ export async function getSaasContext() {
     return { error: "Account services are not configured.", status: 503 as const };
   }
 
-  const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` };
+  const supabaseHeaders = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` };
   const configuredAdminEmail = process.env.JBCS_ADMIN_EMAIL?.trim().toLowerCase();
   const isSuperAdmin =
     Boolean(configuredAdminEmail) &&
     session.user.email.trim().toLowerCase() === configuredAdminEmail;
-  const selectedId = (await cookies()).get("johden_selected_workspace")?.value;
+  const selectedId = (await requestHeaders()).get("x-jbcs-workspace-id")?.trim() || (await cookies()).get("johden_selected_workspace")?.value || undefined;
 
   // Resolve active memberships first. Super Admin may also open a workspace
   // directly, without being enrolled as an ordinary workspace member.
   const membershipResponse = await fetch(
     `${url}/rest/v1/workspace_members?user_id=eq.${encodeURIComponent(session.user.id)}&is_active=eq.true&select=workspace_id,role,business_workspaces!inner(id,name,slug,base_currency,is_active)&limit=50`,
-    { headers, cache: "no-store" }
+    { headers: supabaseHeaders, cache: "no-store" }
   );
   if (!membershipResponse.ok) {
     return { error: "Could not verify workspace access.", status: 503 as const };
@@ -57,7 +57,7 @@ export async function getSaasContext() {
   if (!membership && isSuperAdmin && selectedId) {
     const workspaceResponse = await fetch(
       `${url}/rest/v1/business_workspaces?id=eq.${encodeURIComponent(selectedId)}&is_active=eq.true&select=id,name,slug,base_currency,is_active&limit=1`,
-      { headers, cache: "no-store" }
+      { headers: supabaseHeaders, cache: "no-store" }
     );
     if (!workspaceResponse.ok) {
       return { error: "Could not verify the selected workspace.", status: 503 as const };
@@ -90,12 +90,12 @@ export async function getSaasContext() {
   let subscriptions: any[] = [];
   let legacySubscriptionSchema = false;
   const subscriptionUrl = `${url}/rest/v1/workspace_subscriptions?workspace_id=eq.${encodeURIComponent(workspace.id)}&select=status,trial_ends_at,current_period_ends_at,plan_key&limit=50`;
-  let subscriptionResponse = await fetch(subscriptionUrl, { headers, cache: "no-store" });
+  let subscriptionResponse = await fetch(subscriptionUrl, { headers: supabaseHeaders, cache: "no-store" });
   if (!subscriptionResponse.ok) {
     legacySubscriptionSchema = true;
     subscriptionResponse = await fetch(
       `${url}/rest/v1/workspace_subscriptions?workspace_id=eq.${encodeURIComponent(workspace.id)}&select=status,trial_ends_at,current_period_ends_at&limit=50`,
-      { headers, cache: "no-store" }
+      { headers: supabaseHeaders, cache: "no-store" }
     );
   }
   if (!subscriptionResponse.ok) {
@@ -128,7 +128,7 @@ export async function getSaasContext() {
   try {
     const planResponse = await fetch(
       `${url}/rest/v1/saas_plans?plan_key=eq.${encodeURIComponent(planKey)}&is_active=eq.true&select=features,max_users&limit=1`,
-      { headers, cache: "no-store" }
+      { headers: supabaseHeaders, cache: "no-store" }
     );
     if (planResponse.ok) {
       const planRows = await planResponse.json();

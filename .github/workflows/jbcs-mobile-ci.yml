@@ -1,0 +1,40 @@
+name: JBCS Mobile Checks
+
+on:
+  push:
+    branches:
+      - feature/jbcs-mobile-app
+    paths:
+      - "mobile/**"
+      - "lib/saas-auth.ts"
+      - "lib/saas-context.ts"
+      - "app/api/saas/login/route.ts"
+      - "app/api/saas/mobile/**"
+      - ".github/workflows/jbcs-mobile-ci.yml"
+  pull_request:
+    branches:
+      - feature/jbcs-mobile-app
+
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.13"
+          cache: npm
+          cache-dependency-path: mobile/package.json
+      - name: Install dependencies
+        run: npm install
+      - name: Check Expo dependency compatibility
+        run: npx expo install --check
+      - name: Type-check the app
+        run: npm run typecheck
+      - name: Bundle Android and iOS JavaScript
+        run: npx expo export --platform android --platform ios

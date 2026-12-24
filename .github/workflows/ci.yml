@@ -2,9 +2,9 @@ name: Johden website CI
 
 on:
   push:
-    branches: [main, feature/finance-billing, feature/invoicing-saas-portal, fix/clinic-dashboard-kampala-metrics, feature/jbcs-accounting-dashboard-redesign]
+    branches: [main, feature/finance-billing, feature/invoicing-saas-portal, fix/clinic-dashboard-kampala-metrics, feature/jbcs-accounting-dashboard-redesign, feature/jbcs-mobile-app]
   pull_request:
-    branches: [main, feature/invoicing-saas-portal]
+    branches: [main, feature/invoicing-saas-portal, feature/jbcs-accounting-dashboard-redesign]
 
 jobs:
   build:

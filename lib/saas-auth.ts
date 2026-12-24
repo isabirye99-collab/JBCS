@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 
 export const SAAS_SESSION_COOKIE = "johden_saas_session";
 
@@ -11,7 +11,10 @@ export function supabaseConfig() {
 }
 
 export async function getSaasSession() {
-  const token = (await cookies()).get(SAAS_SESSION_COOKIE)?.value;
+  const cookieToken = (await cookies()).get(SAAS_SESSION_COOKIE)?.value;
+  const authorization = (await headers()).get("authorization") ?? "";
+  const bearerMatch = authorization.match(/^Bearer\s+([^\s]+)$/i);
+  const token = bearerMatch?.[1] || cookieToken;
   if (!token) return null;
   const { url, anonKey } = supabaseConfig();
   if (!url || !anonKey) return null;

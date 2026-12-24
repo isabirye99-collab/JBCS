@@ -1,0 +1,81 @@
+name: JBCS Android Test APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/jbcs-mobile-app
+      - test/jbcs-mobile-api-hostname
+    paths:
+      - "mobile/**"
+      - ".github/workflows/jbcs-android-apk.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: mobile/package.json
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools platforms;android-36 build-tools;36.0.0
+
+      - name: Install mobile dependencies
+        working-directory: mobile
+        run: npm install
+
+      - name: Generate the native Android project
+        working-directory: mobile
+        run: npx expo prebuild --platform android --non-interactive
+
+      - name: Build self-contained release APK against the dedicated mobile API
+        working-directory: mobile/android
+        env:
+          EXPO_PUBLIC_API_BASE_URL: https://api.johden.com
+        run: chmod +x gradlew && ./gradlew --no-daemon assembleRelease
+
+      - name: Verify bundled JavaScript and APK
+        working-directory: mobile/android
+        run: |
+          test -s app/build/outputs/apk/release/app-release.apk
+          test -s app/build/generated/assets/react/release/index.android.bundle
+          echo "Release APK exists and the embedded JavaScript bundle was generated."
+
+      - name: Upload test APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: JBCS-Android-Test-APK
+          path: mobile/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Publish direct APK download link
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="mobile-test-${GITHUB_SHA:0:7}"
+          APK="mobile/android/app/build/outputs/apk/release/app-release.apk"
+          gh release create "$VERSION" "$APK#JBCS Android APK" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "JBCS Android Test ${GITHUB_SHA:0:7}" \
+            --notes "Self-contained Android test APK with JavaScript bundled. This test build explicitly targets https://api.johden.com. Sign in with an authorised JBCS account. The API hostname exposes only the mobile API routes; financial endpoints still require an authenticated session and workspace permissions." \
+            --prerelease
