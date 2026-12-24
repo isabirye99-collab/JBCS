@@ -400,7 +400,7 @@ function MetricCard({
       </span>
       <div className="jh-metric-copy">
         <p className="jh-metric-title">{title}</p>
-        <p className="jh-metric-value"><AnimatedMetricValue value={value} /></p>
+        <p className="jh-metric-value">{value}</p>
         {detail && <p className="jh-metric-detail">{detail}</p>}
         {href && <Link href={href} className="jh-metric-link">{linkText || "View details"} <ArrowRight size={12} /></Link>}
       </div>
@@ -464,6 +464,23 @@ export default function FinanceDashboardPage() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    const handleShortcut = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+        setSearchOpen(true);
+      }
+      if (event.key === "Escape") {
+        setSearchOpen(false);
+        setProfileMenuOpen(false);
+      }
+    };
+    document.addEventListener("keydown", handleShortcut);
+    return () => document.removeEventListener("keydown", handleShortcut);
+  }, []);
+
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
   const loadDashboard = useCallback(async (manual = false) => {

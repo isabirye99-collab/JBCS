@@ -56,8 +56,9 @@ export default function FinanceDashboardSidebar() {
   const groups = [
     { label: "Sales", icon: FileText, items: salesItems },
     { label: "Purchases", icon: ShoppingCart, items: purchaseItems },
-    { label: "Finance", icon: Landmark, items: financeItems },
   ];
+  const financeGroup = { label: "Finance", icon: Landmark, items: financeItems };
+  const expensesItem = directItems[0];
 
   return (
     <>
@@ -107,7 +108,53 @@ export default function FinanceDashboardSidebar() {
             );
           })}
 
-          {directItems.map((item) => {
+          {(() => {
+            const Icon = expensesItem.icon;
+            const active = routeIsActive(pathname, expensesItem.href);
+            return (
+              <Link href={expensesItem.href} aria-current={active ? "page" : undefined} className={"jh-sidebar-row" + (active ? " is-active" : "")}>
+                <Icon size={24} strokeWidth={2.1} />
+                <span>{expensesItem.label}</span>
+              </Link>
+            );
+          })()}
+
+          {(() => {
+            const Icon = financeGroup.icon;
+            const childActive = financeGroup.items.some((item) => routeIsActive(pathname, item.href));
+            const isExpanded = expanded[financeGroup.label] ?? childActive;
+            return (
+              <div className="jh-sidebar-group" key={financeGroup.label}>
+                <button
+                  type="button"
+                  className={"jh-sidebar-row jh-sidebar-group-button" + (childActive ? " has-active-child" : "")}
+                  aria-expanded={isExpanded}
+                  onClick={() => setExpanded((current) => ({ ...current, [financeGroup.label]: !isExpanded }))}
+                >
+                  <Icon size={24} strokeWidth={2.1} />
+                  <span>{financeGroup.label}</span>
+                  {isExpanded ? <ChevronDown size={19} /> : <ChevronRight size={19} />}
+                </button>
+                {isExpanded && (
+                  <div className="jh-sidebar-subnav">
+                    {financeGroup.items.map((item) => (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        aria-current={pathname === item.href ? "page" : undefined}
+                        className={"jh-sidebar-subrow" + (routeIsActive(pathname, item.href) ? " is-active" : "")}
+                      >
+                        <span className="jh-sidebar-subdot" />
+                        <span>{item.label}</span>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          {directItems.slice(1).map((item) => {
             const Icon = item.icon;
             const active = routeIsActive(pathname, item.href);
             return (
@@ -116,7 +163,7 @@ export default function FinanceDashboardSidebar() {
                 <span>{item.label}</span>
               </Link>
             );
-          })}
+          })()}
           <div className="jh-sidebar-footer-label">JODHEN FINANCE</div>
         </nav>
         <div className="jh-sidebar-decoration" aria-hidden="true" />
