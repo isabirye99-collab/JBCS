@@ -15,6 +15,7 @@ import {
   Building2,
   CheckCircle2,
   ChevronRight,
+  ChevronDown,
   CreditCard,
   FilePlus2,
   FileText,
@@ -117,6 +118,7 @@ export default function CustomersPage() {
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState("");
   const [showDirectory, setShowDirectory] = useState(false);
+  const [quickAccessFilter, setQuickAccessFilter] = useState<"all" | "email" | "supplier">("all");
   const [showForm, setShowForm] = useState(false);
   const [editingCustomerId, setEditingCustomerId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -190,18 +192,21 @@ export default function CustomersPage() {
 
     if (!term) return customers;
 
-    return customers.filter((customer) =>
-      [
+    return customers.filter((customer) => {
+      const matchesSearch = [
         customer.name,
         customer.email,
         customer.phone,
         customer.address,
         customer.tax_number,
-      ].some((value) =>
-        String(value || "").toLowerCase().includes(term)
-      )
-    );
-  }, [customers, search]);
+      ].some((value) => String(value || "").toLowerCase().includes(term));
+      const matchesQuickFilter =
+        quickAccessFilter === "all" ||
+        (quickAccessFilter === "email" && Boolean(customer.email?.trim())) ||
+        (quickAccessFilter === "supplier" && Boolean(customer.is_supplier));
+      return matchesSearch && matchesQuickFilter;
+    });
+  }, [customers, search, quickAccessFilter]);
 
   const selectedCustomer =
     customers.find((customer) => customer.id === selectedId) ||
@@ -381,25 +386,52 @@ export default function CustomersPage() {
 
         <main className="jbcs-customers-page min-w-0 flex-1 md:ml-[264px] jbcs-finance-consistent-main">
           <div className="jbcs-customers-content mx-auto max-w-[1500px] space-y-6 p-4 sm:p-7 lg:p-9">
-            <header className="jbcs-module-banner flex flex-wrap items-center justify-between gap-4">
-              <h1>Know your customers</h1>
-              <div className="flex w-full flex-wrap items-center justify-end gap-3 md:w-auto">
-                <div className="relative w-full md:max-w-sm">
-                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+            <header className="jbcs-module-banner jbcs-customer-hero relative z-20 flex flex-wrap items-center justify-between gap-4">
+              <div className="min-w-[220px]">
+                <h1>Know your customers</h1>
+                <p className="mt-1 text-sm text-white/85">Manage customer records, contacts and supplier relationships.</p>
+              </div>
+              <div className="flex w-full flex-wrap items-center justify-end gap-3 md:w-auto md:flex-1">
+                <div className="relative w-full md:max-w-[460px]">
+                  <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
                   <input
                     value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                    placeholder="Search name, phone, email or TIN..."
+                    onFocus={() => setShowDirectory(true)}
+                    onChange={(event) => { setSearch(event.target.value); setShowDirectory(true); }}
+                    placeholder="Search customers (name, phone, email, TIN)..."
                     aria-label="Search customers"
-                    className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-4 text-sm outline-none transition placeholder:text-slate-400 focus:border-[#F3192D] focus:ring-4 focus:ring-[#FDE8EA]"
+                    aria-expanded={showDirectory}
+                    className="w-full rounded-xl border border-white/60 bg-white py-3 pl-10 pr-11 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-white focus:ring-4 focus:ring-white/25"
                   />
+                  <button type="button" onClick={() => setShowDirectory((value) => !value)} aria-label={showDirectory ? "Close quick access" : "Open quick access"} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-slate-600 hover:bg-slate-100">
+                    <ChevronDown size={17} className={showDirectory ? "rotate-180 transition-transform" : "transition-transform"} />
+                  </button>
+                  {showDirectory && <div className="absolute left-0 right-0 top-[calc(100%+8px)] z-50 overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-800 shadow-2xl">
+                    <div className="border-b border-slate-100 px-4 py-3">
+                      <p className="text-xs font-extrabold uppercase tracking-wide text-slate-500">Quick Access</p>
+                      <div className="mt-2 grid gap-1">
+                        <button type="button" onClick={() => setQuickAccessFilter("all")} className={`flex items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-semibold transition ${quickAccessFilter === "all" ? "bg-[#FDE8EA] text-[#A80D1B]" : "hover:bg-slate-50"}`}>
+                          <span className="flex items-center gap-2"><Users size={16} /> All Customers</span><span>{customers.length.toLocaleString("en-UG")}</span>
+                        </button>
+                        <button type="button" onClick={() => setQuickAccessFilter("email")} className={`flex items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-semibold transition ${quickAccessFilter === "email" ? "bg-[#EAF3FF] text-blue-700" : "hover:bg-slate-50"}`}>
+                          <span className="flex items-center gap-2"><Mail size={16} /> With Email Addresses</span><span>{customers.filter((customer) => Boolean(customer.email?.trim())).length.toLocaleString("en-UG")}</span>
+                        </button>
+                        <button type="button" onClick={() => setQuickAccessFilter("supplier")} className={`flex items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-semibold transition ${quickAccessFilter === "supplier" ? "bg-[#EAF9EF] text-emerald-700" : "hover:bg-slate-50"}`}>
+                          <span className="flex items-center gap-2"><Building2 size={16} /> Marked as Suppliers</span><span>{customers.filter((customer) => customer.is_supplier).length.toLocaleString("en-UG")}</span>
+                        </button>
+                      </div>
+                    </div>
+                    <div className="max-h-64 overflow-y-auto p-2">
+                      <div className="flex items-center justify-between px-2 py-1.5"><p className="text-xs font-bold text-slate-500">{search.trim() ? "Matching customers" : "Recent customers"}</p><span className="text-[11px] text-slate-400">{filteredCustomers.length} found</span></div>
+                      {loading ? <p className="px-3 py-4 text-sm text-slate-500">Loading customers…</p> : filteredCustomers.length ? filteredCustomers.slice(0, 5).map((customer) => <button key={customer.id} type="button" onClick={() => { setSelectedId(customer.id); setShowDirectory(false); }} className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-slate-50 ${selectedCustomer?.id === customer.id ? "bg-[#FFF7F7]" : ""}`}>
+                        <span className="min-w-0"><span className="block truncate text-sm font-bold text-slate-800">{customer.name}</span><span className="mt-0.5 block truncate text-xs text-slate-500">{customer.phone || customer.email || "No contact details"}</span></span><ChevronRight size={15} className="shrink-0 text-slate-400" />
+                      </button>) : <p className="px-3 py-4 text-sm text-slate-500">No matching customers. Try another search.</p>}
+                    </div>
+                    <div className="border-t border-slate-100 px-4 py-2 text-[11px] text-slate-500">Choose a customer to open their profile. Search narrows the results.</div>
+                  </div>}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => { setShowForm(true); setError(""); setNotice(""); }}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#F3192D] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#CF1022]"
-                >
-                  <Plus size={17} /> Add customer
+                <button type="button" onClick={() => { setShowForm(true); setError(""); setNotice(""); }} className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-extrabold text-[#B20D20] shadow-sm transition hover:bg-rose-50">
+                  <Plus size={17} /> Add Customer
                 </button>
               </div>
             </header>
@@ -495,161 +527,7 @@ export default function CustomersPage() {
               </article>
             </div>
 
-            <section className="jbcs-customers-toolbar mb-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div><p className="text-sm font-semibold text-slate-800">Customer directory</p><p className="mt-1 text-xs text-slate-500">Search from the header, or browse the full directory below.</p></div>
-                <button type="button" onClick={() => setShowDirectory((value) => !value)} className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 hover:border-rose-200 hover:text-[#A80D1B]">{showDirectory ? "Hide customer directory" : "Browse full directory"}</button>
-              </div>
-              <p className="mt-2 text-xs text-slate-500">Quick access shows up to five matching customers. Select a customer to open their profile and edit their details.</p>
-            </section>
-            
-            <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.5fr)]">
-<section className="jbcs-customer-quick-access mb-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-              <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4"><div><h3 className="font-bold text-slate-900">Quick access</h3><p className="mt-1 text-xs text-slate-500">Five customer records at a time. Use search above to find anyone else.</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{Math.min(5, filteredCustomers.length)} shown</span></div>
-              <div className="grid grid-cols-1 gap-2 p-3">{filteredCustomers.slice(0,5).map((customer) => <button key={customer.id} type="button" onClick={() => setSelectedId(customer.id)} className={`rounded-xl border p-3 text-left transition ${selectedCustomer?.id===customer.id?"border-[#F3192D] bg-[#FFF7F7]":"border-slate-200 hover:border-rose-200 hover:bg-slate-50"}`}><span className="block truncate text-sm font-bold text-slate-900">{customer.name}</span><span className="mt-1 block truncate text-xs text-slate-500">{customer.phone || customer.email || "No contact details"}</span></button>)}{filteredCustomers.length===0 && <p className="p-3 text-sm text-slate-500">No customers match that search. Try another search or add a customer.</p>}</div>
-            </section>
-              {showDirectory && <section className="jbcs-customer-directory overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm xl:col-span-2">
-                <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 sm:px-6">
-                  <div>
-                    <h3 className="font-bold text-slate-900">
-                      Customer directory
-                    </h3>
-                    <p className="mt-1 text-xs text-slate-500">
-                      Select a customer to view their profile.
-                    </p>
-                  </div>
-                  <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
-                    {filteredCustomers.length} records
-                  </span>
-                </div>
-
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[600px] text-left">
-                    <thead className="bg-slate-50 text-[10px] font-bold tracking-[0.12em] text-slate-500">
-                      <tr>
-                        <th className="px-5 py-3 sm:px-6">CUSTOMER</th>
-                        <th className="px-4 py-3">CONTACT</th>
-                        <th className="px-4 py-3">TIN</th>
-                        <th className="px-5 py-3 text-right sm:px-6">
-                          PROFILE
-                        </th>
-                      </tr>
-                    </thead>
-
-                    <tbody className="divide-y divide-slate-100">
-                      {loading ? (
-                        <tr>
-                          <td
-                            colSpan={4}
-                            className="px-6 py-14 text-center text-sm text-slate-500"
-                          >
-                            <LoaderCircle
-                              className="mx-auto mb-2 animate-spin"
-                              size={22}
-                            />
-                            Loading customers...
-                          </td>
-                        </tr>
-                      ) : filteredCustomers.length === 0 ? (
-                        <tr>
-                          <td colSpan={4} className="px-6 py-14 text-center">
-                            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FDE8EA] text-[#A80D1B]">
-                              <Users size={22} />
-                            </span>
-                            <p className="mt-3 font-semibold text-slate-800">
-                              {search
-                                ? "No matching customers"
-                                : "No customers registered yet"}
-                            </p>
-                            <p className="mt-1 text-sm text-slate-500">
-                              {search
-                                ? "Try another name, phone number or email."
-                                : "Add your first customer to get started."}
-                            </p>
-                            {!search && (
-                              <button
-                                type="button"
-                                onClick={() => setShowForm(true)}
-                                className="mt-4 rounded-lg bg-[#F3192D] px-4 py-2 text-sm font-bold text-white hover:bg-[#CF1022]"
-                              >
-                                Add customer
-                              </button>
-                            )}
-                          </td>
-                        </tr>
-                      ) : (
-                        filteredCustomers.map((customer) => (
-                          <tr
-                            key={customer.id}
-                            className={`cursor-pointer transition hover:bg-slate-50 ${
-                              selectedCustomer?.id === customer.id
-                                ? "bg-[#FFF7F7]"
-                                : ""
-                            }`}
-                            onClick={() => setSelectedId(customer.id)}
-                          >
-                            <td className="px-5 py-4 sm:px-6">
-                              <div className="flex items-center gap-3">
-                                <span
-                                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold ${
-                                    selectedCustomer?.id === customer.id
-                                      ? "bg-[#F3192D] text-white"
-                                      : "bg-slate-100 text-slate-600"
-                                  }`}
-                                >
-                                  {initials(customer.name)}
-                                </span>
-
-                                <span className="min-w-0">
-                                  <span className="block max-w-[220px] truncate text-sm font-bold text-slate-800">
-                                    {customer.name}
-                                  </span>
-                                  <span className="mt-1 block text-xs text-slate-400">
-                                    Added {dateLabel(customer.created_at)}
-                                  </span>
-                                  {customer.is_supplier && (
-                                    <span className="mt-1 inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                                      Also a supplier
-                                    </span>
-                                  )}
-                                </span>
-                              </div>
-                            </td>
-
-                            <td className="px-4 py-4">
-                              <span className="block text-sm text-slate-700">
-                                {customer.phone || "No phone"}
-                              </span>
-                              <span className="mt-1 block max-w-[180px] truncate text-xs text-slate-500">
-                                {customer.email || "No email"}
-                              </span>
-                            </td>
-
-                            <td className="px-4 py-4 text-sm text-slate-600">
-                              {customer.tax_number || "—"}
-                            </td>
-
-                            <td className="px-5 py-4 text-right sm:px-6">
-                              <button
-                                type="button"
-                                onClick={(event) => {
-                                  event.stopPropagation();
-                                  setSelectedId(customer.id);
-                                }}
-                                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:border-[#F8B8BE] hover:text-[#A80D1B]"
-                              >
-                                View <ChevronRight size={14} />
-                              </button>
-                            </td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </section>}
-
-              <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <div className="border-b border-slate-100 bg-gradient-to-br from-[#20232B] via-[#A80D1B] to-[#F3192D] px-5 py-5 text-white sm:px-6">
                   <p className="text-xs font-semibold tracking-wide text-white/75">
                     CUSTOMER PROFILE
@@ -914,7 +792,6 @@ export default function CustomersPage() {
                   </div>
                 )}
               </section>
-            </div>
           </div>
         </main>
       </div>
