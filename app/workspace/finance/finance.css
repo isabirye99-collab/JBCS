@@ -2589,3 +2589,8 @@ body:has(.finance-shared-sidebar) :is(button, a, input, select, textarea):focus-
   .jh-dashboard-welcome h1 { font-size: 20px; }
   .jh-quick-action { font-size: 13px; }
 }
+
+
+/* Finance & Billing navigation matching the original module sidebar. */
+.jh-sidebar-section-label { padding: 0 17px 10px; color: #A6A3AC; font: 800 10px/1.4 "DM Sans", Arial, sans-serif; letter-spacing: .18em; }
+.jh-sidebar-active-dot { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: #FFFFFF; }

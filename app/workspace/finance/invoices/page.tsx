@@ -445,20 +445,15 @@ export default function InvoicesPage() {
       <main className="jbcs-invoices-page min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8 md:ml-[264px] jbcs-finance-consistent-main">
         
         <div className="mx-auto max-w-[1440px] space-y-6">
-        <div className="jbcs-module-banner flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <Link href="/workspace/finance" className="text-sm font-semibold text-slate-500 hover:text-[#F3192D]">← Finance overview</Link>
-            <div className="mt-4 flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl border border-rose-100 bg-white p-1.5 shadow-sm"><img src="/johden-logo.svg" alt="Johden" className="h-full w-full object-contain" /></div>
-              <div><p className="text-xs font-bold uppercase tracking-[.18em] text-[#F3192D]">Johden Business Suite</p><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Invoices</h1></div>
-            </div>
-            <p className="mt-2 max-w-2xl text-sm text-slate-500">Create professional invoices, review outstanding balances and keep your customer billing organised.</p>
+        <header className="jbcs-module-banner flex flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Invoices</h1>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link href="/workspace/finance/quotes" className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:border-rose-200 hover:text-[#F3192D]">View quotations</Link>
             <button onClick={() => { if (showForm) { setShowForm(false); setEditingInvoiceId(null); } else { startNewInvoice(); } }} className="rounded-xl bg-[#F3192D] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#CF1022]">{showForm ? "Close form" : "+ Create invoice"}</button>
           </div>
-        </div>
+        </header>
 
         {recurringInvoice && <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4" role="dialog" aria-modal="true" aria-labelledby="recurring-invoice-title"><section className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl"><div className="mb-5 flex items-start justify-between gap-4"><div><p className="text-xs font-bold tracking-widest text-[#F3192D]">RECURRING INVOICE</p><h2 id="recurring-invoice-title" className="mt-1 text-xl font-bold">Schedule {recurringInvoice.invoice_number || "invoice"}</h2><p className="mt-1 text-sm text-slate-500">Copies this invoice’s customer and line items into a future schedule.</p></div><button type="button" className="rounded-lg px-3 py-1 text-slate-500 hover:bg-slate-100" onClick={() => setRecurringInvoice(null)} aria-label="Close">×</button></div><form className="grid gap-4 sm:grid-cols-2" onSubmit={makeRecurringInvoice}><label className="grid gap-1 text-sm font-semibold">Frequency<select required className="rounded-lg border border-slate-200 p-3 font-normal" value={recurringFrequency} onChange={e => setRecurringFrequency(e.target.value)}><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="yearly">Yearly</option></select></label><label className="grid gap-1 text-sm font-semibold">First scheduled date<input required type="date" className="rounded-lg border border-slate-200 p-3 font-normal" value={recurringNextDate} onChange={e => setRecurringNextDate(e.target.value)} /></label><label className="grid gap-1 text-sm font-semibold sm:col-span-2">End date (optional)<input type="date" min={recurringNextDate} className="rounded-lg border border-slate-200 p-3 font-normal" value={recurringEndDate} onChange={e => setRecurringEndDate(e.target.value)} /></label><div className="flex justify-end gap-3 sm:col-span-2"><button type="button" className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold" onClick={() => setRecurringInvoice(null)}>Cancel</button><button disabled={recurringBusy} className="rounded-lg bg-[#F3192D] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{recurringBusy ? "Saving schedule…" : "Save recurring schedule"}</button></div></form></section></div>}
 {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</div>}

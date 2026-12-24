@@ -2,46 +2,39 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
 import {
   BarChart3,
-  ChevronDown,
-  ChevronRight,
+  BookOpen,
+  CircleDollarSign,
   CreditCard,
   FileCheck,
   FileText,
   LayoutDashboard,
   Landmark,
   Package,
+  Receipt,
   Settings,
-  ShoppingCart,
   Truck,
   UsersRound,
   Wallet,
 } from "lucide-react";
 
-const salesItems = [
-  { label: "Invoices", href: "/workspace/finance/invoices" },
-  { label: "Quotes", href: "/workspace/finance/quotes" },
-  { label: "Sales Receipts", href: "/workspace/finance/sales-receipts" },
-  { label: "Receipts & Payments", href: "/workspace/finance/payments" },
-];
-const purchaseItems = [
-  { label: "Supplier Payments", href: "/workspace/finance/supplier-payments" },
-  { label: "Money Owed", href: "/workspace/finance/money-owed" },
-];
-const financeItems = [
-  { label: "Loans", href: "/workspace/finance/loans" },
-  { label: "Owner Income & Commissions", href: "/workspace/finance/owner-income" },
-  { label: "Chart of Accounts", href: "/workspace/finance/accounts" },
-  { label: "Journal Entries", href: "/workspace/finance/journal-entries" },
-  { label: "Accounting Review", href: "/workspace/finance/accounting-review" },
-];
-
-const directItems = [
-  { label: "Expenses", href: "/workspace/finance/expenses", icon: Wallet },
-  { label: "Contacts", href: "/workspace/finance/customers", icon: UsersRound },
+const navigation = [
+  { label: "Overview", href: "/workspace/finance", icon: LayoutDashboard },
+  { label: "Customers", href: "/workspace/finance/customers", icon: UsersRound },
   { label: "Products & Services", href: "/workspace/finance/items", icon: Package },
+  { label: "Invoices", href: "/workspace/finance/invoices", icon: FileText },
+  { label: "Quotations", href: "/workspace/finance/quotes", icon: FileCheck },
+  { label: "Sales Receipts", href: "/workspace/finance/sales-receipts", icon: Receipt },
+  { label: "Receipts & Payments", href: "/workspace/finance/payments", icon: CreditCard },
+  { label: "Expenses", href: "/workspace/finance/expenses", icon: Wallet },
+  { label: "Supplier Payments", href: "/workspace/finance/supplier-payments", icon: Truck },
+  { label: "Loans", href: "/workspace/finance/loans", icon: Landmark },
+  { label: "Money Owed", href: "/workspace/finance/money-owed", icon: Receipt },
+  { label: "Owner Income & Commissions", href: "/workspace/finance/owner-income", icon: CircleDollarSign },
+  { label: "Chart of Accounts", href: "/workspace/finance/accounts", icon: BookOpen },
+  { label: "Journal Entries", href: "/workspace/finance/journal-entries", icon: BookOpen },
+  { label: "Accounting Review", href: "/workspace/finance/accounting-review", icon: BookOpen },
   { label: "Reports", href: "/workspace/finance/reports", icon: BarChart3 },
   { label: "Settings", href: "/workspace/settings", icon: Settings },
 ];
@@ -52,125 +45,34 @@ function routeIsActive(pathname: string, href: string) {
 
 export default function FinanceDashboardSidebar() {
   const pathname = usePathname() || "/workspace/finance";
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const groups = [
-    { label: "Sales", icon: FileText, items: salesItems },
-    { label: "Purchases", icon: ShoppingCart, items: purchaseItems },
-  ];
-  const financeGroup = { label: "Finance", icon: Landmark, items: financeItems };
-  const expensesItem = directItems[0];
-  const ExpensesIcon = expensesItem.icon;
-  const expensesActive = routeIsActive(pathname, expensesItem.href);
-  const financeChildActive = financeGroup.items.some((item) => routeIsActive(pathname, item.href));
-  const financeIsExpanded = expanded[financeGroup.label] ?? financeChildActive;
 
   return (
     <>
       <aside className="jh-dashboard-sidebar" aria-label="Finance workspace navigation">
         <nav className="jh-dashboard-sidebar-nav">
-          <Link
-            href="/workspace/finance"
-            aria-current={pathname === "/workspace/finance" ? "page" : undefined}
-            className={"jh-sidebar-row" + (pathname === "/workspace/finance" ? " is-active" : "")}
-          >
-            <LayoutDashboard size={24} strokeWidth={2.2} />
-            <span>Dashboard</span>
-          </Link>
-
-          {groups.map((group) => {
-            const Icon = group.icon;
-            const childActive = group.items.some((item) => routeIsActive(pathname, item.href));
-            const isExpanded = expanded[group.label] ?? childActive;
-            return (
-              <div className="jh-sidebar-group" key={group.label}>
-                <button
-                  type="button"
-                  className={"jh-sidebar-row jh-sidebar-group-button" + (childActive ? " has-active-child" : "")}
-                  aria-expanded={isExpanded}
-                  onClick={() => setExpanded((current) => ({ ...current, [group.label]: !isExpanded }))}
-                >
-                  <Icon size={24} strokeWidth={2.1} />
-                  <span>{group.label}</span>
-                  {isExpanded ? <ChevronDown size={19} /> : <ChevronRight size={19} />}
-                </button>
-                {isExpanded && (
-                  <div className="jh-sidebar-subnav">
-                    {group.items.map((item) => (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        aria-current={pathname === item.href ? "page" : undefined}
-                        className={"jh-sidebar-subrow" + (routeIsActive(pathname, item.href) ? " is-active" : "")}
-                      >
-                        <span className="jh-sidebar-subdot" />
-                        <span>{item.label}</span>
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-
-          <Link href={expensesItem.href} aria-current={expensesActive ? "page" : undefined} className={"jh-sidebar-row" + (expensesActive ? " is-active" : "")}>
-            <ExpensesIcon size={24} strokeWidth={2.1} />
-            <span>{expensesItem.label}</span>
-          </Link>
-
-          <div className="jh-sidebar-group" key={financeGroup.label}>
-            <button
-              type="button"
-              className={"jh-sidebar-row jh-sidebar-group-button" + (financeChildActive ? " has-active-child" : "")}
-              aria-expanded={financeIsExpanded}
-              onClick={() => setExpanded((current) => ({ ...current, [financeGroup.label]: !financeIsExpanded }))}
-            >
-              <Landmark size={24} strokeWidth={2.1} />
-              <span>{financeGroup.label}</span>
-              {financeIsExpanded ? <ChevronDown size={19} /> : <ChevronRight size={19} />}
-            </button>
-            {financeIsExpanded && (
-              <div className="jh-sidebar-subnav">
-                {financeGroup.items.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    aria-current={pathname === item.href ? "page" : undefined}
-                    className={"jh-sidebar-subrow" + (routeIsActive(pathname, item.href) ? " is-active" : "")}
-                  >
-                    <span className="jh-sidebar-subdot" />
-                    <span>{item.label}</span>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {directItems.slice(1).map((item) => {
+          <div className="jh-sidebar-section-label">FINANCE &amp; BILLING</div>
+          {navigation.map((item) => {
             const Icon = item.icon;
             const active = routeIsActive(pathname, item.href);
             return (
-              <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={"jh-sidebar-row" + (active ? " is-active" : "")}>
-                <Icon size={24} strokeWidth={2.1} />
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={"jh-sidebar-row" + (active ? " is-active" : "")}
+              >
+                <Icon size={22} strokeWidth={2} />
                 <span>{item.label}</span>
+                {active && <span className="jh-sidebar-active-dot" aria-hidden="true" />}
               </Link>
             );
           })}
-          <div className="jh-sidebar-footer-label">JODHEN FINANCE</div>
         </nav>
         <div className="jh-sidebar-decoration" aria-hidden="true" />
       </aside>
 
       <nav className="jh-dashboard-mobile-nav" aria-label="Mobile finance navigation">
-        {[
-          { label: "Dashboard", href: "/workspace/finance" },
-          { label: "Sales", href: "/workspace/finance/invoices" },
-          { label: "Purchases", href: "/workspace/finance/supplier-payments" },
-          { label: "Expenses", href: "/workspace/finance/expenses" },
-          { label: "Contacts", href: "/workspace/finance/customers" },
-          { label: "Products & Services", href: "/workspace/finance/items" },
-          { label: "Reports", href: "/workspace/finance/reports" },
-          { label: "Settings", href: "/workspace/settings" },
-        ].map((item) => (
+        {navigation.map((item) => (
           <Link key={item.href} href={item.href} className={routeIsActive(pathname, item.href) ? "is-active" : ""}>
             {item.label}
           </Link>
