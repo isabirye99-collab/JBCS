@@ -557,18 +557,8 @@ export default function FinanceReportsPage() {
 
       <main className="min-h-screen px-4 py-5 sm:px-6 md:ml-[264px] md:px-8 md:py-8 jbcs-finance-consistent-main">
         <div className="mx-auto max-w-[1500px]">
-          <div className="report-page-header mb-6 flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[.14em] text-[#9f1d35]">
-                Finance
-              </p>
-              <h1 className="report-page-title mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
-                Reports
-              </h1>
-              <p className="mt-1 max-w-2xl text-sm text-slate-500">
-                Financial totals and activity for your selected dates.
-              </p>
-            </div>
+          <div className="jbcs-module-banner">
+            <h1 className="report-page-title">Reports</h1>
 
             <div className="flex flex-wrap gap-2">
               <button

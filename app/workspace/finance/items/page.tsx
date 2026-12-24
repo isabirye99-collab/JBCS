@@ -238,8 +238,7 @@ export default function ProductsServicesPage() {
 
     <main className="finance-app-main md:ml-[264px] jbcs-finance-consistent-main" style={{ flex: 1, minWidth: 0 }}>
       <div className="inner-content" style={{ padding: "24px clamp(14px, 2.6vw, 38px) 48px" }}>
-        <div className="jbcs-finance-top"><span>JOHDEN BUSINESS SUITE / FINANCE</span><Link href="/workspace/finance">Back to Finance overview</Link></div>
-        <header className="jbcs-finance-heading"><div><p className="jbcs-eyebrow">CATALOGUE MANAGEMENT</p><h1>Products &amp; Services</h1><p>Manage the products and services available for quotes and invoices.</p></div><div className="jbcs-page-actions"><button type="button" className="jbcs-secondary-button" onClick={() => { setImportOpen((v) => !v); setFormOpen(false); }}><Upload size={15} style={{ marginRight: 7 }} />Import CSV</button><button type="button" className="jbcs-primary-button" onClick={startNew}><Plus size={16} style={{ marginRight: 7 }} />Add product or service</button></div></header>
+        <header className="jbcs-module-banner"><h1>Products &amp; Services</h1><div className="jbcs-page-actions"><button type="button" className="jbcs-secondary-button" onClick={() => { setImportOpen((v) => !v); setFormOpen(false); }}><Upload size={15} style={{ marginRight: 7 }} />Import CSV</button><button type="button" className="jbcs-primary-button" onClick={startNew}><Plus size={16} style={{ marginRight: 7 }} />Add product or service</button></div></header>
 
         <section className="jbcs-catalogue-summary jbcs-stat-grid" aria-label="Catalogue summary">
           <article><span>Total catalogue items</span><strong>{items.length.toLocaleString()}</strong><small>Products and services, including inactive items</small></article>
