@@ -190,10 +190,8 @@ export default function CustomersPage() {
   const filteredCustomers = useMemo(() => {
     const term = search.trim().toLowerCase();
 
-    if (!term) return customers;
-
     return customers.filter((customer) => {
-      const matchesSearch = [
+      const matchesSearch = !term || [
         customer.name,
         customer.email,
         customer.phone,
