@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 // The mobile API hostname must not expose the full Finance web application.
 // All non-mobile hosts retain their existing routing and protection behavior.
-const MOBILE_API_HOST = "api.jodhen.com";
+const MOBILE_API_HOST = "api.johden.com";
 
 const MOBILE_API_ROUTES: Record<string, readonly string[]> = {
   "/api/saas/login": ["POST"],
