@@ -299,20 +299,10 @@ export default function QuotesPage() {
       <main className="jbcs-quotes-page min-w-0 px-4 py-5 sm:px-6 lg:px-8 md:ml-[264px] jbcs-finance-consistent-main">
         
         <div className="mx-auto max-w-[1440px] space-y-6">
-          <div className="jbcs-module-banner flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <Link href="/workspace/finance" className="text-sm font-semibold text-slate-500 hover:text-[#F3192D]">← Finance overview</Link>
-              <div className="mt-4 flex items-center gap-3">
-                <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl border border-rose-100 bg-white p-1.5 shadow-sm"><img src="/johden-logo.svg" alt="Johden" className="h-full w-full object-contain" /></div>
-                <div><p className="text-xs font-bold uppercase tracking-[.18em] text-[#F3192D]">Johden Business Suite</p><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Quotations</h1></div>
-              </div>
-              <p className="mt-2 max-w-2xl text-sm text-slate-500">Prepare service proposals, share pricing with customers and track quotation validity.</p>
-            </div>
-            <div className="flex flex-wrap gap-2">
+          <header className="jbcs-module-banner"><h1>Quotations</h1><div className="flex flex-wrap gap-2">
               <Link href="/workspace/finance/invoices" className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:border-rose-200 hover:text-[#F3192D]">View invoices</Link>
               <button onClick={() => { setShowForm((value) => !value); setError(""); setNotice(""); }} className="inline-flex items-center gap-2 rounded-xl bg-[#F3192D] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#CF1022]"><Plus size={17} />{showForm ? "Close form" : "Create quotation"}</button>
-            </div>
-          </div>
+            </div></header>
 
           {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</div>}
           {notice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</div>}

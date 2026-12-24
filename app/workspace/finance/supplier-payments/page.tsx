@@ -342,21 +342,7 @@ export default function SupplierPaymentsPage() {
       <FinancePageSidebar activeHref="/workspace/finance/supplier-payments" />
 
       <main className="jbcs-finance-page jbcs-supplier-payments-page md:ml-[264px] jbcs-finance-consistent-main">
-        <div className="jbcs-finance-top">
-          <Link href="/workspace/finance">← Finance overview</Link>
-          <span>JOHDEN BUSINESS SUITE</span>
-        </div>
-
-        <header className="jbcs-finance-heading">
-          <div>
-            <p className="jbcs-eyebrow">FINANCE / ACCOUNTS PAYABLE</p>
-            <h1>Supplier payments</h1>
-            <p>
-              Record supplier payments against supplier bills, customer invoices
-              or jobs, or record standalone payments.
-            </p>
-          </div>
-          <div className="jbcs-page-actions">
+        <header className="jbcs-module-banner"><h1>Supplier Payments</h1><div className="jbcs-page-actions">
             <button
               type="button"
               className="jbcs-primary-button"
@@ -373,8 +359,7 @@ export default function SupplierPaymentsPage() {
             >
               {showForm ? "Close form" : "Record supplier payment"}
             </button>
-          </div>
-        </header>
+          </div></header>
 
         <div className="jbcs-stat-grid">
           <article>
