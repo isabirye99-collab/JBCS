@@ -253,13 +253,12 @@ export default function FinanceReportDetailPage() {
         </nav>
         
         <div className="mb-6 flex items-center justify-between gap-3">
-          <Link href="/workspace/finance/reports" className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-[#F3192D]">← Reports & Analytics</Link>
-          <button type="button" onClick={exportCSV} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold shadow-sm">↓ Export CSV</button>
         </div>
         <header className="jbcs-page-header-banner mb-6 flex flex-wrap items-start justify-between gap-4">
           <div><p className="text-xs font-bold uppercase tracking-[.18em] text-[#F3192D]">JOHDEN BUSINESS SUITE / REPORTS</p><h1 className="mt-2 text-3xl font-bold tracking-tight">{report.title}</h1><p className="mt-2 max-w-3xl text-sm text-slate-500">{report.description}</p></div>
           <div className="flex flex-wrap items-end gap-3">
-            <label className="text-xs font-semibold text-slate-500">Report module
+            <button type="button" onClick={exportCSV} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold shadow-sm">↓ Export CSV</button>
+            <label className="text-xs font-semibold text-slate-500"><span className="sr-only">Report module</span>
               <select value={report.slug} onChange={event => { if (event.target.value) window.location.assign(`/workspace/finance/reports/${event.target.value}`); }} className="mt-1 block min-w-[220px] rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-800">
                 <option value="sales">Sales Report</option>
                 <option value="expenses">Expense Report</option>
