@@ -12,7 +12,6 @@ import {
   type FormEvent,
 } from "react";
 import {
-  ArrowLeft,
   Building2,
   CheckCircle2,
   ChevronRight,
@@ -381,71 +380,29 @@ export default function CustomersPage() {
         <FinanceSidebar activeHref="/workspace/finance/customers" />
 
         <main className="jbcs-customers-page min-w-0 flex-1 md:ml-[264px] jbcs-finance-consistent-main">
-          <header className="jbcs-customers-header sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white/95 px-4 py-4 backdrop-blur sm:px-7 lg:px-9">
-            <div className="flex items-center gap-3">
-              <Link
-                href="/workspace/finance"
-                className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
-                aria-label="Back to dashboard"
-              >
-                <ArrowLeft size={18} />
-              </Link>
-
-              <div>
-                <p className="text-xs font-medium text-slate-500">
-                  Johden Business Suite / Workspace
-                </p>
-                <h1 className="text-lg font-bold text-slate-900 sm:text-xl">
-                  Customers
-                </h1>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                setShowForm(true);
-                setError("");
-                setNotice("");
-              }}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#F3192D] px-3.5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#CF1022] sm:px-4"
-            >
-              <Plus size={17} />
-              <span className="hidden sm:inline">Add customer</span>
-              <span className="sm:hidden">Add</span>
-            </button>
-          </header>
-
           <div className="jbcs-customers-content mx-auto max-w-[1500px] space-y-6 p-4 sm:p-7 lg:p-9">
-            <div className="jbcs-customers-module-intro flex flex-col justify-between gap-4 md:flex-row md:items-end">
-              <div>
-                <p className="text-sm font-semibold text-[#F3192D]">
-                  CUSTOMER MANAGEMENT
-                </p>
-                <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-                  Know your customers.
-                </h2>
-                <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
-                  Keep customer contact details organised and find their
-                  invoice history from one place. A customer can also be
-                  registered as a supplier.
-                </p>
+            <header className="jbcs-module-banner flex flex-wrap items-center justify-between gap-4">
+              <h1>Know your customers</h1>
+              <div className="flex w-full flex-wrap items-center justify-end gap-3 md:w-auto">
+                <div className="relative w-full md:max-w-sm">
+                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                  <input
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    placeholder="Search name, phone, email or TIN..."
+                    aria-label="Search customers"
+                    className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-4 text-sm outline-none transition placeholder:text-slate-400 focus:border-[#F3192D] focus:ring-4 focus:ring-[#FDE8EA]"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => { setShowForm(true); setError(""); setNotice(""); }}
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#F3192D] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#CF1022]"
+                >
+                  <Plus size={17} /> Add customer
+                </button>
               </div>
-
-              <div className="relative w-full md:max-w-sm">
-                <Search
-                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-                  size={18}
-                />
-                <input
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search name, phone, email or TIN..."
-                  aria-label="Search customers"
-                  className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-4 text-sm outline-none transition placeholder:text-slate-400 focus:border-[#F3192D] focus:ring-4 focus:ring-[#FDE8EA]"
-                />
-              </div>
-            </div>
+            </header>
 
             {notice && (
               <div

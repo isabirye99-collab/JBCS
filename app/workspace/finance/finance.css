@@ -2022,9 +2022,12 @@ main.jbcs-finance-page.jbcs-supplier-payments-page{
 }
 
 body:has(.finance-shared-sidebar) {
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: 'DM Sans', Arial, sans-serif;
   color: var(--jbcs-finance-charcoal);
   background: var(--jbcs-finance-canvas);
+}
+body:has(.finance-shared-sidebar) :is(h1, h2, h3, h4, h5) {
+  font-family: 'Manrope', 'DM Sans', Arial, sans-serif;
 }
 
 body:has(.finance-shared-sidebar) .finance-shared-sidebar {
@@ -2145,104 +2148,111 @@ body:has(.finance-shared-sidebar) :is(button, a, input, select, textarea):focus-
   max-height: 58px;
 }
 
-/* Shared photo-led module banner: short, branded and consistent. */
-.jbcs-finance-consistent-main .jbcs-module-banner,
-.jbcs-finance-consistent-main .jbcs-finance-heading,
-.jbcs-finance-consistent-main .report-page-header,
-.jbcs-finance-consistent-main .jbcs-customers-module-intro,
-.jbcs-finance-consistent-main .jbcs-page-header-banner,
-.jbcs-finance-consistent-main .jbcs-module-shared-header {
-  min-height: 108px;
-  padding: 17px clamp(16px, 2.2vw, 26px) !important;
-  margin-bottom: 22px !important;
+/* One shared title-only header for all finance modules.
+   Dashboard styling stays separate below. */
+.jbcs-module-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  width: 100%;
+  min-height: 96px;
+  margin: 0 0 22px;
+  padding: 18px clamp(16px, 2.2vw, 26px);
   border: 0 !important;
   border-radius: 15px !important;
   background-color: #B91527 !important;
   background-image:
-    linear-gradient(90deg, rgba(143,0,22,.97) 0%, rgba(201,8,31,.91) 46%, rgba(201,8,31,.34) 100%),
+    linear-gradient(90deg, rgba(143,0,22,.97) 0%, rgba(201,8,31,.91) 48%, rgba(201,8,31,.40) 100%),
     url('https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=1200&q=85') !important;
   background-size: cover !important;
   background-position: center 48% !important;
   color: #FFFFFF !important;
   box-shadow: 0 7px 20px rgba(38,35,38,.08);
 }
-.jbcs-finance-consistent-main .jbcs-module-banner :is(h1,h2),
-.jbcs-finance-consistent-main .jbcs-finance-heading h1,
-.jbcs-finance-consistent-main .report-page-header h1,
-.jbcs-finance-consistent-main .jbcs-customers-module-intro h2,
-.jbcs-finance-consistent-main .jbcs-page-header-banner h1,
-.jbcs-finance-consistent-main .jbcs-module-shared-header h1 {
-  margin-top: 4px !important;
-  margin-bottom: 5px !important;
+.jbcs-module-banner h1 {
+  margin: 0 !important;
   color: #FFFFFF !important;
   font-family: 'Manrope', 'DM Sans', Arial, sans-serif !important;
-  font-size: clamp(24px, 2.25vw, 31px) !important;
+  font-size: clamp(24px, 2.2vw, 30px) !important;
   font-weight: 800 !important;
-  line-height: 1.16 !important;
+  line-height: 1.2 !important;
   letter-spacing: -.04em !important;
 }
-.jbcs-finance-consistent-main .jbcs-module-banner p,
-.jbcs-finance-consistent-main .jbcs-finance-heading p,
-.jbcs-finance-consistent-main .report-page-header p,
-.jbcs-finance-consistent-main .jbcs-customers-module-intro p,
-.jbcs-finance-consistent-main .jbcs-page-header-banner p,
-.jbcs-finance-consistent-main .jbcs-module-shared-header p {
-  color: rgba(255,255,255,.88) !important;
+/* Keep old content hidden if an unconverted header is encountered during rollout. */
+.jbcs-module-banner p,
+.jbcs-module-banner img,
+.jbcs-module-banner a[href="/workspace/finance"] {
+  display: none !important;
 }
-.jbcs-finance-consistent-main .jbcs-module-banner a[href="/workspace/finance"],
-.jbcs-finance-consistent-main .jbcs-finance-heading a[href="/workspace/finance"] {
-  color: rgba(255,255,255,.9) !important;
+.jbcs-module-banner > div:last-child {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
 }
-.jbcs-finance-consistent-main .jbcs-module-banner .jbcs-primary-button,
-.jbcs-finance-consistent-main .jbcs-finance-heading .jbcs-primary-button,
-.jbcs-finance-consistent-main .jbcs-page-header-banner .jbcs-primary-button,
-.jbcs-finance-consistent-main .jbcs-module-banner button[class*="bg-[#F3192D]"],
-.jbcs-finance-consistent-main .jbcs-module-banner a[class*="bg-[#F3192D]"],
-.jbcs-finance-consistent-main .jbcs-module-shared-header button[class*="bg-[#F3192D]"] {
+.jbcs-module-banner > div:last-child :is(a, button) {
   min-height: 42px;
-  border: 1px solid #FFFFFF !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 10px !important;
+  padding: 10px 15px;
+  font-family: 'DM Sans', Arial, sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  box-shadow: 0 3px 10px rgba(38,35,38,.08);
+}
+.jbcs-module-banner .jbcs-primary-button,
+.jbcs-module-banner button[class*="bg-[#F3192D]"],
+.jbcs-module-banner a[class*="bg-[#F3192D]"] {
+  border: 1px solid #FFFFFF !important;
   background: #FFFFFF !important;
   color: #D7192D !important;
-  box-shadow: 0 3px 10px rgba(38,35,38,.08);
-  font-weight: 800 !important;
 }
-.jbcs-finance-consistent-main .jbcs-module-banner > div:last-child a:not([class*="bg-[#F3192D]"]),
-.jbcs-finance-consistent-main .jbcs-module-banner > div:last-child button:not([class*="bg-[#F3192D]"]),
-.jbcs-finance-consistent-main .jbcs-finance-heading .jbcs-secondary-button,
-.jbcs-finance-consistent-main .jbcs-finance-heading > div:last-child button:not(.jbcs-primary-button),
-.jbcs-finance-consistent-main .report-page-header > div:last-child button {
-  border-color: rgba(255,255,255,.55) !important;
+.jbcs-module-banner .jbcs-secondary-button,
+.jbcs-module-banner > div:last-child a:not([class*="bg-[#F3192D]"]),
+.jbcs-module-banner > div:last-child button:not([class*="bg-[#F3192D]"]) {
+  border: 1px solid rgba(255,255,255,.60) !important;
   background: rgba(255,255,255,.12) !important;
   color: #FFFFFF !important;
 }
-.jbcs-finance-consistent-main .jbcs-customers-module-intro input {
-  border-color: rgba(255,255,255,.82) !important;
+.jbcs-module-banner select {
+  min-height: 42px;
+  border: 1px solid rgba(255,255,255,.68) !important;
+  border-radius: 9px !important;
   background: #FFFFFF !important;
-  color: #262326 !important;
+  color: #29252A !important;
+  font: 600 13px/1.4 'DM Sans', Arial, sans-serif !important;
 }
-.jbcs-finance-consistent-main .jbcs-finance-heading .jbcs-eyebrow {
-  color: rgba(255,255,255,.92) !important;
-  font-size: 10px !important;
-  letter-spacing: .14em !important;
+.jbcs-finance-consistent-main {
+  font-family: 'DM Sans', Arial, sans-serif !important;
 }
-.jbcs-finance-consistent-main .jbcs-module-banner img {
-  border-color: rgba(255,255,255,.65);
+.jbcs-finance-consistent-main :is(button, input, select, textarea, table) {
+  font-family: 'DM Sans', Arial, sans-serif;
+}
+.jbcs-finance-consistent-main :is(h1, h2, h3, h4, h5) {
+  font-family: 'Manrope', 'DM Sans', Arial, sans-serif;
 }
 @media (max-width: 760px) {
-  .jbcs-finance-consistent-main .jbcs-module-banner,
-  .jbcs-finance-consistent-main .jbcs-finance-heading,
-  .jbcs-finance-consistent-main .report-page-header,
-  .jbcs-finance-consistent-main .jbcs-customers-module-intro,
-  .jbcs-finance-consistent-main .jbcs-page-header-banner,
-  .jbcs-finance-consistent-main .jbcs-module-shared-header {
+  .jbcs-module-banner {
+    min-height: 84px;
+    align-items: flex-start;
+    gap: 12px;
     padding: 15px !important;
-    min-height: 102px;
-    border-radius: 13px !important;
+    border-radius: 12px !important;
   }
-  .jbcs-finance-consistent-main .jbcs-module-banner > div:last-child,
-  .jbcs-finance-consistent-main .jbcs-finance-heading .jbcs-page-actions {
-    gap: 8px;
+  .jbcs-module-banner > div:last-child {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .jbcs-module-banner > div:last-child :is(a, button, select) {
+    flex: 1 1 auto;
+  }
+  .jbcs-module-banner h1 {
+    font-size: 24px !important;
   }
 }
 
