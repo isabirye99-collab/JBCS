@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - feature/jbcs-mobile-app
+      - test/jbcs-mobile-api-hostname
     paths:
       - "mobile/**"
       - ".github/workflows/jbcs-android-apk.yml"
@@ -48,7 +49,7 @@ jobs:
       - name: Build self-contained release APK against the dedicated mobile API
         working-directory: mobile/android
         env:
-          EXPO_PUBLIC_API_BASE_URL: https://api.jodhen.com
+          EXPO_PUBLIC_API_BASE_URL: https://api.johden.com
         run: chmod +x gradlew && ./gradlew --no-daemon assembleRelease
 
       - name: Verify bundled JavaScript and APK
@@ -76,5 +77,5 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "JBCS Android Test ${GITHUB_SHA:0:7}" \
-            --notes "Self-contained Android test APK with JavaScript bundled. This test build connects to the dedicated JBCS mobile API hostname. Sign in with an authorised JBCS account. The API hostname exposes only the mobile API routes; financial endpoints still require an authenticated session and workspace permissions." \
+            --notes "Self-contained Android test APK with JavaScript bundled. This test build explicitly targets https://api.johden.com. Sign in with an authorised JBCS account. The API hostname exposes only the mobile API routes; financial endpoints still require an authenticated session and workspace permissions." \
             --prerelease
