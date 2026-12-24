@@ -154,7 +154,7 @@ export default function FinanceDashboardSidebar() {
                 <span>{item.label}</span>
               </Link>
             );
-          })()}
+          })}
           <div className="jh-sidebar-footer-label">JODHEN FINANCE</div>
         </nav>
         <div className="jh-sidebar-decoration" aria-hidden="true" />
