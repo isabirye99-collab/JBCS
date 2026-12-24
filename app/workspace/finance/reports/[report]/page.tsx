@@ -252,8 +252,6 @@ export default function FinanceReportDetailPage() {
           })}
         </nav>
         
-        <div className="mb-6 flex items-center justify-between gap-3">
-        </div>
         <header className="jbcs-page-header-banner mb-6 flex flex-wrap items-start justify-between gap-4">
           <div><p className="text-xs font-bold uppercase tracking-[.18em] text-[#F3192D]">JOHDEN BUSINESS SUITE / REPORTS</p><h1 className="mt-2 text-3xl font-bold tracking-tight">{report.title}</h1><p className="mt-2 max-w-3xl text-sm text-slate-500">{report.description}</p></div>
           <div className="flex flex-wrap items-end gap-3">
