@@ -32,7 +32,8 @@ export default function WebsiteAgentWidget() {
     setMessages(next); setDraft(""); setBusy(true); setNotice("");
     try {
       const affirmative = /^(yes|yes please|okay|ok|confirm|confirmed|please do|send it|go ahead|that is correct)[!. ]*$/i.test(content);
-      const awaitingInquiryConfirmation = messages.some((message) => message.role === "assistant" && /reply YES to send this inquiry to our team/i.test(message.content));
+      const lastAssistantMessage = [...messages].reverse().find((message) => message.role === "assistant");
+      const awaitingInquiryConfirmation = Boolean(lastAssistantMessage && /reply YES to send this inquiry to our team/i.test(lastAssistantMessage.content));
       const response = await fetch("/api/website-agent", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: next.slice(1).map(({ role, content }) => ({ role, content })), ...(affirmative && awaitingInquiryConfirmation ? { action: "confirm_chat_inquiry" } : {}) }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "The assistant is temporarily unavailable.");
