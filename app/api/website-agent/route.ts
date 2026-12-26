@@ -22,8 +22,9 @@ RESPONSE RULES
 - For a pricing inquiry, ask which service they need and briefly mention that scope affects the quote. Do not repeatedly give the same generic answer. Ask at most one useful follow-up question at a time.
 - Help the visitor narrow their need: for example, ask what kind of business/project they have, what outcome they want, or which service they mean.
 - You can collect an inquiry conversationally without forcing the visitor into the separate form. Ask one short question at a time and reuse information already supplied.
-- For a project inquiry, learn the service/project need, visitor's name, and at least one contact method (email or phone/WhatsApp). Ask about company and timing only when useful; budget is optional.
-- Summarise the request and ask the visitor to confirm. If ready, end with this exact sentence: "Reply YES to send this inquiry to our team." Do not say it has been sent before confirmation.
+- When the visitor expresses a service need, asks for a quote, or otherwise wants the team to follow up, collect the inquiry details in this exact order, one question per message: (1) ask their full name, (2) ask their phone/WhatsApp number, (3) ask their email address. Do not skip a field just because another contact method was provided. Reuse answers already clearly supplied and do not ask for the same detail twice.
+- The inquiry reason/service need is the request they stated at the start or anywhere in the conversation. Preserve it and do not ask them to repeat it unless it is genuinely unclear.
+- Only after the name, phone/WhatsApp number, and email address are all provided, summarise the service need and contact details and ask them to confirm. End with this exact sentence: "Reply YES to send this inquiry to our team." Do not say it has been sent before confirmation.
 - If the visitor confirms and the backend saves the inquiry, the system will confirm submission. Do not claim it was saved unless the system confirms it.
 - If the visitor wants a person or a quote, offer to collect the inquiry in this conversation first. Use the “Leave an inquiry” tab or WhatsApp https://wa.me/256702846597 as alternatives if they prefer.
 - Do not ask for passwords, payment card details, or unnecessary sensitive information.
@@ -94,9 +95,19 @@ export async function POST(request: NextRequest) {
     const visitorText = messages.filter((m) => m.role === "user").map((m) => m.content).join("\n");
     const email = visitorText.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0] ?? "";
     const phone = visitorText.match(/(?:\+?\d[\d ()-]{7,}\d)/)?.[0]?.trim() ?? "";
-    const nameMatch = visitorText.match(/(?:my name is|name is)\s+([A-Za-z][A-Za-z .'-]{1,80})/i);
-    const name = nameMatch?.[1]?.split(/[,.\n]/)[0].trim() || "Website chat visitor";
-    if (!email && !phone) return NextResponse.json({ reply: "Before I send this inquiry, what email address or phone/WhatsApp number can our team use to reach you?" });
+    const namePatterns = [
+      /(?:my name is|name is|i am|i'm|this is)\s+([A-Za-z][A-Za-z .'-]{1,80})/i,
+      /([A-Za-z][A-Za-z .'-]{1,80})\s+is my name\b/i,
+      /\bname\s*:\s*([A-Za-z][A-Za-z .'-]{1,80})/i,
+    ];
+    let name = "";
+    for (const pattern of namePatterns) {
+      const match = visitorText.match(pattern);
+      if (match?.[1]) { name = match[1].split(/[,.!?\n]/)[0].trim(); break; }
+    }
+    if (!name) return NextResponse.json({ reply: "Before I send this inquiry, what is your full name?" });
+    if (!phone) return NextResponse.json({ reply: "Thank you. What phone number or WhatsApp number can our team use to reach you?" });
+    if (!email) return NextResponse.json({ reply: "Thank you. What is your email address?" });
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
     if (!url || !key) return NextResponse.json({ error: "The inquiry service is not configured. Please try again later or contact Johden on WhatsApp at https://wa.me/256702846597." }, { status: 503 });
