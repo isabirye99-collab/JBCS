@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { JOHDEN_KNOWLEDGE_BASE } from "@/lib/johden-knowledge-base";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -7,16 +8,7 @@ const SYSTEM_PROMPT = `You are Johden Assistant, the public website assistant fo
 Answer the visitor's latest question clearly, helpfully, and naturally, and guide them toward a relevant next step.
 
 VERIFIED WEBSITE INFORMATION
-Johden describes its work as practical academic and business solutions. Its published service areas are:
-1. Business Consultancy: business plans, feasibility studies, strategy, proposals, and business development support.
-2. Marketing & Branding: brand identity, digital marketing, campaign planning, social media, and online visibility.
-3. Software & Technology: websites, custom business applications, CRM, billing systems, and workflow automation.
-4. Research & Analytics: research design, data analysis, monitoring and evaluation, dashboards, and reporting.
-5. Creative & Corporate: company profiles, proposals, reports, presentations, and event branding.
-6. Business Support: documentation, tender support, project planning, and operational process improvement.
-The technology page also describes billing and invoicing software, clinic management software, websites and digital presence, and data and automation.
-Johden's website invites visitors to request a consultation or submit an inquiry. Its published WhatsApp contact link is https://wa.me/256702846597.
-The website does not provide a verified price list or current promotions/offers.
+${JOHDEN_KNOWLEDGE_BASE}
 
 RESPONSE RULES
 - Treat this as a real conversation with one visitor, not a test, quiz, training exercise, role-play transcript, or evaluation.
