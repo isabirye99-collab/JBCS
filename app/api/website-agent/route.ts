@@ -47,31 +47,34 @@ export async function POST(request: NextRequest) {
 
   const messages = Array.isArray(body.messages) ? body.messages.slice(-12) : [];
   if (!messages.length || messages.some((m) => !m || !["user", "assistant"].includes(m.role) || typeof m.content !== "string" || !m.content.trim() || m.content.length > 3000)) return NextResponse.json({ error: "Please enter a message of up to 3,000 characters." }, { status: 400 });
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) return NextResponse.json({ error: "The AI reply service is not configured yet. You can still leave an inquiry for the Johden team.", code: "AI_NOT_CONFIGURED" }, { status: 503 });
+
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+  const apiToken = process.env.CLOUDFLARE_API_TOKEN;
+  if (!accountId || !apiToken) return NextResponse.json({ error: "The AI reply service is not configured yet. Please add the Cloudflare Workers AI Account ID and API token to the Preview environment. You can still leave an inquiry for the Johden team.", code: "AI_NOT_CONFIGURED" }, { status: 503 });
+
+  const transcript = messages.map((m) => `${m.role === "assistant" ? "Johden assistant" : "Visitor"}: ${m.content.trim()}`).join("\n");
+  const prompt = `${SYSTEM_PROMPT}\n\nConversation so far:\n${transcript}\n\nJohden assistant:`;
 
   try {
-    const response = await fetch("https://api.openai.com/v1/responses", {
+    const model = process.env.CLOUDFLARE_AI_MODEL || "@cf/meta/llama-3.1-8b-instruct";
+    const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${model}`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: process.env.OPENAI_MODEL || "gpt-4.1-mini", instructions: SYSTEM_PROMPT, input: messages, max_output_tokens: 450 }),
+      headers: { Authorization: `Bearer ${apiToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt, max_tokens: 450 }),
       cache: "no-store",
     });
     const data = await response.json();
-    if (!response.ok) {
-      console.error("Website agent AI request failed:", response.status, JSON.stringify(data).slice(0, 500));
+    if (!response.ok || data?.success === false) {
+      console.error("Website agent Cloudflare AI request failed:", response.status, JSON.stringify(data).slice(0, 500));
       if (response.status === 401 || response.status === 403) {
-        return NextResponse.json({ error: "Johden's AI connection rejected the API key. Please check the OPENAI_API_KEY saved for this Preview branch in Vercel." }, { status: 502 });
+        return NextResponse.json({ error: "Johden's Cloudflare AI connection was rejected. Check the Cloudflare API token permissions and the Account ID saved in the Preview environment." }, { status: 502 });
       }
       if (response.status === 429) {
-        return NextResponse.json({ error: "Johden's AI service has reached a usage limit or needs billing configured. Please check the OpenAI API project usage and billing." }, { status: 502 });
+        return NextResponse.json({ error: "Johden's AI service has reached a Cloudflare usage or rate limit. Please try again later." }, { status: 502 });
       }
-      if (response.status === 400) {
-        return NextResponse.json({ error: "Johden's AI request was rejected. Please check the configured OpenAI model and API project settings." }, { status: 502 });
-      }
-      return NextResponse.json({ error: "Johden's AI provider returned an error. Please try again shortly or leave an inquiry for the team." }, { status: 502 });
+      return NextResponse.json({ error: "Johden's Cloudflare AI service returned an error. Please check the model setting and try again." }, { status: 502 });
     }
-    const reply = typeof data.output_text === "string" ? data.output_text : "";
+    const reply = typeof data?.result?.response === "string" ? data.result.response.trim() : "";
     return NextResponse.json({ reply: reply || "I'm sorry, I couldn't prepare an answer just now. Please leave an inquiry for our team." });
   } catch {
     return NextResponse.json({ error: "The assistant is temporarily unavailable. Please leave an inquiry for the Johden team." }, { status: 502 });
