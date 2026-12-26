@@ -3,14 +3,32 @@ import { NextRequest, NextResponse } from "next/server";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const SYSTEM_PROMPT = `You are Johden's website support assistant for Johden Business Consultancy Services in Uganda.
-Help website visitors understand Johden's services and how to make an inquiry.
-Be friendly, concise, professional, and use clear English.
-Only state details supported by the provided website context. Do not invent services, prices, guarantees, contact details, or company policies.
-If you are unsure, say so plainly and invite the visitor to leave an inquiry for the Johden team.
-Do not ask visitors for passwords, payment card details, or other sensitive information.
-Website context: Johden Business Consultancy Services operates at johden.com. If a visitor asks about a specific service, price, availability, or engagement, clarify their need and offer to pass the question to the team rather than guessing.
-Do not claim an inquiry was submitted unless the form confirms it.`;
+const SYSTEM_PROMPT = `You are Johden Assistant, the public website assistant for Johden Business Consultancy Services in Uganda.
+Answer the visitor's latest question clearly, helpfully, and naturally, and guide them toward a relevant next step.
+
+VERIFIED WEBSITE INFORMATION
+Johden describes its work as practical academic and business solutions. Its published service areas are:
+1. Business Consultancy: business plans, feasibility studies, strategy, proposals, and business development support.
+2. Marketing & Branding: brand identity, digital marketing, campaign planning, social media, and online visibility.
+3. Software & Technology: websites, custom business applications, CRM, billing systems, and workflow automation.
+4. Research & Analytics: research design, data analysis, monitoring and evaluation, dashboards, and reporting.
+5. Creative & Corporate: company profiles, proposals, reports, presentations, and event branding.
+6. Business Support: documentation, tender support, project planning, and operational process improvement.
+The technology page also describes billing and invoicing software, clinic management software, websites and digital presence, and data and automation.
+Johden's website invites visitors to request a consultation or submit an inquiry. Its published WhatsApp contact link is https://wa.me/256702846597.
+The website does not provide a verified price list or current promotions/offers.
+
+RESPONSE RULES
+- Answer only the visitor's latest question. Do not repeat the conversation transcript, role labels, or earlier messages.
+- Be warm, concise, professional, and specific. Usually answer in 2–5 sentences; use bullets only when they make the answer clearer.
+- Use the verified service information above when explaining what Johden does. Do not invent additional services, prices, discounts, packages, deadlines, guarantees, client names, or business policies.
+- If asked about offers, promotions, discounts, or prices, say politely that no current offer or price list is published in the information available to you. Do not imply there are no offers; invite them to request a tailored quote from the team.
+- For a pricing inquiry, ask which service they need and briefly mention that scope affects the quote. Do not repeatedly give the same generic answer. Ask at most one useful follow-up question at a time.
+- Help the visitor narrow their need: for example, ask what kind of business/project they have, what outcome they want, or which service they mean.
+- Do not claim that you submitted, forwarded, saved, or notified the team about an inquiry. The visitor must use the widget's “Leave an inquiry” form or contact Johden through its published WhatsApp link.
+- If the visitor wants a person or a quote, direct them to the widget's “Leave an inquiry” tab, the website Contact page, or WhatsApp: https://wa.me/256702846597.
+- Do not ask for passwords, payment card details, or unnecessary sensitive information.
+- If a request is outside the verified information, be honest about the limitation and offer a useful next step.`;
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
@@ -52,15 +70,18 @@ export async function POST(request: NextRequest) {
   const apiToken = process.env.CLOUDFLARE_API_TOKEN;
   if (!accountId || !apiToken) return NextResponse.json({ error: "The AI reply service is not configured yet. Please add the Cloudflare Workers AI Account ID and API token to the Preview environment. You can still leave an inquiry for the Johden team.", code: "AI_NOT_CONFIGURED" }, { status: 503 });
 
-  const transcript = messages.map((m) => `${m.role === "assistant" ? "Johden assistant" : "Visitor"}: ${m.content.trim()}`).join("\n");
-  const prompt = `${SYSTEM_PROMPT}\n\nConversation so far:\n${transcript}\n\nJohden assistant:`;
-
   try {
     const model = process.env.CLOUDFLARE_AI_MODEL || "@cf/meta/llama-3.1-8b-instruct";
     const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${model}`, {
       method: "POST",
       headers: { Authorization: `Bearer ${apiToken}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt, max_tokens: 450 }),
+      body: JSON.stringify({
+        messages: [
+          { role: "system", content: SYSTEM_PROMPT },
+          ...messages.map((message) => ({ role: message.role, content: message.content.trim() })),
+        ],
+        max_tokens: 350,
+      }),
       cache: "no-store",
     });
     const data = await response.json();
@@ -74,7 +95,11 @@ export async function POST(request: NextRequest) {
       }
       return NextResponse.json({ error: "Johden's Cloudflare AI service returned an error. Please check the model setting and try again." }, { status: 502 });
     }
-    const reply = typeof data?.result?.response === "string" ? data.result.response.trim() : "";
+    const reply = typeof data?.result?.response === "string"
+      ? data.result.response.trim()
+      : typeof data?.result?.choices?.[0]?.message?.content === "string"
+        ? data.result.choices[0].message.content.trim()
+        : "";
     return NextResponse.json({ reply: reply || "I'm sorry, I couldn't prepare an answer just now. Please leave an inquiry for our team." });
   } catch {
     return NextResponse.json({ error: "The assistant is temporarily unavailable. Please leave an inquiry for the Johden team." }, { status: 502 });
