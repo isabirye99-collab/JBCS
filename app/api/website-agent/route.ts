@@ -29,7 +29,7 @@ RESPONSE RULES
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
 export async function POST(request: NextRequest) {
-  let body: { action?: string; messages?: ChatMessage[]; name?: string; email?: string; phone?: string; message?: string };
+  let body: { action?: string; messages?: ChatMessage[]; name?: string; email?: string; phone?: string; message?: string; rememberDetails?: boolean };
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Please send a valid request." }, { status: 400 }); }
 
   if (body.action === "inquiry") {
@@ -53,7 +53,33 @@ export async function POST(request: NextRequest) {
         console.error("Website agent inquiry insert failed:", response.status, (await response.text()).slice(0, 500));
         return NextResponse.json({ error: "We could not save your inquiry just now. Please try again or use the contact page." }, { status: 503 });
       }
-      return NextResponse.json({ ok: true, message: "Thank you. Your inquiry has been sent to the Johden team." });
+      let memorySaved = false;
+      if (body.rememberDetails === true) {
+        const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+        if (serviceKey) {
+          const base = url.replace(/\/$/, "") + "/rest/v1";
+          const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json", Prefer: "return=representation" };
+          try {
+            const p = await fetch(base + "/website_agent_customers", { method: "POST", headers, body: JSON.stringify({ display_name: name, email_normalized: email ? email.toLowerCase() : null, phone_e164: phone || null, preferred_channel: "website", memory_consent_at: new Date().toISOString(), consent_source: "Johden website inquiry form" }), cache: "no-store" });
+            const profiles = p.ok ? await p.json() : [];
+            const customerId = Array.isArray(profiles) ? profiles[0]?.id : null;
+            if (customerId) {
+              const c = await fetch(base + "/website_agent_conversations", { method: "POST", headers, body: JSON.stringify({ customer_id: customerId, channel: "website", status: "awaiting_staff", last_message_at: new Date().toISOString() }), cache: "no-store" });
+              const conversations = c.ok ? await c.json() : [];
+              const conversationId = Array.isArray(conversations) ? conversations[0]?.id : null;
+              if (conversationId) {
+                const results = await Promise.all([
+                  fetch(base + "/website_agent_messages", { method: "POST", headers, body: JSON.stringify({ conversation_id: conversationId, direction: "inbound", sender_type: "customer", content: message }), cache: "no-store" }),
+                  fetch(base + "/website_agent_leads", { method: "POST", headers, body: JSON.stringify({ customer_id: customerId, requirements_summary: message, status: "new", last_contact_at: new Date().toISOString() }), cache: "no-store" })
+                ]);
+                memorySaved = results.every((result) => result.ok);
+              }
+            }
+            if (!memorySaved) console.error("JohdenAI opted-in memory was not fully saved.");
+          } catch (error) { console.error("JohdenAI memory save failed:", error instanceof Error ? error.message : "unknown error"); }
+        } else { console.error("SUPABASE_SERVICE_ROLE_KEY is not configured for opted-in memory."); }
+      }
+      return NextResponse.json({ ok: true, message: "Thank you. Your inquiry has been sent to the Johden team." + (body.rememberDetails === true && !memorySaved ? " Your inquiry was received, but remembering your details is not available yet." : "") });
     } catch {
       return NextResponse.json({ error: "The inquiry service is temporarily unavailable. Please try again." }, { status: 503 });
     }
