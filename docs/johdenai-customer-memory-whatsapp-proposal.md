@@ -1,6 +1,6 @@
 # JohdenAI Customer Memory and WhatsApp Integration — Proposal
 
-Status: design proposal only. Do not apply database changes from this document without explicit owner approval.
+Status: the five-table database foundation and least-privilege grant hardening were applied to the JBCS Website Supabase project on 2026-12-26 after explicit owner approval. API integration, consent flows, follow-up UI, and WhatsApp integration are not yet implemented. No Finance tables or records were changed.
 
 ## Goals
 - Use one customer profile across the public website chat and official WhatsApp Business Platform.
@@ -77,13 +77,13 @@ Status: design proposal only. Do not apply database changes from this document w
 
 ## Integration sequence
 1. Approve the data model and retention/consent policy.
-2. Prepare a reviewed SQL migration and RLS policies, but do not apply it until separately approved.
+2. The reviewed SQL migration and RLS/privilege safeguards have been applied after explicit owner approval; keep application-layer consent enforcement and server-only access as required follow-up work.
 3. Add server-side APIs for profile resolution, conversation retrieval, message persistence, consent, and follow-up tasks.
 4. Add the website widget's opt-in memory and returning-visitor flow.
 5. Verify the existing office WhatsApp number's eligibility and current app setup with Meta before any number migration or coexistence configuration.
 6. Implement signed webhooks and send/receive messaging through the official WhatsApp Business Platform.
 7. Test on preview with synthetic data; verify customer matching, opt-out, RLS, webhook retries, and inquiry form behavior.
-8. Obtain explicit approval before applying the migration, merging, or deploying to production.
+8. Migration approval was granted and the schema was applied. Obtain separate explicit approval before merging or deploying to production.
 
 ## Current approved knowledge base
 The public knowledge base is maintained in `lib/johden-knowledge-base.ts`. Only owner-confirmed services, policies, pricing, offers, and contact details should be added.
