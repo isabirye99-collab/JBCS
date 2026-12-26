@@ -60,7 +60,16 @@ export async function POST(request: NextRequest) {
     const data = await response.json();
     if (!response.ok) {
       console.error("Website agent AI request failed:", response.status, JSON.stringify(data).slice(0, 500));
-      return NextResponse.json({ error: "The assistant is temporarily unavailable. Please leave an inquiry for the Johden team." }, { status: 502 });
+      if (response.status === 401 || response.status === 403) {
+        return NextResponse.json({ error: "Johden's AI connection rejected the API key. Please check the OPENAI_API_KEY saved for this Preview branch in Vercel." }, { status: 502 });
+      }
+      if (response.status === 429) {
+        return NextResponse.json({ error: "Johden's AI service has reached a usage limit or needs billing configured. Please check the OpenAI API project usage and billing." }, { status: 502 });
+      }
+      if (response.status === 400) {
+        return NextResponse.json({ error: "Johden's AI request was rejected. Please check the configured OpenAI model and API project settings." }, { status: 502 });
+      }
+      return NextResponse.json({ error: "Johden's AI provider returned an error. Please try again shortly or leave an inquiry for the team." }, { status: 502 });
     }
     const reply = typeof data.output_text === "string" ? data.output_text : "";
     return NextResponse.json({ reply: reply || "I'm sorry, I couldn't prepare an answer just now. Please leave an inquiry for our team." });
