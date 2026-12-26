@@ -132,7 +132,7 @@ export async function POST(request: NextRequest) {
       : typeof data?.result?.choices?.[0]?.message?.content === "string"
         ? data.result.choices[0].message.content.trim()
         : "";
-    const looksLikeTranscriptOrQuiz = /\\b(visitor:|johden assistant:|answer is:|what will you do\\?|^[A-Z]\\) )/im.test(reply) || (reply.match(/\\banswer is\\b/gi)?.length ?? 0) > 1;
+    const looksLikeTranscriptOrQuiz = /\b(visitor:|johden assistant:|answer is:|what will you do\?|^[A-Z]\) )/im.test(reply) || (reply.match(/\banswer is\b/gi)?.length ?? 0) > 1;
     const safeReply = looksLikeTranscriptOrQuiz
       ? "I’m sorry, I didn’t understand that properly. Please ask me one question at a time about Johden’s services, or use “Leave an inquiry” to contact our team."
       : reply;
