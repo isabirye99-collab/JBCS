@@ -66,6 +66,26 @@ export async function POST(request: NextRequest) {
   const messages = Array.isArray(body.messages) ? body.messages.slice(-12) : [];
   if (!messages.length || messages.some((m) => !m || !["user", "assistant"].includes(m.role) || typeof m.content !== "string" || !m.content.trim() || m.content.length > 3000)) return NextResponse.json({ error: "Please enter a message of up to 3,000 characters." }, { status: 400 });
 
+  const latestUserMessage = [...messages].reverse().find((message) => message.role === "user")?.content.trim() ?? "";
+  const normalizedQuestion = latestUserMessage.toLowerCase().replace(/[“”"]/g, "").replace(/\\s+/g, " ");
+
+  // Use deterministic answers for core business facts so the assistant cannot invent offers or claim it contacted staff.
+  if (/\\b(what services|which services|services does johden offer|tell me about johden.?s services|what do you do)\\b/.test(normalizedQuestion)) {
+    return NextResponse.json({ reply: "Johden offers six main service areas: Business Consultancy (business plans, feasibility studies, strategy and proposals); Marketing & Branding (brand identity, digital marketing and social media); Software & Technology (websites, business applications, CRM, billing systems and automation); Research & Analytics (research design, data analysis, monitoring and evaluation); Creative & Corporate (company profiles, reports, presentations and event branding); and Business Support (documentation, tender support and process improvement). Which area would you like help with?" });
+  }
+  if (/\\b(offers?|promotions?|discounts?|special offer|any deals)\\b/.test(normalizedQuestion)) {
+    return NextResponse.json({ reply: "I don't have a verified list of current Johden offers or discounts, so I don't want to give you inaccurate information. The team can confirm any current promotions and recommend a suitable option. Please use the “Leave an inquiry” tab or contact Johden on WhatsApp at https://wa.me/256702846597." });
+  }
+  if (/\\b(price|pricing|cost|how much|quote|quotation|rates|budget)\\b/.test(normalizedQuestion)) {
+    return NextResponse.json({ reply: "Pricing depends on the service and the scope of your project, and I don't have a verified current price list. Which service are you considering—business consultancy, marketing and branding, software and technology, research and analytics, creative services, or business support? For a tailored quote, please use the “Leave an inquiry” tab or contact Johden on WhatsApp at https://wa.me/256702846597." });
+  }
+  if (/\\b(pass on|forward|send my inquiry|tell the team|contact the team|speak to someone|talk to a person)\\b/.test(normalizedQuestion)) {
+    return NextResponse.json({ reply: "I can't directly notify the team from this chat. Please select “Leave an inquiry” above and submit your contact details and request, or message Johden on WhatsApp at https://wa.me/256702846597. I'll only confirm an inquiry has been sent after the form reports successful submission." });
+  }
+  if (/\\b(template|company profile|company profile copy|business strategy template)\\b/.test(normalizedQuestion)) {
+    return NextResponse.json({ reply: "I can't confirm that a downloadable template or company profile is available to share here. Please request the specific document through the “Leave an inquiry” tab or contact Johden on WhatsApp at https://wa.me/256702846597, and the team can confirm availability." });
+  }
+
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
   const apiToken = process.env.CLOUDFLARE_API_TOKEN;
   if (!accountId || !apiToken) return NextResponse.json({ error: "The AI reply service is not configured yet. Please add the Cloudflare Workers AI Account ID and API token to the Preview environment. You can still leave an inquiry for the Johden team.", code: "AI_NOT_CONFIGURED" }, { status: 503 });
