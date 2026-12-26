@@ -69,6 +69,11 @@ export async function POST(request: NextRequest) {
   const latestUserMessage = [...messages].reverse().find((message) => message.role === "user")?.content.trim() ?? "";
   const normalizedQuestion = latestUserMessage.toLowerCase().replace(/[“”"]/g, "").replace(/\s+/g, " ");
 
+  // Handle greetings locally; do not let the language model turn a simple greeting into a scenario transcript.
+  if (/^(hi|hello|hey|good morning|good afternoon|good evening|how are you)[!.?, ]*$/i.test(normalizedQuestion)) {
+    return NextResponse.json({ reply: "Hi! Welcome to Johden Business Consultancy Services. How can I help you today? You can ask about our services or tell me what you need help with." });
+  }
+
   // Use deterministic answers for core business facts so the assistant cannot invent offers or claim it contacted staff.
   if (/\b(what services|which services|services does johden offer|tell me about johden.?s services|what do you do)\b/.test(normalizedQuestion)) {
     return NextResponse.json({ reply: "Johden offers six main service areas: Business Consultancy (business plans, feasibility studies, strategy and proposals); Marketing & Branding (brand identity, digital marketing and social media); Software & Technology (websites, business applications, CRM, billing systems and automation); Research & Analytics (research design, data analysis, monitoring and evaluation); Creative & Corporate (company profiles, reports, presentations and event branding); and Business Support (documentation, tender support and process improvement). Which area would you like help with?" });
@@ -127,7 +132,11 @@ export async function POST(request: NextRequest) {
       : typeof data?.result?.choices?.[0]?.message?.content === "string"
         ? data.result.choices[0].message.content.trim()
         : "";
-    return NextResponse.json({ reply: reply || "I'm sorry, I couldn't prepare an answer just now. Please leave an inquiry for our team." });
+    const looksLikeTranscriptOrQuiz = /\\b(visitor:|johden assistant:|answer is:|what will you do\\?|^[A-Z]\\) )/im.test(reply) || (reply.match(/\\banswer is\\b/gi)?.length ?? 0) > 1;
+    const safeReply = looksLikeTranscriptOrQuiz
+      ? "I’m sorry, I didn’t understand that properly. Please ask me one question at a time about Johden’s services, or use “Leave an inquiry” to contact our team."
+      : reply;
+    return NextResponse.json({ reply: safeReply || "I'm sorry, I couldn't prepare an answer just now. Please leave an inquiry for our team." });
   } catch {
     return NextResponse.json({ error: "The assistant is temporarily unavailable. Please leave an inquiry for the Johden team." }, { status: 502 });
   }
