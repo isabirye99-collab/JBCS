@@ -89,7 +89,7 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  const messages = Array.isArray(body.messages) ? body.messages.slice(-12) : [];
+  const messages = Array.isArray(body.messages) ? body.messages.slice(-40) : [];
   if (body.action === "confirm_chat_inquiry") {
     const transcript = messages.map((m) => (m.role === "user" ? "Visitor: " : "Johden Assistant: ") + m.content).join("\n").slice(0, 12000);
     const visitorText = messages.filter((m) => m.role === "user").map((m) => m.content).join("\n");
@@ -101,9 +101,12 @@ export async function POST(request: NextRequest) {
       /\bname\s*:\s*([A-Za-z][A-Za-z .'-]{1,80})/i,
     ];
     let name = "";
-    for (const pattern of namePatterns) {
-      const match = visitorText.match(pattern);
-      if (match?.[1]) { name = match[1].split(/[,.!?\n]/)[0].trim(); break; }
+    for (const line of visitorText.split(/\n/)) {
+      for (const pattern of namePatterns) {
+        const match = line.match(pattern);
+        if (match?.[1]) { name = match[1].split(/[,.!?]/)[0].trim(); break; }
+      }
+      if (name) break;
     }
     if (!name) return NextResponse.json({ reply: "Before I send this inquiry, what is your full name?" });
     if (!phone) return NextResponse.json({ reply: "Thank you. What phone number or WhatsApp number can our team use to reach you?" });
