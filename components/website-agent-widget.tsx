@@ -1,12 +1,14 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { usePathname } from "next/navigation";
 import { MessageCircle, X, Send, Headset, ArrowLeft, LoaderCircle } from "lucide-react";
 
 type Message = { role: "user" | "assistant"; content: string };
 const welcome: Message = { role: "assistant", content: "Hello! Welcome to Johden Business Consultancy Services. I can help with general questions or take an inquiry for the team. What would you like help with?" };
 
 export default function WebsiteAgentWidget() {
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<"chat" | "inquiry">("chat");
   const [messages, setMessages] = useState<Message[]>([welcome]);
@@ -14,6 +16,10 @@ export default function WebsiteAgentWidget() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [form, setForm] = useState({ name: "", email: "", phone: "", message: "" });
+
+  // This shared app also hosts the private Finance workspace and admin tools.
+  // Keep the public website assistant off internal/product workspace routes.
+  if (pathname.startsWith("/workspace") || pathname.startsWith("/api") || pathname.startsWith("/admin") || pathname === "/login") return null;
 
   async function sendMessage(event?: FormEvent) {
     event?.preventDefault();
