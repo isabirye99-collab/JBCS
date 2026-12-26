@@ -16,6 +16,7 @@ export default function WebsiteAgentWidget() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [form, setForm] = useState({ name: "", email: "", phone: "", message: "" });
+  const [rememberDetails, setRememberDetails] = useState(false);
 
   // This shared app also hosts the private Finance workspace and admin tools.
   // Keep the public website assistant off internal/product workspace routes.
@@ -40,11 +41,12 @@ export default function WebsiteAgentWidget() {
   async function submitInquiry(event: FormEvent) {
     event.preventDefault(); if (busy) return; setBusy(true); setNotice("");
     try {
-      const response = await fetch("/api/website-agent", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "inquiry", ...form }) });
+      const response = await fetch("/api/website-agent", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "inquiry", ...form, rememberDetails }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "We could not submit your inquiry.");
       setNotice(data.message || "Your inquiry has been sent.");
       setForm({ name: "", email: "", phone: "", message: "" });
+      setRememberDetails(false);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Please try again.");
     } finally { setBusy(false); }
@@ -66,9 +68,10 @@ export default function WebsiteAgentWidget() {
         <label>Email address<input type="email" maxLength={200} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="name@example.com"/></label>
         <label>Phone / WhatsApp<input maxLength={60} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+256…"/></label>
         <label>How can we help?<textarea required minLength={5} maxLength={4000} rows={3} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} placeholder="Tell us about your inquiry…"/></label>
+        <label className="ja-memory-consent"><input type="checkbox" checked={rememberDetails} onChange={(e) => setRememberDetails(e.target.checked)} /> Remember my details and inquiry history for future website or WhatsApp support. This is optional and does not sign me up for marketing messages.</label>
         <button className="ja-submit" type="submit" disabled={busy}>{busy ? <LoaderCircle size={16} className="ja-spin"/> : null} Send inquiry</button>
         {notice && <p className="ja-notice" role="status">{notice}</p>}
-        <small>By submitting, you agree that Johden may use these details to respond to your inquiry.</small>
+        <small>By submitting, you agree that Johden may use these details to respond to your inquiry. Persistent memory is saved only if you tick the optional box.</small>
       </form>}
       <footer className="ja-footer">Johden Business Consultancy Services</footer>
     </section>}
