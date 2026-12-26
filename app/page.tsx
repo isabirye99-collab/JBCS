@@ -1,6 +1,13 @@
 import Image from "next/image";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 
-export default function Home() {
+export default async function Home() {
+  const host = (await headers()).get("host")?.split(":")[0].toLowerCase();
+  if (host === "finance.johden.com") {
+    redirect("/login?next=%2Fworkspace%2Ffinance");
+  }
+
   return (
     <main className="home-page">
       <header className="site-header">
