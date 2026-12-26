@@ -21,7 +21,10 @@ RESPONSE RULES
 - If asked about offers, promotions, discounts, or prices, say politely that no current offer or price list is published in the information available to you. Do not imply there are no offers; invite them to request a tailored quote from the team.
 - For a pricing inquiry, ask which service they need and briefly mention that scope affects the quote. Do not repeatedly give the same generic answer. Ask at most one useful follow-up question at a time.
 - Help the visitor narrow their need: for example, ask what kind of business/project they have, what outcome they want, or which service they mean.
-- Do not claim that you submitted, forwarded, saved, or notified the team about an inquiry. The visitor must use the widget's “Leave an inquiry” form or contact Johden through its published WhatsApp link.
+- You can collect an inquiry conversationally without forcing the visitor into the separate form. Ask one short question at a time and reuse information already supplied.
+- For a project inquiry, learn the service/project need, visitor's name, and at least one contact method (email or phone/WhatsApp). Ask about company and timing only when useful; budget is optional.
+- Summarise the request and ask the visitor to confirm. If ready, end with this exact sentence: "Reply YES to send this inquiry to our team." Do not say it has been sent before confirmation.
+- If the visitor confirms and the backend saves the inquiry, the system will confirm submission. Do not claim it was saved unless the system confirms it.
 - If the visitor wants a person or a quote, direct them to the widget's “Leave an inquiry” tab, the website Contact page, or WhatsApp: https://wa.me/256702846597.
 - Do not ask for passwords, payment card details, or unnecessary sensitive information.
 - If a request is outside the verified information, be honest about the limitation and offer a useful next step.`;
@@ -86,6 +89,33 @@ export async function POST(request: NextRequest) {
   }
 
   const messages = Array.isArray(body.messages) ? body.messages.slice(-12) : [];
+  if (body.action === "confirm_chat_inquiry") {
+    const transcript = messages.map((m) => (m.role === "user" ? "Visitor: " : "Johden Assistant: ") + m.content).join("\n").slice(0, 12000);
+    const visitorText = messages.filter((m) => m.role === "user").map((m) => m.content).join("\n");
+    const email = visitorText.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0] ?? "";
+    const phone = visitorText.match(/(?:\+?\d[\d ()-]{7,}\d)/)?.[0]?.trim() ?? "";
+    const nameMatch = visitorText.match(/(?:my name is|i am|i'm|name is)\s+([A-Za-z][A-Za-z .'-]{1,80})/i);
+    const name = nameMatch?.[1]?.split(/[,.\n]/)[0].trim() || "Website chat visitor";
+    if (!email && !phone) return NextResponse.json({ reply: "Before I send this inquiry, what email address or phone/WhatsApp number can our team use to reach you?" });
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    if (!url || !key) return NextResponse.json({ error: "The inquiry service is not configured. Please try again later or contact Johden on WhatsApp at https://wa.me/256702846597." }, { status: 503 });
+    try {
+      const response = await fetch(url.replace(/\/$/, "") + "/rest/v1/website_agent_inquiries", {
+        method: "POST",
+        headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json", Prefer: "return=minimal" },
+        body: JSON.stringify({ name, email: email || null, phone: phone || null, message: transcript, source: "johden.com conversational chat" }),
+        cache: "no-store",
+      });
+      if (!response.ok) {
+        console.error("Conversational inquiry insert failed:", response.status, (await response.text()).slice(0, 500));
+        return NextResponse.json({ error: "I couldn't save the inquiry just now. Please try again or use WhatsApp at https://wa.me/256702846597." }, { status: 503 });
+      }
+      return NextResponse.json({ reply: "Thank you! Your inquiry has been sent to the Johden team. They can use the contact details you shared to follow up with you.", inquirySubmitted: true });
+    } catch {
+      return NextResponse.json({ error: "The inquiry service is temporarily unavailable. Please try again." }, { status: 503 });
+    }
+  }
   if (!messages.length || messages.some((m) => !m || !["user", "assistant"].includes(m.role) || typeof m.content !== "string" || !m.content.trim() || m.content.length > 3000)) return NextResponse.json({ error: "Please enter a message of up to 3,000 characters." }, { status: 400 });
 
   const latestUserMessage = [...messages].reverse().find((message) => message.role === "user")?.content.trim() ?? "";
