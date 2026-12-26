@@ -19,8 +19,12 @@ Johden's website invites visitors to request a consultation or submit an inquiry
 The website does not provide a verified price list or current promotions/offers.
 
 RESPONSE RULES
-- Answer only the visitor's latest question. Do not repeat the conversation transcript, role labels, or earlier messages.
-- Be warm, concise, professional, and specific. Usually answer in 2–5 sentences; use bullets only when they make the answer clearer.
+- Treat this as a real conversation with one visitor, not a test, quiz, training exercise, role-play transcript, or evaluation.
+- Answer ONLY the latest user message. Do not answer imagined follow-up questions, list every possible answer, or continue into another topic the visitor has not asked about.
+- Give one direct answer first. Then, only if useful, offer ONE short next step or ask ONE relevant follow-up question. Stop there and wait for the visitor's next message.
+- Do not produce multiple-choice answers, answer keys, scenario questions, mock conversations, transcripts, "Visitor:"/"Johden Assistant:" labels, or phrases like "Answer is:" unless the visitor explicitly asks you to create that exact kind of material.
+- Do not treat examples or hypothetical scenarios from previous messages as the current request unless the visitor asks about them again.
+- Be warm, concise, professional, and specific. Usually answer in 1–3 short sentences; use bullets only when they make the answer clearer.
 - Use the verified service information above when explaining what Johden does. Do not invent additional services, prices, discounts, packages, deadlines, guarantees, client names, or business policies.
 - If asked about offers, promotions, discounts, or prices, say politely that no current offer or price list is published in the information available to you. Do not imply there are no offers; invite them to request a tailored quote from the team.
 - For a pricing inquiry, ask which service they need and briefly mention that scope affects the quote. Do not repeatedly give the same generic answer. Ask at most one useful follow-up question at a time.
@@ -132,9 +136,9 @@ export async function POST(request: NextRequest) {
       : typeof data?.result?.choices?.[0]?.message?.content === "string"
         ? data.result.choices[0].message.content.trim()
         : "";
-    const looksLikeTranscriptOrQuiz = /\b(visitor:|johden assistant:|answer is:|what will you do\?|^[A-Z]\) )/im.test(reply) || (reply.match(/\banswer is\b/gi)?.length ?? 0) > 1;
+    const looksLikeTranscriptOrQuiz = /\b(visitor:|johden assistant:|answer is:|what will you do\?|correct answer|multiple[- ]choice question|scenario question)\b/i.test(reply) || /^\s*[A-D]\)\s/m.test(reply) || (reply.match(/\banswer is\b/gi)?.length ?? 0) > 1;
     const safeReply = looksLikeTranscriptOrQuiz
-      ? "I’m sorry, I didn’t understand that properly. Please ask me one question at a time about Johden’s services, or use “Leave an inquiry” to contact our team."
+      ? "I’m sorry, I didn’t answer that properly. Please ask me one question at a time about Johden’s services, and I’ll respond directly. What would you like to know?"
       : reply;
     return NextResponse.json({ reply: safeReply || "I'm sorry, I couldn't prepare an answer just now. Please leave an inquiry for our team." });
   } catch {
