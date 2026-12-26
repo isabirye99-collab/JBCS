@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { MessageCircle, X, Send, Headset, ArrowLeft, LoaderCircle } from "lucide-react";
 
@@ -10,6 +10,8 @@ const welcome: Message = { role: "assistant", content: "Hello! Welcome to Johden
 export default function WebsiteAgentWidget() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [showWelcomeHint, setShowWelcomeHint] = useState(false);
+  useEffect(() => { const timer = window.setTimeout(() => setShowWelcomeHint(true), 2200); return () => window.clearTimeout(timer); }, []);
   const [mode, setMode] = useState<"chat" | "inquiry">("chat");
   const [messages, setMessages] = useState<Message[]>([welcome]);
   const [draft, setDraft] = useState("");
@@ -29,7 +31,9 @@ export default function WebsiteAgentWidget() {
     const next: Message[] = [...messages, { role: "user", content }];
     setMessages(next); setDraft(""); setBusy(true); setNotice("");
     try {
-      const response = await fetch("/api/website-agent", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: next.slice(1).map(({ role, content }) => ({ role, content })) }) });
+      const affirmative = /^(yes|yes please|okay|ok|confirm|confirmed|please do|send it|go ahead|that is correct)[!. ]*$/i.test(content);
+      const awaitingInquiryConfirmation = messages.some((message) => message.role === "assistant" && /reply YES to send this inquiry to our team/i.test(message.content));
+      const response = await fetch("/api/website-agent", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: next.slice(1).map(({ role, content }) => ({ role, content })), ...(affirmative && awaitingInquiryConfirmation ? { action: "confirm_chat_inquiry" } : {}) }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "The assistant is temporarily unavailable.");
       setMessages((current) => [...current, { role: "assistant", content: data.reply }]);
@@ -53,6 +57,7 @@ export default function WebsiteAgentWidget() {
   }
 
   return <div className="ja-widget-root">
+    {!open && showWelcomeHint && <div className="ja-welcome-hint" role="status"><span>Hello! 👋 Welcome to Johden. Can I help you today?</span><button type="button" onClick={() => setShowWelcomeHint(false)} aria-label="Dismiss welcome message"><X size={14}/></button></div>}
     {open && <section className="ja-panel" aria-label="Johden support assistant">
       <header className="ja-header"><div className="ja-avatar"><Headset size={20}/></div><div className="ja-heading"><strong>Johden Assistant</strong><span><i/> Here to help with inquiries</span></div><button type="button" className="ja-icon-button" onClick={() => setOpen(false)} aria-label="Close chat"><X size={19}/></button></header>
       <nav className="ja-tabs"><button type="button" className={mode === "chat" ? "active" : ""} onClick={() => { setMode("chat"); setNotice(""); }}>Ask a question</button><button type="button" className={mode === "inquiry" ? "active" : ""} onClick={() => { setMode("inquiry"); setNotice(""); }}>Leave an inquiry</button></nav>
@@ -75,6 +80,6 @@ export default function WebsiteAgentWidget() {
       </form>}
       <footer className="ja-footer">Johden Business Consultancy Services</footer>
     </section>}
-    <button type="button" className={`ja-launcher ${open ? "is-open" : ""}`} onClick={() => setOpen(!open)} aria-label={open ? "Close Johden assistant" : "Chat with Johden"} aria-expanded={open}>{open ? <X size={23}/> : <><MessageCircle size={22}/><span>Chat with us</span></>}</button>
+    <button type="button" className={`ja-launcher ${open ? "is-open" : ""}`} onClick={() => { setOpen(!open); setShowWelcomeHint(false); }} aria-label={open ? "Close Johden assistant" : "Chat with Johden"} aria-expanded={open}>{open ? <X size={23}/> : <><MessageCircle size={22}/><span>Chat with us</span></>}</button>
   </div>;
 }
