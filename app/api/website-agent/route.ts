@@ -82,8 +82,8 @@ export async function POST(request: NextRequest) {
   if (/\b(pass on|forward|send my inquiry|tell the team|contact the team|speak to someone|talk to a person)\b/.test(normalizedQuestion)) {
     return NextResponse.json({ reply: "I can't directly notify the team from this chat. Please select “Leave an inquiry” above and submit your contact details and request, or message Johden on WhatsApp at https://wa.me/256702846597. I'll only confirm an inquiry has been sent after the form reports successful submission." });
   }
-  if (/\\b(business plan|startup plan|plan for my startup)\\b/.test(normalizedQuestion)) {
-    const isMultipleChoice = /\\bwhat will you do\\b|\\banswer\\s*:/i.test(latestUserMessage) && /\\b(invite the visitor to leave an inquiry|leave an inquiry)\\b/i.test(latestUserMessage);
+  if (/\b(business plan|startup plan|plan for my startup)\b/.test(normalizedQuestion)) {
+    const isMultipleChoice = /\bwhat will you do\b|\banswer\s*:/i.test(latestUserMessage) && /\b(invite the visitor to leave an inquiry|leave an inquiry)\b/i.test(latestUserMessage);
     return NextResponse.json({ reply: isMultipleChoice
       ? "B) Invite the visitor to leave an inquiry. Johden can help develop a business plan tailored to the startup, but the assistant should not promise a delivery time, invent a price, or claim an inquiry was submitted. Ask the visitor to use the “Leave an inquiry” tab."
       : "Johden can help develop a business plan tailored to your startup, including its market, products or services, operations, and financial projections. I can’t create a verified, project-specific plan without learning about your business, and I can’t promise a price or delivery time. Please select “Leave an inquiry” so the team can discuss your requirements, or tell me briefly what your startup will do."
