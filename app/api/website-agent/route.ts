@@ -94,7 +94,7 @@ export async function POST(request: NextRequest) {
     const visitorText = messages.filter((m) => m.role === "user").map((m) => m.content).join("\n");
     const email = visitorText.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0] ?? "";
     const phone = visitorText.match(/(?:\+?\d[\d ()-]{7,}\d)/)?.[0]?.trim() ?? "";
-    const nameMatch = visitorText.match(/(?:my name is|i am|i'm|name is)\s+([A-Za-z][A-Za-z .'-]{1,80})/i);
+    const nameMatch = visitorText.match(/(?:my name is|name is)\s+([A-Za-z][A-Za-z .'-]{1,80})/i);
     const name = nameMatch?.[1]?.split(/[,.\n]/)[0].trim() || "Website chat visitor";
     if (!email && !phone) return NextResponse.json({ reply: "Before I send this inquiry, what email address or phone/WhatsApp number can our team use to reach you?" });
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
