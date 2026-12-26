@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import PWARegister from "@/components/pwa/PWARegister";
 import "./globals.css";
+import "./website-agent.css";
+import WebsiteAgentWidget from "@/components/website-agent-widget";
 import "./finance/finance.css";
 import "./workspace/finance/finance.css";
 
@@ -38,6 +40,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body>
         <PWARegister />
         {children}
+        <WebsiteAgentWidget />
       </body>
     </html>
   );
