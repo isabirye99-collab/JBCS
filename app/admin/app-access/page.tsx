@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 type StaffUser = { id: string; email: string; full_name?: string; created_at?: string | null; last_sign_in_at?: string | null; banned_until?: string | null };
-type App = { id: string; slug: string; name: string; app_url: string | null; description: string | null; is_active: boolean; sort_order: number };
+type App = { id: string; slug: string; name: string; app_url: string | null; description: string | null; is_active: boolean; is_ready: boolean; sort_order: number };
 type Assignment = { id: string; user_id: string; application_id: string; role: string; is_active: boolean; granted_at: string; application?: { slug: string; name: string } | null };
 
 const CRM_ROLES = [
@@ -176,8 +176,8 @@ export default function ApplicationAccessPage() {
           <p>Enable an application only after its deployment, authentication and data permissions are verified.</p>
           <div className="admin-list">
             {applications.map(app => <article className="admin-list-item" key={app.id}>
-              <div className="admin-list-copy"><strong>{app.name}</strong><span>{app.description || app.slug}</span><small className={app.is_active ? "admin-status approved" : "admin-status pending"}>{app.is_active ? "Enabled" : "Disabled"}</small></div>
-              {app.slug === "finance" ? <span className="admin-status approved">Protected · active</span> : <button className={app.is_active ? "danger" : "secondary"} onClick={() => void toggleApplication(app)}>{app.is_active ? "Disable" : "Enable"}</button>}
+              <div className="admin-list-copy"><strong>{app.name}</strong><span>{app.description || app.slug}</span><small className={app.is_active ? "admin-status approved" : "admin-status pending"}>{app.is_active ? "Enabled" : app.is_ready ? "Disabled · ready" : "Disabled · not verified"}</small></div>
+              {app.slug === "finance" ? <span className="admin-status approved">Protected · active</span> : <button className={app.is_active ? "danger" : "secondary"} disabled={!app.is_active && !app.is_ready} title={!app.is_active && !app.is_ready ? "Deployment, authentication, database and access checks must pass first." : undefined} onClick={() => void toggleApplication(app)}>{app.is_active ? "Disable" : app.is_ready ? "Enable" : "Not ready"}</button>}
             </article>)}
           </div>
         </div>
