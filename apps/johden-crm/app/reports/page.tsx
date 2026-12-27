@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
-import { ALL_CRM_MODULES, getEffectiveModules, type CrmModule } from "@/lib/permissions";
+import { createClient } from "@crm/lib/supabase/client";
+import { ALL_CRM_MODULES, getEffectiveModules, type CrmModule } from "@crm/lib/permissions";
 
 type Profile = { id: string; full_name: string | null; role: string | null; module_permissions: string[] | null };
 type ReportCard = { title: string; description: string; href: string; module: CrmModule; tag: string; icon: string };
