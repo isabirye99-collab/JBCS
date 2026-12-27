@@ -1,13 +1,11 @@
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
-import MobileInstallPrompt from "../components/MobileInstallPrompt";
-import CRMLayout from "../components/CRMLayout";
+import CrmShell from "../components/CrmShell";
 
 export const metadata: Metadata = {
   title: "Johden CRM | Business & Customer Management",
   description:
     "A secure, all-in-one customer relationship management workspace for businesses and organizations.",
-  manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
@@ -31,8 +29,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        <CRMLayout>{children}</CRMLayout>
-        <MobileInstallPrompt />
+        <CrmShell>{children}</CrmShell>
       </body>
     </html>
   );
