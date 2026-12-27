@@ -10,6 +10,7 @@ create table if not exists public.jbcs_applications (
   app_url text,
   description text,
   is_active boolean not null default false,
+  is_ready boolean not null default false,
   sort_order integer not null default 100,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -98,11 +99,11 @@ create policy jbcs_user_app_access_manage_admin
 revoke all on public.jbcs_applications, public.jbcs_platform_admins, public.jbcs_user_app_access from anon;
 grant select, insert, update, delete on public.jbcs_applications, public.jbcs_platform_admins, public.jbcs_user_app_access to authenticated, service_role;
 
-insert into public.jbcs_applications (slug, name, app_url, description, is_active, sort_order)
+insert into public.jbcs_applications (slug, name, app_url, description, is_active, is_ready, sort_order)
 values
-  ('finance', 'Finance', 'https://finance.johden.com', 'JBCS finance and accounting', true, 10),
-  ('crm', 'CRM', 'https://crm.johden.com', 'Customer relationship management', false, 20),
-  ('ai', 'Johden AI', null, 'AI business assistant and automation', false, 30),
-  ('clinic', 'Clinic', null, 'Clinic operations and records', false, 40),
-  ('rentals', 'Rentals', null, 'Property, tenant and rental management', false, 50)
+  ('finance', 'Finance', 'https://finance.johden.com', 'JBCS finance and accounting', true, true, 10),
+  ('crm', 'CRM', 'https://crm.johden.com', 'Customer relationship management', false, false, 20),
+  ('ai', 'Johden AI', null, 'AI business assistant and automation', false, false, 30),
+  ('clinic', 'Clinic', null, 'Clinic operations and records', false, false, 40),
+  ('rentals', 'Rentals', null, 'Property, tenant and rental management', false, false, 50)
 on conflict (slug) do nothing;
