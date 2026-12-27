@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { createClient } from "@crm/lib/supabase/client";
 
 type SourceResponse = {
   id: string; admission_id: string | null; ciu_number: string | null; student_name: string; student_phone: string | null;
