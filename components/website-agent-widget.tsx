@@ -1,15 +1,15 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { MessageCircle, X, Send, Headset, ArrowLeft, LoaderCircle } from "lucide-react";
 
 type Message = { role: "user" | "assistant"; content: string };
-const welcome: Message = { role: "assistant", content: "Hello! Welcome to Johden Business Consultancy Services. I can help with general questions or take an inquiry for the team. What would you like help with?" };
+const welcome: Message = { role: "assistant", content: "Hello! Welcome to Johden Business Consultancy Services. Would you like help with a service, quote, or another business need? You can tell me here, and I can collect your details for the team." };
 
 export default function WebsiteAgentWidget() {
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false);\n  const [intakeStep, setIntakeStep] = useState(0);\n  const [chatInquiry, setChatInquiry] = useState({ name: "", phone: "", email: "", message: "" });\n\n  useEffect(() => {\n    try { if (!sessionStorage.getItem("johden-agent-welcomed")) { setOpen(true); sessionStorage.setItem("johden-agent-welcomed", "1"); } } catch { setOpen(true); }\n  }, []);
   const [mode, setMode] = useState<"chat" | "inquiry">("chat");
   const [messages, setMessages] = useState<Message[]>([welcome]);
   const [draft, setDraft] = useState("");
@@ -55,12 +55,12 @@ export default function WebsiteAgentWidget() {
   return <div className="ja-widget-root">
     {open && <section className="ja-panel" aria-label="Johden support assistant">
       <header className="ja-header"><div className="ja-avatar"><Headset size={20}/></div><div className="ja-heading"><strong>Johden Assistant</strong><span><i/> Here to help with inquiries</span></div><button type="button" className="ja-icon-button" onClick={() => setOpen(false)} aria-label="Close chat"><X size={19}/></button></header>
-      <nav className="ja-tabs"><button type="button" className={mode === "chat" ? "active" : ""} onClick={() => { setMode("chat"); setNotice(""); }}>Ask a question</button><button type="button" className={mode === "inquiry" ? "active" : ""} onClick={() => { setMode("inquiry"); setNotice(""); }}>Leave an inquiry</button></nav>
+
       {mode === "chat" ? <>
         <div className="ja-messages" aria-live="polite">{messages.map((message, index) => <div key={index} className={`ja-message ${message.role === "user" ? "from-user" : "from-agent"}`}>{message.content}</div>)}{busy && <div className="ja-message from-agent ja-loading"><LoaderCircle size={15} className="ja-spin"/> Thinking…</div>}</div>
         {notice && <p className="ja-notice" role="status">{notice}</p>}
         <form className="ja-composer" onSubmit={sendMessage}><input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Type your question…" maxLength={3000} aria-label="Your question"/><button type="submit" disabled={busy || !draft.trim()} aria-label="Send message"><Send size={17}/></button></form>
-        <button type="button" className="ja-inline-link" onClick={() => { setMode("inquiry"); setNotice(""); }}><Headset size={14}/> Prefer a person? Leave your details</button>
+        <button type="button" className="ja-inline-link" onClick={() => { setMode("chat"); setIntakeStep(1); setMessages((current) => [...current, { role: "assistant", content: "Of course. I can pass your request to the Johden team. First, what is your full name?" }]); setNotice(""); }}><Headset size={14}/> Speak to the team</button>
       </> : <form className="ja-inquiry-form" onSubmit={submitInquiry}>
         <button type="button" className="ja-back" onClick={() => { setMode("chat"); setNotice(""); }}><ArrowLeft size={14}/> Back to chat</button>
         <p>Tell us a little about what you need. The Johden team can follow up with you.</p>
