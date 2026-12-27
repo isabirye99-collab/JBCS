@@ -90,23 +90,46 @@ export async function POST(request: NextRequest) {
   }
 
   const messages = Array.isArray(body.messages) ? body.messages.slice(-40) : [];
+  if (!messages.length || messages.some((m) => !m || !["user", "assistant"].includes(m.role) || typeof m.content !== "string" || !m.content.trim() || m.content.length > 3000)) {
+    return NextResponse.json({ error: "Please enter a message of up to 3,000 characters." }, { status: 400 });
+  }
+
   if (body.action === "confirm_chat_inquiry") {
+    const lastUserMessage = [...messages].reverse().find((m) => m.role === "user")?.content.trim() ?? "";
+    const lastAssistantMessage = [...messages].reverse().find((m) => m.role === "assistant")?.content ?? "";
+    const affirmative = /^(yes|yes please|okay|ok|confirm|confirmed|please do|send it|go ahead|that is correct)[!. ]*$/i.test(lastUserMessage);
+    if (!affirmative || !/reply YES to send this inquiry to our team/i.test(lastAssistantMessage)) {
+      return NextResponse.json({ error: "Please reply YES to the inquiry summary before submitting it." }, { status: 400 });
+    }
+
     const transcript = messages.map((m) => (m.role === "user" ? "Visitor: " : "Johden Assistant: ") + m.content).join("\n").slice(0, 12000);
-    const visitorText = messages.filter((m) => m.role === "user").map((m) => m.content).join("\n");
+    const userMessages = messages.filter((m) => m.role === "user");
+    const visitorText = userMessages.map((m) => m.content).join("\n");
     const email = visitorText.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0] ?? "";
     const phone = visitorText.match(/(?:\+?\d[\d ()-]{7,}\d)/)?.[0]?.trim() ?? "";
     const namePatterns = [
-      /(?:my name is|name is|i am|i'm|this is)\s+([A-Za-z][A-Za-z .'-]{1,80})/i,
-      /([A-Za-z][A-Za-z .'-]{1,80})\s+is my name\b/i,
-      /\bname\s*:\s*([A-Za-z][A-Za-z .'-]{1,80})/i,
+      /(?:my name is|name is|i am|i'm|this is)\s+([\p{L}][\p{L} .'-]{1,100})/iu,
+      /([\p{L}][\p{L} .'-]{1,100})\s+is my name\b/iu,
+      /\bname\s*:\s*([\p{L}][\p{L} .'-]{1,100})/iu,
     ];
     let name = "";
-    for (const line of visitorText.split(/\n/)) {
+    for (const message of userMessages) {
       for (const pattern of namePatterns) {
-        const match = line.match(pattern);
+        const match = message.content.match(pattern);
         if (match?.[1]) { name = match[1].split(/[,.!?]/)[0].trim(); break; }
       }
       if (name) break;
+    }
+    // Visitors commonly answer "What is your full name?" with just their name.
+    // Accept that bare answer only when it follows the assistant's name question.
+    if (!name) {
+      for (let i = 1; i < messages.length; i++) {
+        if (messages[i].role !== "user" || messages[i - 1].role !== "assistant") continue;
+        if (!/full name|what(?:'s| is) your name/i.test(messages[i - 1].content)) continue;
+        const candidate = messages[i].content.trim().split(/[,.!?]/)[0].trim();
+        const validName = /^[\p{L}][\p{L} .'-]{1,118}$/u.test(candidate) && candidate.split(/\s+/).length >= 2;
+        if (validName) { name = candidate; break; }
+      }
     }
     if (!name) return NextResponse.json({ reply: "Before I send this inquiry, what is your full name?" });
     if (!phone) return NextResponse.json({ reply: "Thank you. What phone number or WhatsApp number can our team use to reach you?" });
@@ -130,8 +153,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "The inquiry service is temporarily unavailable. Please try again." }, { status: 503 });
     }
   }
-  if (!messages.length || messages.some((m) => !m || !["user", "assistant"].includes(m.role) || typeof m.content !== "string" || !m.content.trim() || m.content.length > 3000)) return NextResponse.json({ error: "Please enter a message of up to 3,000 characters." }, { status: 400 });
-
   const latestUserMessage = [...messages].reverse().find((message) => message.role === "user")?.content.trim() ?? "";
   const normalizedQuestion = latestUserMessage.toLowerCase().replace(/[“”"]/g, "").replace(/\s+/g, " ");
 
