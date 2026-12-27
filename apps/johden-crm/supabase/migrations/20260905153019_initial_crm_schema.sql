@@ -53,7 +53,8 @@ alter table crm.audit_logs enable row level security;
 
 create or replace function crm.is_admin_or_manager() returns boolean language sql stable security definer set search_path = crm, public as $$ select exists (select 1 from crm.profiles where id = auth.uid() and role in ('super_admin','admin','manager')); $$;
 create policy profiles_self_or_manager on crm.profiles for select to authenticated using (id = auth.uid() or crm.is_admin_or_manager());
-create policy profiles_update_manager on crm.profiles for update to authenticated using (id = auth.uid() or crm.is_admin_or_manager()) with check (id = auth.uid() or crm.is_admin_or_manager());
+-- Only CRM administrators/managers may update profile security fields. Users must not self-promote roles or reactivate accounts.
+create policy profiles_update_manager on crm.profiles for update to authenticated using (crm.is_admin_or_manager()) with check (crm.is_admin_or_manager());
 create policy org_read on crm.organizations for select to authenticated using (true);
 create policy org_write on crm.organizations for all to authenticated using (crm.is_admin_or_manager() or assigned_to = auth.uid()) with check (crm.is_admin_or_manager() or assigned_to = auth.uid());
 create policy contacts_read on crm.contacts for select to authenticated using (true);
