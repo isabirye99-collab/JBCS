@@ -108,7 +108,7 @@ export async function POST(request: NextRequest) {
     const email = visitorText.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0] ?? "";
     const phone = visitorText.match(/(?:\+?\d[\d ()-]{7,}\d)/)?.[0]?.trim() ?? "";
     const namePatterns = [
-      /(?:my name is|name is|i am|i'm|this is)\s+([\p{L}][\p{L} .'-]{1,100})/iu,
+      /(?:my name is|name is)\s+([\p{L}][\p{L} .'-]{1,100})/iu,
       /([\p{L}][\p{L} .'-]{1,100})\s+is my name\b/iu,
       /\bname\s*:\s*([\p{L}][\p{L} .'-]{1,100})/iu,
     ];
