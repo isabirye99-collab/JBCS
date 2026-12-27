@@ -166,7 +166,38 @@ export async function updateSession(request: NextRequest) {
     !profile.role ||
     profile.is_active !== true
   ) {
+    if (isLoginPage || isVerifyCodePage) return supabaseResponse;
     return redirectTo(request, "/login", "account_unavailable");
+  }
+
+  // The central JBCS application registry controls whether CRM is available,
+  // and each staff member must have an explicit CRM access assignment.
+  // These records live in the shared public schema; CRM operational tables
+  // are queried through the isolated crm schema.
+  const { data: crmApplication, error: applicationError } = await supabase
+    .schema("public")
+    .from("jbcs_applications")
+    .select("id, is_active")
+    .eq("slug", "crm")
+    .maybeSingle();
+
+  if (applicationError || !crmApplication || crmApplication.is_active !== true) {
+    if (isLoginPage || isVerifyCodePage) return supabaseResponse;
+    return redirectTo(request, "/login", "application_disabled");
+  }
+
+  const { data: crmAccess, error: accessError } = await supabase
+    .schema("public")
+    .from("jbcs_user_app_access")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("application_id", crmApplication.id)
+    .eq("is_active", true)
+    .maybeSingle();
+
+  if (accessError || !crmAccess) {
+    if (isLoginPage || isVerifyCodePage) return supabaseResponse;
+    return redirectTo(request, "/login", "application_access_required");
   }
 
   if (profile.must_change_password === true) {
