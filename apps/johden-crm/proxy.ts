@@ -4,7 +4,7 @@ import {
   hasModuleAccess,
   type CrmModule,
   type CrmRole,
-} from "@/lib/permissions";
+} from "@crm/lib/permissions";
 
 function getRequiredModule(pathname: string): CrmModule | null {
   const routes: [string, CrmModule][] = [
