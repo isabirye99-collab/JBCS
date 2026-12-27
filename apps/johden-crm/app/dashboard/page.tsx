@@ -2,10 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/client";
-import { useIntakeSelection } from "@/lib/use-intake-selection";
-import { isAdmissionStage, isEnrolledStage, normalizeRecruitmentStage } from "@/lib/student-enrolment-status";
-import type { CrmRole } from "@/lib/permissions";
+import { createClient } from "@crm/lib/supabase/client";
+import { useIntakeSelection } from "@crm/lib/use-intake-selection";
+import { isAdmissionStage, isEnrolledStage, normalizeRecruitmentStage } from "@crm/lib/student-enrolment-status";
+import type { CrmRole } from "@crm/lib/permissions";
 
 type Lead = {
   id: string;
