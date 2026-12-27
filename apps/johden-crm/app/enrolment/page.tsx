@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { createClient } from "@/lib/supabase/client";
-import { useIntakeSelection } from "@/lib/use-intake-selection";
-import { isAdmissionStage, isEnrolledStage } from "@/lib/student-enrolment-status";
+import { createClient } from "@crm/lib/supabase/client";
+import { useIntakeSelection } from "@crm/lib/use-intake-selection";
+import { isAdmissionStage, isEnrolledStage } from "@crm/lib/student-enrolment-status";
 
 type Lead = {
   id: string;
