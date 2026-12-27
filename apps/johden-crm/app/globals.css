@@ -27,6 +27,8 @@ html, body {
 
 body { overflow-x: hidden; }
 
+h1, h2, h3, h4, .crm-logo strong { font-family: "Manrope", ui-sans-serif, system-ui, sans-serif; }
+
 button, input, select, textarea { font: inherit; }
 
 button { cursor: pointer; }
