@@ -1,4 +1,6 @@
 -- Johden CRM isolated schema for the shared JBCS Supabase project.
+-- STATUS: core baseline only; do not apply until the remaining CRM tables,
+-- functions, and security policies have been ported and reviewed.
 -- Before applying remotely, add "crm" to the project's API exposed schemas.
 -- This migration intentionally does not create a global auth.users trigger:
 -- only staff explicitly granted CRM access should receive a CRM profile.
