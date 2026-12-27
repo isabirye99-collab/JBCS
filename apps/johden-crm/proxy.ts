@@ -215,5 +215,19 @@ export async function updateSession(request: NextRequest) {
   return supabaseResponse;
 }
 export async function proxy(request: NextRequest) {
-  return updateSession(request);
+  const response = await updateSession(request);
+
+  // Only rewrite successful "continue" responses. Auth redirects and errors
+  // must remain on the public CRM hostname and keep their original destination.
+  if (response.headers.get("x-middleware-next") !== "1") {
+    return response;
+  }
+
+  const destination = request.nextUrl.clone();
+  destination.pathname = `/_crm${request.nextUrl.pathname === "/" ? "" : request.nextUrl.pathname}`;
+  const rewritten = NextResponse.rewrite(destination, {
+    request: { headers: request.headers },
+  });
+  response.cookies.getAll().forEach((cookie) => rewritten.cookies.set(cookie));
+  return rewritten;
 }
