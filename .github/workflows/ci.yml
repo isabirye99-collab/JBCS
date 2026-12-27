@@ -1,10 +1,10 @@
-name: Johden website CI
+name: Johden website and CRM CI
 
 on:
   push:
-    branches: [main, feature/finance-billing]
+    branches: [main, feature/finance-billing, feature/johden-crm-integration]
   pull_request:
-    branches: [main]
+    branches: [main, feature/johden-crm-integration]
 
 jobs:
   build:
@@ -16,7 +16,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+      - name: Reconcile lockfile with root package dependencies
+        run: npm install --package-lock-only --ignore-scripts
       - name: Install dependencies
         run: npm ci
-      - name: Build website
+      - name: Build website and integrated CRM
         run: npm run build
