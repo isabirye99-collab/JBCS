@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { createClient } from "@crm/lib/supabase/client";
 
 // Redeploy trigger: retry Vercel after the previous build-rate-limit failure.
 
