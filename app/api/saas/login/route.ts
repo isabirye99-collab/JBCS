@@ -76,6 +76,7 @@ export async function POST(request: NextRequest) {
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
       path: "/",
+      domain: ".johden.com",
       maxAge: Math.min(
         Number(auth.expires_in) || 3600,
         60 * 60 * 24
@@ -96,6 +97,7 @@ export async function POST(request: NextRequest) {
         secure: process.env.NODE_ENV === "production",
         sameSite: "lax",
         path: "/",
+        domain: ".johden.com",
         maxAge: 60 * 60 * 24 * 30,
       });
     }
