@@ -224,7 +224,7 @@ export async function proxy(request: NextRequest) {
   }
 
   const destination = request.nextUrl.clone();
-  destination.pathname = `/_crm${request.nextUrl.pathname === "/" ? "" : request.nextUrl.pathname}`;
+  destination.pathname = `/crm-internal${request.nextUrl.pathname === "/" ? "" : request.nextUrl.pathname}`;
   const rewritten = NextResponse.rewrite(destination, {
     request: { headers: request.headers },
   });
