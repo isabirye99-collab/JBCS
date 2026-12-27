@@ -2,7 +2,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { createClient } from "@crm/lib/supabase/client";
 import {
   ALL_CRM_MODULES,
   MODULE_LABELS,
@@ -10,7 +10,7 @@ import {
   isValidCrmRole,
   type CrmModule,
   type CrmRole,
-} from "@/lib/permissions";
+} from "@crm/lib/permissions";
 
 type Profile = {
   id: string;
