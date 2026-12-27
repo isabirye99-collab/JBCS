@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { createClient } from "@crm/lib/supabase/client";
 
 type ImportBatch = { id: string; original_file_name: string; status: string; total_rows: number; intake_summary: Record<string, number>; created_at: string };
 type ImportRow = { id: string; sheet_name: string; source_row_number: number; intake_year: number | null; intake_month: number | null; intake_label: string; raw_data: Record<string, unknown>; row_issues: string[]; duplicate_key: string | null; publish_status: "pending" | "published" | "duplicate" | "skipped"; published_response_id: string | null; published_at: string | null };
