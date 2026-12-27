@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
-import { ALL_CRM_MODULES, MODULE_LABELS, getRoleModules, type CrmModule } from "@/lib/permissions";
+import { createClient } from "@crm/lib/supabase/client";
+import { ALL_CRM_MODULES, MODULE_LABELS, getRoleModules, type CrmModule } from "@crm/lib/permissions";
 
 type IntakeOption = { value: string; year: number; month: number; label: string };
 
