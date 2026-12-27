@@ -102,6 +102,7 @@ export async function updateSession(request: NextRequest) {
   }
 
   const supabase = createServerClient(supabaseUrl, supabaseKey, {
+    db: { schema: "crm" },
     cookies: {
       getAll() {
         return request.cookies.getAll();
