@@ -8,6 +8,7 @@ export async function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     {
+      db: { schema: "crm" },
       cookies: {
         getAll() {
           return cookieStore.getAll();
@@ -22,6 +23,6 @@ export async function createClient() {
           }
         },
       },
-    }
+    },
   );
 }
