@@ -248,6 +248,17 @@ export async function updateSession(request: NextRequest) {
 }
 export async function proxy(request: NextRequest) {
   const response = await updateSession(request);
+  const pathname = request.nextUrl.pathname;
+
+  // Static assets remain at their public paths; rewriting them under the
+  // internal dispatcher would break the CRM logo, fonts and uploaded media.
+  const isStaticAsset =
+    pathname.startsWith("/_next/") ||
+    pathname === "/favicon.ico" ||
+    pathname === "/robots.txt" ||
+    pathname === "/sitemap.xml" ||
+    /\\.(?:css|js|map|svg|png|jpe?g|gif|webp|ico|woff2?|ttf|otf)$/i.test(pathname);
+  if (isStaticAsset) return response;
 
   // Only rewrite successful "continue" responses. Auth redirects and errors
   // must remain on the public CRM hostname and keep their original destination.
