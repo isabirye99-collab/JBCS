@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 
 export const SAAS_SESSION_COOKIE = "johden_saas_session";
 
@@ -11,7 +11,12 @@ export function supabaseConfig() {
 }
 
 export async function getSaasSession() {
-  const token = (await cookies()).get(SAAS_SESSION_COOKIE)?.value;
+  // Native clients send their Supabase access token as a Bearer token.
+  // Browser sessions continue to use the existing secure HTTP-only cookie.
+  const cookieToken = (await cookies()).get(SAAS_SESSION_COOKIE)?.value;
+  const authorization = (await headers()).get("authorization") ?? "";
+  const bearerMatch = authorization.match(/^Bearer\s+([^\s]+)$/i);
+  const token = bearerMatch?.[1] || cookieToken;
   if (!token) return null;
   const { url, anonKey } = supabaseConfig();
   if (!url || !anonKey) return null;
@@ -43,7 +48,7 @@ export async function getWorkspaceForUser(userId: string) {
   const { url, serviceKey } = supabaseConfig();
   if (!url || !serviceKey) return null;
   const response = await fetch(
-    `${url}/rest/v1/workspace_members?user_id=eq.${encodeURIComponent(userId)}&is_active=eq.true&select:workspace_id,role,business_workspaces(id,name,slug,base_currency,is_active,workspace_subscriptions(status,billing_interval,billing_currency,trial_ends_at,current_period_ends_at))&limit=10`.replace("select:","select="),
+    `${url}/rest/v1/workspace_members?user_id=eq.${encodeURIComponent(userId)}&is_active=eq.true&select:workspace_id,role,business_workspaces(id,name,slug,base_currency,is_active,workspace_subscriptions(status,billing_interval,billing_currency,trial_ends_at,current_period_ends_at))&limit=10`.replace("select:", "select="),
     { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` }, cache: "no-store" }
   );
   if (!response.ok) return null;
