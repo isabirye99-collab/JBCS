@@ -5,13 +5,13 @@
 create schema if not exists crm;
 create extension if not exists pgcrypto;
 
-create type crm.app_role as enum ('super_admin','admin','manager','salesperson','marketing','finance','viewer');
+create type crm.app_role as enum ('super_admin','admin','manager','salesperson','short_courses_coordinator','marketing','finance','viewer');
 create type crm.lead_status as enum ('new','contacted','qualified','unqualified','converted','lost');
 create type crm.opportunity_status as enum ('open','won','lost');
 create type crm.task_status as enum ('pending','in_progress','completed','cancelled');
 create type crm.activity_type as enum ('call','email','whatsapp','meeting','note','proposal','other');
 
-create table crm.profiles (id uuid primary key references auth.users(id) on delete cascade, full_name text not null, phone text, role crm.app_role not null default 'viewer', avatar_url text, is_active boolean not null default true, created_at timestamptz not null default now(), updated_at timestamptz not null default now());
+create table crm.profiles (id uuid primary key references auth.users(id) on delete cascade, full_name text not null, phone text, role crm.app_role not null default 'viewer', avatar_url text, module_permissions text[], must_change_password boolean not null default false, is_active boolean not null default true, created_at timestamptz not null default now(), updated_at timestamptz not null default now());
 create table crm.organizations (id uuid primary key default gen_random_uuid(), name text not null, industry text, phone text, email text, website text, address text, city text, country text default 'Uganda', notes text, assigned_to uuid references crm.profiles(id) on delete set null, created_at timestamptz not null default now(), updated_at timestamptz not null default now());
 create table crm.contacts (id uuid primary key default gen_random_uuid(), organization_id uuid references crm.organizations(id) on delete set null, first_name text not null, last_name text, job_title text, phone text, email text, address text, city text, country text default 'Uganda', source text, assigned_to uuid references crm.profiles(id) on delete set null, notes text, created_at timestamptz not null default now(), updated_at timestamptz not null default now());
 create table crm.lead_sources (id uuid primary key default gen_random_uuid(), name text not null unique, description text, created_at timestamptz not null default now());
