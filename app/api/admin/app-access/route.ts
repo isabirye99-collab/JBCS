@@ -35,7 +35,7 @@ export async function GET() {
 
   const [usersResponse, appsResponse, accessResponse] = await Promise.all([
     fetch(`${url}/auth/v1/admin/users?page=1&per_page=200`, { headers: headers(key), cache: "no-store" }),
-    fetch(`${url}/rest/v1/jbcs_applications?select=id,slug,name,app_url,description,is_active,sort_order&order=sort_order.asc`, { headers: headers(key), cache: "no-store" }),
+    fetch(`${url}/rest/v1/jbcs_applications?select=id,slug,name,app_url,description,is_active,is_ready,sort_order&order=sort_order.asc`, { headers: headers(key), cache: "no-store" }),
     fetch(`${url}/rest/v1/jbcs_user_app_access?select=id,user_id,application_id,role,permissions,is_active,granted_at,application:jbcs_applications(slug,name)&order=granted_at.desc`, { headers: headers(key), cache: "no-store" }),
   ]);
 
@@ -73,6 +73,17 @@ export async function POST(request: NextRequest) {
 
   if (operation === "set_application_active") {
     if (typeof body.is_active !== "boolean") return NextResponse.json({ error: "Choose whether the application is enabled." }, { status: 400 });
+    if (body.is_active === true) {
+      const readinessResponse = await fetch(
+        `${url}/rest/v1/jbcs_applications?slug=eq.${encodeURIComponent(slug)}&select=slug,is_ready&limit=1`,
+        { headers: headers(key), cache: "no-store" },
+      );
+      if (!readinessResponse.ok) return NextResponse.json({ error: "Could not verify application readiness." }, { status: 502 });
+      const readinessRows = await readinessResponse.json();
+      if (!Array.isArray(readinessRows) || readinessRows[0]?.is_ready !== true) {
+        return NextResponse.json({ error: "This application cannot be enabled until its deployment, authentication, database schema and access checks have been verified." }, { status: 409 });
+      }
+    }
     const response = await fetch(`${url}/rest/v1/jbcs_applications?slug=eq.${encodeURIComponent(slug)}`, {
       method: "PATCH",
       headers: headers(key, { "Content-Type": "application/json", Prefer: "return=representation" }),
@@ -90,7 +101,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Choose a valid staff account." }, { status: 400 });
   }
 
-  const appResponse = await fetch(`${url}/rest/v1/jbcs_applications?slug=eq.${encodeURIComponent(slug)}&select=id,slug,name&limit=1`, { headers: headers(key), cache: "no-store" });
+  const appResponse = await fetch(`${url}/rest/v1/jbcs_applications?slug=eq.${encodeURIComponent(slug)}&select=id,slug,name,is_ready&limit=1`, { headers: headers(key), cache: "no-store" });
   if (!appResponse.ok) return NextResponse.json({ error: "Could not verify the selected application." }, { status: 502 });
   const appRows = await appResponse.json();
   const app = Array.isArray(appRows) ? appRows[0] : null;
