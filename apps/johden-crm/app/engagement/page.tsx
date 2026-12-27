@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { createClient } from "@crm/lib/supabase/client";
 
 const supabase = createClient();
 type Contact = { id:string; full_name:string; phone:string; email:string|null; program:string|null; source:string; created_at:string };
