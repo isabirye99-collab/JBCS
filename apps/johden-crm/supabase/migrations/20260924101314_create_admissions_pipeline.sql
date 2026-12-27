@@ -1,8 +1,7 @@
-create table if not exists public.admissions (
+create table if not exists crm.admissions (
     id uuid primary key default gen_random_uuid(),
-    lead_id uuid unique references public.leads(id) on delete set null,
-    contact_id uuid references public.contacts(id) on delete set null,
-    ciu_number text,
+    lead_id uuid unique references crm.leads(id) on delete set null,
+    contact_id uuid references crm.contacts(id) on delete set null,
     full_names text not null,
     telephone text,
     email text,
@@ -15,7 +14,7 @@ create table if not exists public.admissions (
     acceptance_paid numeric(14,2) not null default 0,
     tuition_fee numeric(14,2) not null default 0,
     tuition_paid numeric(14,2) not null default 0,
-    assigned_to uuid references public.profiles(id) on delete set null,
+    assigned_to uuid references crm.profiles(id) on delete set null,
     follow_up_date date,
     source text,
     last_contact date,
@@ -31,28 +30,24 @@ create table if not exists public.admissions (
     )
   );
 
-  create unique index if not exists admissions_ciu_number_unique_idx
-    on public.admissions(ciu_number)
-    where ciu_number is not null and btrim(ciu_number) <> '';
+  create index if not exists admissions_stage_idx on crm.admissions(stage);
+  create index if not exists admissions_assigned_to_idx on crm.admissions(assigned_to);
+  create index if not exists admissions_follow_up_date_idx on crm.admissions(follow_up_date);
 
-  create index if not exists admissions_stage_idx on public.admissions(stage);
-  create index if not exists admissions_assigned_to_idx on public.admissions(assigned_to);
-  create index if not exists admissions_follow_up_date_idx on public.admissions(follow_up_date);
+  alter table crm.admissions enable row level security;
 
-  alter table public.admissions enable row level security;
-
-  drop policy if exists admissions_read on public.admissions;
-  create policy admissions_read on public.admissions
+  drop policy if exists admissions_read on crm.admissions;
+  create policy admissions_read on crm.admissions
     for select to authenticated
     using (true);
 
-  drop policy if exists admissions_write on public.admissions;
-  create policy admissions_write on public.admissions
+  drop policy if exists admissions_write on crm.admissions;
+  create policy admissions_write on crm.admissions
     for all to authenticated
-    using (is_admin_or_manager() or assigned_to = auth.uid())
-    with check (is_admin_or_manager() or assigned_to = auth.uid());
+    using (crm.is_admin_or_manager() or assigned_to = auth.uid())
+    with check (crm.is_admin_or_manager() or assigned_to = auth.uid());
 
-  create or replace function public.set_admissions_updated_at()
+  create or replace function crm.set_admissions_updated_at()
   returns trigger
   language plpgsql
   as $$
@@ -62,7 +57,7 @@ create table if not exists public.admissions (
   end;
   $$;
 
-  drop trigger if exists admissions_updated_at on public.admissions;
+  drop trigger if exists admissions_updated_at on crm.admissions;
   create trigger admissions_updated_at
-    before update on public.admissions
-    for each row execute function public.set_admissions_updated_at();;
+    before update on crm.admissions
+    for each row execute function crm.set_admissions_updated_at();;
