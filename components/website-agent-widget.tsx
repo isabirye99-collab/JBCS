@@ -9,7 +9,13 @@ const welcome: Message = { role: "assistant", content: "Hello! Welcome to Johden
 
 export default function WebsiteAgentWidget() {
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);\n  const [intakeStep, setIntakeStep] = useState(0);\n  const [chatInquiry, setChatInquiry] = useState({ name: "", phone: "", email: "", message: "" });\n\n  useEffect(() => {\n    try { if (!sessionStorage.getItem("johden-agent-welcomed")) { setOpen(true); sessionStorage.setItem("johden-agent-welcomed", "1"); } } catch { setOpen(true); }\n  }, []);
+  const [open, setOpen] = useState(false);
+  const [intakeStep, setIntakeStep] = useState(0);
+  const [chatInquiry, setChatInquiry] = useState({ name: "", phone: "", email: "", message: "" });
+
+  useEffect(() => {
+    try { if (!sessionStorage.getItem("johden-agent-welcomed")) { setOpen(true); sessionStorage.setItem("johden-agent-welcomed", "1"); } } catch { setOpen(true); }
+  }, []);
   const [mode, setMode] = useState<"chat" | "inquiry">("chat");
   const [messages, setMessages] = useState<Message[]>([welcome]);
   const [draft, setDraft] = useState("");
