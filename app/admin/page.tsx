@@ -92,6 +92,7 @@ export default function AdminPage() {
       <nav>
         {(["overview", "clients", "feedback"] as const).map(item => <button key={item} className={tab === item ? "active" : ""} onClick={() => setTab(item)}>{item === "overview" ? "Overview" : item === "clients" ? "Clients & logos" : "Customer feedback"}</button>)}
       </nav>
+      <button onClick={() => router.push("/admin/app-access")}>Application access</button>
       <button className="admin-logout" onClick={logout}>Sign out</button>
     </aside>
     <section className="admin-main">
