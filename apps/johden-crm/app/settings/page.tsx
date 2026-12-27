@@ -68,7 +68,7 @@ const DEFAULT_PREFERENCES: Preferences = {
 };
 
 const DEFAULT_BRANDING: CrmBrandingPreferences = {
-  organizationName: "Clarke International University",
+  organizationName: "Johden Business Consultancy Services",
   crmName: "Johden CRM",
   tagline: "Lead · Innovate · Transform",
   navigationOrientation: "vertical",
