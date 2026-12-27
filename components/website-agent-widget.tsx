@@ -34,6 +34,32 @@ export default function WebsiteAgentWidget() {
     if (!content || busy) return;
     const next: Message[] = [...messages, { role: "user", content }];
     setMessages(next); setDraft(""); setBusy(true); setNotice("");
+    if (intakeStep > 0) {
+      const updated = { ...chatInquiry };
+      let nextStep = intakeStep;
+      let prompt = "";
+      if (intakeStep === 1) { updated.name = content; nextStep = 2; prompt = "Thanks, " + content + ". What phone or WhatsApp number can the team reach you on?"; }
+      else if (intakeStep === 2) { updated.phone = content; nextStep = 3; prompt = "Thank you. What email address should we use? If you do not use email, type skip."; }
+      else if (intakeStep === 3) { updated.email = /^(skip|none|no email)$/i.test(content) ? "" : content; nextStep = 4; prompt = "Please briefly describe what you need help with, including the service or outcome you want."; }
+      else {
+        updated.message = content;
+        if (!updated.phone && !updated.email) { nextStep = 2; prompt = "Please provide a phone/WhatsApp number or email so the team can reply."; }
+        else {
+          try {
+            const response = await fetch("/api/website-agent", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "inquiry", ...updated }) });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || "We could not save your inquiry.");
+            setMessages((current) => [...current, { role: "assistant", content: data.message || "Thank you. Your inquiry has been sent to the Johden team." }]);
+            setChatInquiry({ name: "", phone: "", email: "", message: "" }); setIntakeStep(0); setBusy(false); return;
+          } catch (error) { setNotice(error instanceof Error ? error.message : "Please try again."); setBusy(false); return; }
+        }
+      }
+      setChatInquiry(updated); setIntakeStep(nextStep); setMessages((current) => [...current, { role: "assistant", content: prompt }]); setBusy(false); return;
+    }
+    if (/\b(yes|yeah|yep|quote|quotation|pricing|price|talk to (a )?person|contact me|speak to someone|help me|business plan)\b/i.test(content)) {
+      setChatInquiry({ ...chatInquiry, message: content }); setIntakeStep(1);
+      setMessages((current) => [...current, { role: "assistant", content: "Of course. I can pass your request to the Johden team. First, what is your full name?" }]); setBusy(false); return;
+    }
     try {
       const response = await fetch("/api/website-agent", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: next.slice(1).map(({ role, content }) => ({ role, content })) }) });
       const data = await response.json();
