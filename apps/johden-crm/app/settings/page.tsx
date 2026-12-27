@@ -69,17 +69,17 @@ const DEFAULT_PREFERENCES: Preferences = {
 
 const DEFAULT_BRANDING: CrmBrandingPreferences = {
   organizationName: "Clarke International University",
-  crmName: "CIU Business CRM",
+  crmName: "Johden CRM",
   tagline: "Lead · Innovate · Transform",
   navigationOrientation: "vertical",
-  primaryColor: "#00695c",
+  primaryColor: "#D7192D",
   secondaryColor: "#8bc63f",
   accentColor: "#36a6c5",
 };
 
-const LOGO_STORAGE_KEY = "ciu_crm_logo";
-const LOGO_NAME_KEY = "ciu_crm_logo_name";
-const PREFERENCES_KEY = "ciu_crm_preferences";
+const LOGO_STORAGE_KEY = "johden_crm_logo";
+const LOGO_NAME_KEY = "johden_crm_logo_name";
+const PREFERENCES_KEY = "johden_crm_preferences";
 
 const ROLES = [
   {
@@ -758,7 +758,7 @@ export default function Settings() {
 
       window.dispatchEvent(
         new CustomEvent(
-          "ciu-crm-logo-updated",
+          "johden-crm-logo-updated",
           {
             detail: {
               logo: verifiedLogo,
@@ -1109,9 +1109,9 @@ export default function Settings() {
 
   if (loading) {
     return (
-      <div className="ciu-page ciu-settings-page">
+      <div className="johden-page ciu-settings-page">
         <div
-          className="ciu-page-inner"
+          className="johden-page-inner"
           style={{
             minHeight: "60vh",
             display: "grid",
@@ -1130,7 +1130,7 @@ export default function Settings() {
               <strong
                 style={{
                   display: "block",
-                  color: "#17322c",
+                  color: "#252525",
                   fontSize: 16,
                 }}
               >
@@ -1156,8 +1156,8 @@ export default function Settings() {
 
   if (error && !role) {
     return (
-      <div className="ciu-page ciu-settings-page">
-        <div className="ciu-page-inner">
+      <div className="johden-page ciu-settings-page">
+        <div className="johden-page-inner">
           <div
             style={{
               marginTop: 30,
@@ -1178,8 +1178,8 @@ export default function Settings() {
 
   if (!isSuperAdmin) {
     return (
-      <div className="ciu-page ciu-settings-page">
-        <div className="ciu-page-inner">
+      <div className="johden-page ciu-settings-page">
+        <div className="johden-page-inner">
           <div
             className="crm-card"
             style={{
@@ -1217,7 +1217,7 @@ export default function Settings() {
               <h2
                 style={{
                   margin: "0 0 8px",
-                  color: "#17322c",
+                  color: "#252525",
                 }}
               >
                 Access Restricted
@@ -1243,7 +1243,7 @@ export default function Settings() {
                   padding: 12,
                   borderRadius: 9,
                   background: "#f5f8f7",
-                  color: "#17322c",
+                  color: "#252525",
                   fontSize: 12,
                 }}
               >
@@ -1262,10 +1262,10 @@ export default function Settings() {
 
   return (
     <>
-      <div className="ciu-page ciu-settings-page">
-        <div className="ciu-page-inner">
+      <div className="johden-page ciu-settings-page">
+        <div className="johden-page-inner">
           <div
-            className="ciu-hero"
+            className="johden-hero"
             style={{
               marginBottom: 18,
             }}
@@ -1275,7 +1275,7 @@ export default function Settings() {
                 style={{
                   fontSize: 12,
                   fontWeight: 800,
-                  color: "#00695c",
+                  color: "#D7192D",
                   marginBottom: 5,
                   textTransform:
                     "uppercase",
@@ -1297,10 +1297,10 @@ export default function Settings() {
 
             <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 8 }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 10, flexWrap: "wrap" }}>
-                <div style={{ padding: "8px 12px", borderRadius: 999, background: "#eaf5f2", color: "#00695c", fontSize: 11, fontWeight: 800, whiteSpace: "nowrap" }}>
+                <div style={{ padding: "8px 12px", borderRadius: 999, background: "#eaf5f2", color: "#D7192D", fontSize: 11, fontWeight: 800, whiteSpace: "nowrap" }}>
                   Super Admin Access
                 </div>
-                <button type="button" onClick={saveChanges} disabled={saving} className="crm-btn" style={{ minHeight: 40, minWidth: 140, padding: "0 18px", background: saving ? "#94a3b8" : "#00695c", color: "#fff", border: "1px solid #004d40", borderRadius: 9, fontWeight: 700, cursor: saving ? "not-allowed" : "pointer" }}>
+                <button type="button" onClick={saveChanges} disabled={saving} className="crm-btn" style={{ minHeight: 40, minWidth: 140, padding: "0 18px", background: saving ? "#94a3b8" : "#D7192D", color: "#fff", border: "1px solid #B31325", borderRadius: 9, fontWeight: 700, cursor: saving ? "not-allowed" : "pointer" }}>
                   {saving ? "Saving..." : saved ? "Saved" : "Save Changes"}
                 </button>
               </div>
@@ -1316,7 +1316,7 @@ export default function Settings() {
                 borderRadius: 8,
                 background:
                   "#eaf5f2",
-                color: "#00695c",
+                color: "#D7192D",
                 border:
                   "1px solid #cfe5de",
                 fontSize: 13,
@@ -1384,22 +1384,22 @@ export default function Settings() {
                     gap: 14,
                   }}
                 >
-                  <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 700, color: "#17322c" }}>
+                  <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 700, color: "#252525" }}>
                     Organization name
-                    <input value={branding.organizationName || ""} onChange={(event) => { setBranding((current) => ({ ...current, organizationName: event.target.value })); setSaved(false); }} placeholder="Organization name" style={{ width: "100%", minHeight: 42, padding: "9px 12px", border: "1px solid #cbd5e1", borderRadius: 8, background: "#fff", color: "#17322c" }} />
+                    <input value={branding.organizationName || ""} onChange={(event) => { setBranding((current) => ({ ...current, organizationName: event.target.value })); setSaved(false); }} placeholder="Organization name" style={{ width: "100%", minHeight: 42, padding: "9px 12px", border: "1px solid #cbd5e1", borderRadius: 8, background: "#fff", color: "#252525" }} />
                   </label>
-                  <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 700, color: "#17322c" }}>
+                  <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 700, color: "#252525" }}>
                     CRM name
-                    <input value={branding.crmName || ""} onChange={(event) => { setBranding((current) => ({ ...current, crmName: event.target.value })); setSaved(false); }} placeholder="CRM name" style={{ width: "100%", minHeight: 42, padding: "9px 12px", border: "1px solid #cbd5e1", borderRadius: 8, background: "#fff", color: "#17322c" }} />
+                    <input value={branding.crmName || ""} onChange={(event) => { setBranding((current) => ({ ...current, crmName: event.target.value })); setSaved(false); }} placeholder="CRM name" style={{ width: "100%", minHeight: 42, padding: "9px 12px", border: "1px solid #cbd5e1", borderRadius: 8, background: "#fff", color: "#252525" }} />
                   </label>
-                  <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 700, color: "#17322c" }}>
+                  <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 700, color: "#252525" }}>
                     Tagline
-                    <input value={branding.tagline || ""} onChange={(event) => { setBranding((current) => ({ ...current, tagline: event.target.value })); setSaved(false); }} placeholder="CRM tagline" style={{ width: "100%", minHeight: 42, padding: "9px 12px", border: "1px solid #cbd5e1", borderRadius: 8, background: "#fff", color: "#17322c" }} />
+                    <input value={branding.tagline || ""} onChange={(event) => { setBranding((current) => ({ ...current, tagline: event.target.value })); setSaved(false); }} placeholder="CRM tagline" style={{ width: "100%", minHeight: 42, padding: "9px 12px", border: "1px solid #cbd5e1", borderRadius: 8, background: "#fff", color: "#252525" }} />
                   </label>
                   <div className="crm-stat-box"><span>Currency</span><strong>UGX — Ugandan Shilling</strong></div>
-                  <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 700, color: "#17322c" }}>
+                  <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 700, color: "#252525" }}>
                     Navigation orientation
-                    <select value={branding.navigationOrientation || "vertical"} onChange={(event) => { setBranding((current) => ({ ...current, navigationOrientation: event.target.value as "vertical" | "horizontal" })); setSaved(false); }} style={{ width: "100%", minHeight: 42, padding: "9px 12px", border: "1px solid #cbd5e1", borderRadius: 8, background: "#fff", color: "#17322c" }}>
+                    <select value={branding.navigationOrientation || "vertical"} onChange={(event) => { setBranding((current) => ({ ...current, navigationOrientation: event.target.value as "vertical" | "horizontal" })); setSaved(false); }} style={{ width: "100%", minHeight: 42, padding: "9px 12px", border: "1px solid #cbd5e1", borderRadius: 8, background: "#fff", color: "#252525" }}>
                       <option value="vertical">Vertical sidebar</option>
                       <option value="horizontal">Horizontal navigation</option>
                     </select>
@@ -1460,7 +1460,7 @@ export default function Settings() {
                     <strong
                       style={{
                         color:
-                          "#00695c",
+                          "#D7192D",
                       }}
                     >
                       Active
@@ -1544,7 +1544,7 @@ export default function Settings() {
                         style={{
                           fontSize: 32,
                           color:
-                            "#00695c",
+                            "#D7192D",
                         }}
                       >
                         CIU
@@ -1580,7 +1580,7 @@ export default function Settings() {
                           fontSize: 12,
                           fontWeight: 700,
                           color:
-                            "#00695c",
+                            "#D7192D",
                         }}
                       >
                         Logo loaded
@@ -1590,10 +1590,10 @@ export default function Settings() {
                 </div>
               </div>
               <div className="crm-card-body" style={{ borderTop: "1px solid #e2e8f0" }}>
-                <h3 style={{ margin: "0 0 6px", color: "#17322c", fontSize: 14 }}>Shared module banner photo <span style={{ color: "#b42318" }}>* Required</span></h3>
+                <h3 style={{ margin: "0 0 6px", color: "#252525", fontSize: 14 }}>Shared module banner photo <span style={{ color: "#b42318" }}>* Required</span></h3>
                 <p style={{ margin: "0 0 14px", color: "#64748b", fontSize: 12 }}>Upload the official CIU campus photo used by Alumni, Partnerships and other module work-centre banners. PNG, JPG or WEBP · maximum 1 MB.</p>
                 <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.5fr) minmax(220px, 1fr)", gap: 16, alignItems: "center" }}>
-                  <div style={{ minHeight: 118, borderRadius: 12, overflow: "hidden", border: "1px solid #dfe9e5", background: "linear-gradient(110deg,#00543d,#00695c)" }}>
+                  <div style={{ minHeight: 118, borderRadius: 12, overflow: "hidden", border: "1px solid #dfe9e5", background: "linear-gradient(110deg,#00543d,#D7192D)" }}>
                     {bannerImage ? <img src={bannerImage} alt="Shared CIU banner preview" style={{ width: "100%", height: 150, display: "block", objectFit: "cover" }} /> : <div style={{ minHeight: 118, display: "grid", placeItems: "center", padding: 18, color: "#fff", textAlign: "center", fontSize: 13, fontWeight: 750 }}>Required photo not uploaded yet</div>}
                   </div>
                   <div>
@@ -1603,15 +1603,15 @@ export default function Settings() {
                 </div>
               </div>
               <div className="crm-card-body" style={{ borderTop: "1px solid #e2e8f0" }}>
-                <h3 style={{ margin: "0 0 12px", color: "#17322c", fontSize: 14 }}>Brand colors</h3>
+                <h3 style={{ margin: "0 0 12px", color: "#252525", fontSize: 14 }}>Brand colors</h3>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 16 }}>
-                  <label style={{ display: "grid", gap: 8, fontSize: 12, fontWeight: 700, color: "#17322c" }}>Primary color
-                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}><input type="color" value={branding.primaryColor || "#00695c"} onChange={(event) => { setBranding((current) => ({ ...current, primaryColor: event.target.value })); setSaved(false); }} style={{ width: 54, height: 40, border: 0, background: "transparent" }} /><input value={branding.primaryColor || "#00695c"} onChange={(event) => { setBranding((current) => ({ ...current, primaryColor: event.target.value })); setSaved(false); }} style={{ flex: 1, minHeight: 40, padding: "8px 10px", border: "1px solid #cbd5e1", borderRadius: 8 }} /></div>
+                  <label style={{ display: "grid", gap: 8, fontSize: 12, fontWeight: 700, color: "#252525" }}>Primary color
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}><input type="color" value={branding.primaryColor || "#D7192D"} onChange={(event) => { setBranding((current) => ({ ...current, primaryColor: event.target.value })); setSaved(false); }} style={{ width: 54, height: 40, border: 0, background: "transparent" }} /><input value={branding.primaryColor || "#D7192D"} onChange={(event) => { setBranding((current) => ({ ...current, primaryColor: event.target.value })); setSaved(false); }} style={{ flex: 1, minHeight: 40, padding: "8px 10px", border: "1px solid #cbd5e1", borderRadius: 8 }} /></div>
                   </label>
-                  <label style={{ display: "grid", gap: 8, fontSize: 12, fontWeight: 700, color: "#17322c" }}>Secondary color
+                  <label style={{ display: "grid", gap: 8, fontSize: 12, fontWeight: 700, color: "#252525" }}>Secondary color
                     <div style={{ display: "flex", alignItems: "center", gap: 10 }}><input type="color" value={branding.secondaryColor || "#8bc63f"} onChange={(event) => { setBranding((current) => ({ ...current, secondaryColor: event.target.value })); setSaved(false); }} style={{ width: 54, height: 40, border: 0, background: "transparent" }} /><input value={branding.secondaryColor || "#8bc63f"} onChange={(event) => { setBranding((current) => ({ ...current, secondaryColor: event.target.value })); setSaved(false); }} style={{ flex: 1, minHeight: 40, padding: "8px 10px", border: "1px solid #cbd5e1", borderRadius: 8 }} /></div>
                   </label>
-                  <label style={{ display: "grid", gap: 8, fontSize: 12, fontWeight: 700, color: "#17322c" }}>Accent / information color
+                  <label style={{ display: "grid", gap: 8, fontSize: 12, fontWeight: 700, color: "#252525" }}>Accent / information color
                     <div style={{ display: "flex", alignItems: "center", gap: 10 }}><input type="color" value={branding.accentColor || "#36a6c5"} onChange={(event) => { setBranding((current) => ({ ...current, accentColor: event.target.value })); setSaved(false); }} style={{ width: 54, height: 40, border: 0, background: "transparent" }} /><input value={branding.accentColor || "#36a6c5"} onChange={(event) => { setBranding((current) => ({ ...current, accentColor: event.target.value })); setSaved(false); }} style={{ flex: 1, minHeight: 40, padding: "8px 10px", border: "1px solid #cbd5e1", borderRadius: 8 }} /></div>
                   </label>
                 </div>
@@ -1672,17 +1672,17 @@ export default function Settings() {
               <div className="crm-card-body">
                 <form onSubmit={createStaff} style={{ display: "grid", gap: 12, padding: 16, marginBottom: 22, border: "1px solid #cfe5de", borderRadius: 12, background: "#f8fbf9" }}>
                   <div>
-                    <h3 style={{ margin: "0 0 4px", color: "#17322c", fontSize: 15 }}>Add Staff Member</h3>
+                    <h3 style={{ margin: "0 0 4px", color: "#252525", fontSize: 15 }}>Add Staff Member</h3>
                     <p style={{ margin: 0, color: "#64748b", fontSize: 12 }}>Creates a staff account with a temporary password and sends an email verification code. Share the temporary password securely; the staff member must verify their email and change the password before using the CRM.</p>
                   </div>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 12 }}>
-                    <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 700, color: "#17322c" }}>Full name<input required value={newStaff.full_name} onChange={(event) => setNewStaff((current) => ({ ...current, full_name: event.target.value }))} placeholder="Staff full name" style={{ minHeight: 38, padding: "8px 10px", border: "1px solid #cbd5e1", borderRadius: 7 }} /></label>
-                    <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 700, color: "#17322c" }}>Email address<input required type="email" value={newStaff.email} onChange={(event) => setNewStaff((current) => ({ ...current, email: event.target.value }))} placeholder="staff@ciu.ac.ug" style={{ minHeight: 38, padding: "8px 10px", border: "1px solid #cbd5e1", borderRadius: 7 }} /></label>
-                    <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 700, color: "#17322c" }}>Phone (optional)<input value={newStaff.phone} onChange={(event) => setNewStaff((current) => ({ ...current, phone: event.target.value }))} placeholder="Phone number" style={{ minHeight: 38, padding: "8px 10px", border: "1px solid #cbd5e1", borderRadius: 7 }} /></label>
-                    <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 700, color: "#17322c" }}>Temporary password<input required type="password" autoComplete="new-password" minLength={10} value={newStaff.temporary_password} onChange={(event) => setNewStaff((current) => ({ ...current, temporary_password: event.target.value }))} placeholder="At least 10 characters" style={{ minHeight: 38, padding: "8px 10px", border: "1px solid #cbd5e1", borderRadius: 7 }} /><span style={{ color: "#64748b", fontSize: 11, fontWeight: 400 }}>Share this password securely with the staff member. Do not email it.</span></label>
-                    <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 700, color: "#17322c" }}>CRM role<select value={newStaff.role} onChange={(event) => setNewStaff((current) => ({ ...current, role: event.target.value }))} style={{ minHeight: 38, padding: "8px 10px", border: "1px solid #cbd5e1", borderRadius: 7, background: "#fff" }}>{ROLES.filter((item) => item.value !== "super_admin").map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
+                    <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 700, color: "#252525" }}>Full name<input required value={newStaff.full_name} onChange={(event) => setNewStaff((current) => ({ ...current, full_name: event.target.value }))} placeholder="Staff full name" style={{ minHeight: 38, padding: "8px 10px", border: "1px solid #cbd5e1", borderRadius: 7 }} /></label>
+                    <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 700, color: "#252525" }}>Email address<input required type="email" value={newStaff.email} onChange={(event) => setNewStaff((current) => ({ ...current, email: event.target.value }))} placeholder="staff@ciu.ac.ug" style={{ minHeight: 38, padding: "8px 10px", border: "1px solid #cbd5e1", borderRadius: 7 }} /></label>
+                    <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 700, color: "#252525" }}>Phone (optional)<input value={newStaff.phone} onChange={(event) => setNewStaff((current) => ({ ...current, phone: event.target.value }))} placeholder="Phone number" style={{ minHeight: 38, padding: "8px 10px", border: "1px solid #cbd5e1", borderRadius: 7 }} /></label>
+                    <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 700, color: "#252525" }}>Temporary password<input required type="password" autoComplete="new-password" minLength={10} value={newStaff.temporary_password} onChange={(event) => setNewStaff((current) => ({ ...current, temporary_password: event.target.value }))} placeholder="At least 10 characters" style={{ minHeight: 38, padding: "8px 10px", border: "1px solid #cbd5e1", borderRadius: 7 }} /><span style={{ color: "#64748b", fontSize: 11, fontWeight: 400 }}>Share this password securely with the staff member. Do not email it.</span></label>
+                    <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 700, color: "#252525" }}>CRM role<select value={newStaff.role} onChange={(event) => setNewStaff((current) => ({ ...current, role: event.target.value }))} style={{ minHeight: 38, padding: "8px 10px", border: "1px solid #cbd5e1", borderRadius: 7, background: "#fff" }}>{ROLES.filter((item) => item.value !== "super_admin").map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
                   </div>
-                  <div><button type="submit" disabled={creatingStaff} style={{ border: 0, borderRadius: 8, padding: "10px 15px", background: creatingStaff ? "#94a3b8" : "#00695c", color: "#fff", fontWeight: 800, cursor: creatingStaff ? "wait" : "pointer" }}>{creatingStaff ? "Creating staff account..." : "Create Staff Account"}</button></div>
+                  <div><button type="submit" disabled={creatingStaff} style={{ border: 0, borderRadius: 8, padding: "10px 15px", background: creatingStaff ? "#94a3b8" : "#D7192D", color: "#fff", fontWeight: 800, cursor: creatingStaff ? "wait" : "pointer" }}>{creatingStaff ? "Creating staff account..." : "Create Staff Account"}</button></div>
                 </form>
                 <div
                   style={{
@@ -1698,7 +1698,7 @@ export default function Settings() {
                       fontSize: 12,
                       fontWeight: 800,
                       color:
-                        "#17322c",
+                        "#252525",
                     }}
                   >
                     Available Roles
@@ -1726,7 +1726,7 @@ export default function Settings() {
                               display:
                                 "block",
                               color:
-                                "#00695c",
+                                "#D7192D",
                             }}
                           >
                             {
@@ -1891,7 +1891,7 @@ export default function Settings() {
                       }}
                     >
                       <table
-                        className="ciu-report-table"
+                        className="johden-report-table"
                         style={{
                           width:
                             "100%",
@@ -1949,7 +1949,7 @@ export default function Settings() {
                                         background:
                                           "#eef7df",
                                         color:
-                                          "#00695c",
+                                          "#D7192D",
                                         fontSize:
                                           9,
                                         fontWeight:
@@ -1987,7 +1987,7 @@ export default function Settings() {
                                           : "#f1f5f9",
                                       color:
                                         profile.is_active
-                                          ? "#00695c"
+                                          ? "#D7192D"
                                           : "#64748b",
                                       fontSize:
                                         11,
@@ -2018,7 +2018,7 @@ export default function Settings() {
                                       fontWeight:
                                         700,
                                       color:
-                                        "#00695c",
+                                        "#D7192D",
                                     }}
                                     onClick={() =>
                                       openEditProfile(
@@ -2054,14 +2054,14 @@ export default function Settings() {
               <div className="crm-card-header"><div><h2>Recruitment Intakes</h2><span>Add intake periods here. They will appear in the intake selector across Leads and related lead forms.</span></div></div>
               <div className="crm-card-body" style={{ display: "grid", gap: 16 }}>
                 <div style={{ display: "grid", gap: 12, padding: 14, border: "1px solid #cfe5de", borderRadius: 10, background: "#f8fbf9" }}>
-                  <h3 style={{ margin: 0, color: "#17322c", fontSize: 14 }}>Shared default intake</h3>
-                  <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 800, color: "#17322c" }}>Default intake period
-                    <select value={defaultIntake} onChange={(event) => { setDefaultIntake(event.target.value); setSaved(false); setSuccessMessage(""); }} style={{ minHeight: 42, padding: "9px 12px", border: "1px solid #cbd5e1", borderRadius: 8, background: "#fff", color: "#17322c" }}>
+                  <h3 style={{ margin: 0, color: "#252525", fontSize: 14 }}>Shared default intake</h3>
+                  <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 800, color: "#252525" }}>Default intake period
+                    <select value={defaultIntake} onChange={(event) => { setDefaultIntake(event.target.value); setSaved(false); setSuccessMessage(""); }} style={{ minHeight: 42, padding: "9px 12px", border: "1px solid #cbd5e1", borderRadius: 8, background: "#fff", color: "#252525" }}>
                       {intakeOptions.map((intake) => <option key={intake.value} value={intake.value}>{intake.label}</option>)}
                     </select>
                   </label>
                   <div style={{ display: "grid", gap: 8 }}>
-                    <strong style={{ fontSize: 12, color: "#17322c" }}>Apply this default to these modules</strong>
+                    <strong style={{ fontSize: 12, color: "#252525" }}>Apply this default to these modules</strong>
                     {[
                       { value: "leads", label: "Leads — new lead records" },
                       { value: "walk_ins", label: "Walk-ins — new walk-in registrations" },
@@ -2074,9 +2074,9 @@ export default function Settings() {
                     </label>)}
                   </div>
                   <div style={{ display: "grid", gap: 6, paddingTop: 10, borderTop: "1px solid #dfe9e5" }}>
-                    <h3 style={{ margin: 0, color: "#17322c", fontSize: 14 }}>School Database default</h3>
-                    <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 800, color: "#17322c" }}>Default intake for transfers from School Database
-                      <select value={schoolDatabaseDefaultIntake} onChange={(event) => { setSchoolDatabaseDefaultIntake(event.target.value); setSaved(false); setSuccessMessage(""); }} style={{ minHeight: 42, padding: "9px 12px", border: "1px solid #cbd5e1", borderRadius: 8, background: "#fff", color: "#17322c" }}>
+                    <h3 style={{ margin: 0, color: "#252525", fontSize: 14 }}>School Database default</h3>
+                    <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 800, color: "#252525" }}>Default intake for transfers from School Database
+                      <select value={schoolDatabaseDefaultIntake} onChange={(event) => { setSchoolDatabaseDefaultIntake(event.target.value); setSaved(false); setSuccessMessage(""); }} style={{ minHeight: 42, padding: "9px 12px", border: "1px solid #cbd5e1", borderRadius: 8, background: "#fff", color: "#252525" }}>
                         {intakeOptions.map((intake) => <option key={intake.value} value={intake.value}>{intake.label}</option>)}
                       </select>
                     </label>
@@ -2095,12 +2095,12 @@ export default function Settings() {
                   const next = [...intakeOptions, { value, year, month, label: monthName + " " + year }].sort((a, b) => a.year - b.year || a.month - b.month);
                   setIntakeOptions(next); setSaved(false); setError(""); setSuccessMessage("Intake added to the list. Select Save Changes to publish it to the CRM.");
                 }} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", alignItems: "end", gap: 12, padding: 14, border: "1px solid #dfe9e5", borderRadius: 10, background: "#f8fbf9" }}>
-                  <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 700, color: "#17322c" }}>Intake year<input type="number" min="2020" max="2100" required value={newIntakeYear} onChange={(event) => setNewIntakeYear(event.target.value)} style={{ minHeight: 40, padding: "9px 12px", border: "1px solid #cbd5e1", borderRadius: 8 }} /></label>
-                  <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 700, color: "#17322c" }}>Intake month<select required value={newIntakeMonth} onChange={(event) => setNewIntakeMonth(event.target.value)} style={{ minHeight: 40, padding: "9px 12px", border: "1px solid #cbd5e1", borderRadius: 8 }}>{Array.from({ length: 12 }, (_, index) => ({ value: String(index + 1), label: new Date(2020, index, 1).toLocaleString("en-GB", { month: "long" }) })).map((month) => <option key={month.value} value={month.value}>{month.label}</option>)}</select></label>
-                  <button type="submit" className="crm-btn" style={{ minHeight: 40, padding: "0 18px", background: "#00695c", color: "#fff", border: "1px solid #004d40", borderRadius: 9, fontWeight: 700 }}>Add Intake</button>
+                  <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 700, color: "#252525" }}>Intake year<input type="number" min="2020" max="2100" required value={newIntakeYear} onChange={(event) => setNewIntakeYear(event.target.value)} style={{ minHeight: 40, padding: "9px 12px", border: "1px solid #cbd5e1", borderRadius: 8 }} /></label>
+                  <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 700, color: "#252525" }}>Intake month<select required value={newIntakeMonth} onChange={(event) => setNewIntakeMonth(event.target.value)} style={{ minHeight: 40, padding: "9px 12px", border: "1px solid #cbd5e1", borderRadius: 8 }}>{Array.from({ length: 12 }, (_, index) => ({ value: String(index + 1), label: new Date(2020, index, 1).toLocaleString("en-GB", { month: "long" }) })).map((month) => <option key={month.value} value={month.value}>{month.label}</option>)}</select></label>
+                  <button type="submit" className="crm-btn" style={{ minHeight: 40, padding: "0 18px", background: "#D7192D", color: "#fff", border: "1px solid #B31325", borderRadius: 9, fontWeight: 700 }}>Add Intake</button>
                 </form>
-                <div style={{ display: "grid", gap: 8 }}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}><strong style={{ color: "#17322c", fontSize: 13 }}>Configured intakes ({intakeOptions.length})</strong><span style={{ color: "#64748b", fontSize: 11 }}>Existing intake records are not changed when you add an option.</span></div>
-                  {intakeOptions.map((intake) => <div key={intake.value} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "10px 12px", border: "1px solid #e2ebe7", borderRadius: 8, background: "#fff" }}><span style={{ color: "#17322c", fontSize: 13, fontWeight: 700 }}>{intake.label}</span><span style={{ color: "#64748b", fontSize: 11 }}>{intake.value}</span></div>)}
+                <div style={{ display: "grid", gap: 8 }}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}><strong style={{ color: "#252525", fontSize: 13 }}>Configured intakes ({intakeOptions.length})</strong><span style={{ color: "#64748b", fontSize: 11 }}>Existing intake records are not changed when you add an option.</span></div>
+                  {intakeOptions.map((intake) => <div key={intake.value} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "10px 12px", border: "1px solid #e2ebe7", borderRadius: 8, background: "#fff" }}><span style={{ color: "#252525", fontSize: 13, fontWeight: 700 }}>{intake.label}</span><span style={{ color: "#64748b", fontSize: 11 }}>{intake.value}</span></div>)}
                 </div>
                 <p style={{ margin: 0, color: "#64748b", fontSize: 11 }}>Intakes are added, not deleted, so historical lead assignments remain intact. Remember to select Save Changes above after adding an intake.</p>
               </div>
@@ -2445,7 +2445,7 @@ export default function Settings() {
                     fontSize: 12,
                     fontWeight: 800,
                     color:
-                      "#17322c",
+                      "#252525",
                   }}
                 >
                   Full Name
@@ -2494,7 +2494,7 @@ export default function Settings() {
                     fontSize: 12,
                     fontWeight: 800,
                     color:
-                      "#17322c",
+                      "#252525",
                   }}
                 >
                   Phone
@@ -2544,7 +2544,7 @@ export default function Settings() {
                     fontSize: 12,
                     fontWeight: 800,
                     color:
-                      "#17322c",
+                      "#252525",
                   }}
                 >
                   CRM Role
@@ -2626,16 +2626,16 @@ export default function Settings() {
 
               <div style={{ padding: 14, borderRadius: 9, border: "1px solid #dfe9e5", background: "#fff", display: "grid", gap: 12 }}>
                 <div>
-                  <strong style={{ display: "block", color: "#17322c", fontSize: 13 }}>Module Access</strong>
+                  <strong style={{ display: "block", color: "#252525", fontSize: 13 }}>Module Access</strong>
                   <span style={{ display: "block", marginTop: 4, color: "#64748b", fontSize: 11 }}>Choose which CRM sections this user can access.</span>
                 </div>
                 {editProfile.role === "super_admin" ? (
-                  <div style={{ padding: 10, borderRadius: 8, background: "#eaf5f2", color: "#00695c", fontSize: 12, fontWeight: 700 }}>
+                  <div style={{ padding: 10, borderRadius: 8, background: "#eaf5f2", color: "#D7192D", fontSize: 12, fontWeight: 700 }}>
                     Super Admin automatically has access to every module.
                   </div>
                 ) : (
                   <>
-                    <label style={{ display: "flex", alignItems: "center", gap: 9, fontSize: 12, fontWeight: 700, color: "#17322c" }}>
+                    <label style={{ display: "flex", alignItems: "center", gap: 9, fontSize: 12, fontWeight: 700, color: "#252525" }}>
                       <input type="checkbox" checked={editProfile.module_permissions === null}
                         onChange={(event) => setEditProfile({ ...editProfile, module_permissions: event.target.checked ? null : getRoleModules(editProfile.role) })} />
                       Use role defaults
@@ -2646,7 +2646,7 @@ export default function Settings() {
                           ? getRoleModules(editProfile.role).includes(module)
                           : editProfile.module_permissions.includes(module);
                         return (
-                          <label key={module} style={{ display: "flex", alignItems: "center", gap: 8, padding: "9px 10px", border: "1px solid #dfe9e5", borderRadius: 8, background: selected ? "#f0f8f5" : "#fff", color: "#17322c", fontSize: 12, cursor: "pointer" }}>
+                          <label key={module} style={{ display: "flex", alignItems: "center", gap: 8, padding: "9px 10px", border: "1px solid #dfe9e5", borderRadius: 8, background: selected ? "#f0f8f5" : "#fff", color: "#252525", fontSize: 12, cursor: "pointer" }}>
                             <input type="checkbox" checked={selected}
                               onChange={(event) => {
                                 const current = editProfile.module_permissions === null ? getRoleModules(editProfile.role) : editProfile.module_permissions;
@@ -2687,7 +2687,7 @@ export default function Settings() {
                         "block",
                       fontSize: 13,
                       color:
-                        "#17322c",
+                        "#252525",
                     }}
                   >
                     Account Status
@@ -2756,7 +2756,7 @@ export default function Settings() {
                       fontSize: 12,
                       color:
                         editProfile.is_active
-                          ? "#00695c"
+                          ? "#D7192D"
                           : "#64748b",
                     }}
                   >
@@ -2791,7 +2791,7 @@ export default function Settings() {
                     background:
                       "#ffffff",
                     color:
-                      "#17322c",
+                      "#252525",
                     borderRadius: 8,
                     padding:
                       "10px 16px",
@@ -2815,11 +2815,11 @@ export default function Settings() {
                   }
                   style={{
                     border:
-                      "1px solid #004d40",
+                      "1px solid #B31325",
                     background:
                       editSaving
                         ? "#94a3b8"
-                        : "#00695c",
+                        : "#D7192D",
                     color:
                       "#ffffff",
                     borderRadius: 8,
@@ -2842,79 +2842,79 @@ export default function Settings() {
         </div>
       )}
       <style jsx global>{`
-        .ciu-page {
-          color: #17322c;
+        .johden-page {
+          color: #252525;
         }
 
-        .ciu-page .ciu-hero {
+        .johden-page .johden-hero {
           background: #ffffff !important;
-          color: #17322c !important;
+          color: #252525 !important;
           border: 1px solid #dfe9e5 !important;
-          border-left: 5px solid #00695c !important;
+          border-left: 5px solid #D7192D !important;
           border-radius: 12px !important;
           box-shadow: 0 4px 14px rgba(23, 50, 44, 0.045) !important;
         }
 
-        .ciu-page .ciu-hero h1,
-        .ciu-page .ciu-hero p {
-          color: #17322c !important;
+        .johden-page .johden-hero h1,
+        .johden-page .johden-hero p {
+          color: #252525 !important;
         }
 
-        .ciu-page .crm-card {
+        .johden-page .crm-card {
           background: #ffffff !important;
           border: 1px solid #dfe9e5 !important;
-          border-left: 4px solid #00695c !important;
+          border-left: 4px solid #D7192D !important;
           border-radius: 12px !important;
           box-shadow: 0 4px 14px rgba(23, 50, 44, 0.045);
         }
 
-        .ciu-page .crm-card-header {
+        .johden-page .crm-card-header {
           background: #ffffff;
           border-bottom: 1px solid #edf2f0;
         }
 
-        .ciu-page .crm-stat-box {
+        .johden-page .crm-stat-box {
           background: #ffffff;
           border: 1px solid #e2ebe7;
-          border-left: 3px solid #78a99b;
+          border-left: 3px solid #F58220;
           border-radius: 9px;
         }
 
-        .ciu-page input:not([type="checkbox"]):not([type="file"]),
-        .ciu-page select {
-          color: #17322c;
+        .johden-page input:not([type="checkbox"]):not([type="file"]),
+        .johden-page select {
+          color: #252525;
           background-color: #ffffff;
           border-color: #d5e2dc !important;
           border-radius: 8px;
         }
 
-        .ciu-page input:not([type="checkbox"]):not([type="file"]):focus,
-        .ciu-page select:focus {
+        .johden-page input:not([type="checkbox"]):not([type="file"]):focus,
+        .johden-page select:focus {
           outline: 2px solid rgba(0, 105, 92, 0.14);
-          border-color: #00695c !important;
+          border-color: #D7192D !important;
         }
 
-        .ciu-page .ciu-report-table thead th {
+        .johden-page .johden-report-table thead th {
           background: #f5f8f7;
-          color: #35574f;
+          color: #444444;
         }
 
-        .ciu-page .ciu-report-table tbody tr:hover {
+        .johden-page .johden-report-table tbody tr:hover {
           background: #f8fbf9;
         }
 
         @media (max-width: 900px) {
-          .ciu-page-inner > div[style*="repeat(5"] {
+          .johden-page-inner > div[style*="repeat(5"] {
             grid-template-columns: repeat(2, minmax(145px, 1fr)) !important;
           }
         }
 
         @media (max-width: 560px) {
-          .ciu-page .ciu-hero {
+          .johden-page .johden-hero {
             padding: 18px !important;
           }
 
-          .ciu-page .crm-card-body {
+          .johden-page .crm-card-body {
             padding: 16px !important;
           }
         }
