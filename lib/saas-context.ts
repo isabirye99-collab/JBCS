@@ -49,8 +49,13 @@ export async function getSaasContext() {
       )
     : null;
 
-  if (!membership && memberships.length === 1 && !selectedId) {
-    membership = memberships[0];
+  // Both www.johden.com and finance.johden.com serve the same Finance workspace.
+  // When a browser has not yet received the workspace cookie on this hostname,
+  // prefer the JBCS workspace rather than leaving the dashboard without a selection.
+  if (!membership && !selectedId) {
+    membership =
+      memberships.find((row: any) => row.business_workspaces?.slug === "jbcs") ??
+      (memberships.length === 1 ? memberships[0] : null);
   }
 
   // Platform-level access is granted only to the server-configured Super Admin.
