@@ -42,7 +42,7 @@ export default function WebsiteAgentWidget() {
       else if (intakeStep === 2) { updated.phone = content; nextStep = 3; prompt = "Thank you. What email address should we use? If you do not use email, type skip."; }
       else if (intakeStep === 3) { updated.email = /^(skip|none|no email)$/i.test(content) ? "" : content; nextStep = 4; prompt = "Please briefly describe what you need help with, including the service or outcome you want."; }
       else {
-        updated.message = content;
+        updated.message = updated.message ? `${updated.message}\n\nAdditional details: ${content}` : content;
         if (!updated.phone && !updated.email) { nextStep = 2; prompt = "Please provide a phone/WhatsApp number or email so the team can reply."; }
         else {
           try {
@@ -56,7 +56,7 @@ export default function WebsiteAgentWidget() {
       }
       setChatInquiry(updated); setIntakeStep(nextStep); setMessages((current) => [...current, { role: "assistant", content: prompt }]); setBusy(false); return;
     }
-    if (/\b(yes|yeah|yep|quote|quotation|pricing|price|talk to (a )?person|contact me|speak to someone|help me|business plan)\b/i.test(content)) {
+    if (/\b(yes|yeah|yep|quote|quotation|pricing|price|talk to (a )?person|contact me|speak to someone|help me|need help|looking for|interested in|business plan|need a (website|crm|business|marketing|finance|consulting) (site|system|plan|service|solution)?|want a (website|crm|business plan|marketing service|finance system))\b/i.test(content)) {
       setChatInquiry({ ...chatInquiry, message: content }); setIntakeStep(1);
       setMessages((current) => [...current, { role: "assistant", content: "Of course. I can pass your request to the Johden team. First, what is your full name?" }]); setBusy(false); return;
     }
