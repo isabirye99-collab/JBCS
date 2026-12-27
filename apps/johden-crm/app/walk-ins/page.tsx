@@ -1,6 +1,6 @@
 "use client";
 import { useEffect,useMemo,useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { createClient } from "@crm/lib/supabase/client";
 type Visit={id:string;lead_id:string|null;visitor_name:string;phone:string;email:string|null;programme:string|null;intake_year:number|null;intake_month:number|null;inquiry_notes:string|null;entry_method:string;visit_at:string;attended_by:string|null;follow_up_task_id:string|null};
 const months:Record<number,string>={2:"February",4:"April",8:"August",11:"November"};
 const kampalaDateKey=(value:string|Date)=>new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Kampala",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(value));
