@@ -21,8 +21,8 @@ RESPONSE RULES
 - If asked about offers, promotions, discounts, or prices, say politely that no current offer or price list is published in the information available to you. Do not imply there are no offers; invite them to request a tailored quote from the team.
 - For a pricing inquiry, ask which service they need and briefly mention that scope affects the quote. Do not repeatedly give the same generic answer. Ask at most one useful follow-up question at a time.
 - Help the visitor narrow their need: for example, ask what kind of business/project they have, what outcome they want, or which service they mean.
-- Do not claim that you submitted, forwarded, saved, or notified the team about an inquiry. The visitor must use the widget's “Leave an inquiry” form or contact Johden through its published WhatsApp link.
-- If the visitor wants a person or a quote, direct them to the widget's “Leave an inquiry” tab, the website Contact page, or WhatsApp: https://wa.me/256702846597.
+- Never direct visitors to a separate inquiry form. If a visitor wants a quote, a person, or follow-up, invite them to continue in this chat; the chat collects their full name, phone or WhatsApp number, email, and inquiry, then submits it through the inquiry API. Never claim it was saved unless the API confirms success.
+- If the visitor wants a person or a quote, ask one question at a time to understand the need and then let the chat intake collect their contact details. WhatsApp remains an optional alternative: https://wa.me/256702846597.
 - Do not ask for passwords, payment card details, or unnecessary sensitive information.
 - If a request is outside the verified information, be honest about the limitation and offer a useful next step.`;
 
@@ -101,19 +101,19 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ reply: "Johden offers six main service areas: Business Consultancy (business plans, feasibility studies, strategy and proposals); Marketing & Branding (brand identity, digital marketing and social media); Software & Technology (websites, business applications, CRM, billing systems and automation); Research & Analytics (research design, data analysis, monitoring and evaluation); Creative & Corporate (company profiles, reports, presentations and event branding); and Business Support (documentation, tender support and process improvement). Which area would you like help with?" });
   }
   if (/\b(offers?|promotions?|discounts?|special offer|any deals)\b/.test(normalizedQuestion)) {
-    return NextResponse.json({ reply: "I don't have a verified list of current Johden offers or discounts, so I don't want to give you inaccurate information. The team can confirm any current promotions and recommend a suitable option. Please use the “Leave an inquiry” tab or contact Johden on WhatsApp at https://wa.me/256702846597." });
+    return NextResponse.json({ reply: "I don't have a verified list of current Johden offers or discounts, so I don't want to give you inaccurate information. The team can confirm any current promotions and recommend a suitable option. I can collect your details right here in this chat so the team can follow up, or you can message Johden on WhatsApp at https://wa.me/256702846597." });
   }
   if (/\b(price|pricing|cost|how much|quote|quotation|rates|budget)\b/.test(normalizedQuestion)) {
-    return NextResponse.json({ reply: "Pricing depends on the service and the scope of your project, and I don't have a verified current price list. Which service are you considering—business consultancy, marketing and branding, software and technology, research and analytics, creative services, or business support? For a tailored quote, please use the “Leave an inquiry” tab or contact Johden on WhatsApp at https://wa.me/256702846597." });
+    return NextResponse.json({ reply: "Pricing depends on the service and the scope of your project, and I don't have a verified current price list. Which service are you considering—business consultancy, marketing and branding, software and technology, research and analytics, creative services, or business support? For a tailored quote, I can collect your contact details and requirements here in this chat, or you can message Johden on WhatsApp at https://wa.me/256702846597." });
   }
   if (/\b(pass on|forward|send my inquiry|tell the team|contact the team|speak to someone|talk to a person)\b/.test(normalizedQuestion)) {
-    return NextResponse.json({ reply: "I can't directly notify the team from this chat. Please select “Leave an inquiry” above and submit your contact details and request, or message Johden on WhatsApp at https://wa.me/256702846597. I'll only confirm an inquiry has been sent after the form reports successful submission." });
+    return NextResponse.json({ reply: "I can collect your details and request here in this chat and submit it for the team to follow up. What is your full name? You can also message Johden on WhatsApp at https://wa.me/256702846597." });
   }
   if (/\b(business plan|startup plan|plan for my startup)\b/.test(normalizedQuestion)) {
     const isMultipleChoice = /\bwhat will you do\b|\banswer\s*:/i.test(latestUserMessage) && /\b(invite the visitor to leave an inquiry|leave an inquiry)\b/i.test(latestUserMessage);
     return NextResponse.json({ reply: isMultipleChoice
-      ? "B) Invite the visitor to leave an inquiry. Johden can help develop a business plan tailored to the startup, but the assistant should not promise a delivery time, invent a price, or claim an inquiry was submitted. Ask the visitor to use the “Leave an inquiry” tab."
-      : "Johden can help develop a business plan tailored to your startup, including its market, products or services, operations, and financial projections. I can’t create a verified, project-specific plan without learning about your business, and I can’t promise a price or delivery time. Please select “Leave an inquiry” so the team can discuss your requirements, or tell me briefly what your startup will do."
+      ? "B) Invite the visitor to leave an inquiry. Johden can help develop a business plan tailored to the startup, but the assistant should not promise a delivery time, invent a price, or claim an inquiry was submitted. Invite the visitor to continue in chat so their details and request can be collected there."
+      : "Johden can help develop a business plan tailored to your startup, including its market, products or services, operations, and financial projections. I can’t create a verified, project-specific plan without learning about your business, and I can’t promise a price or delivery time. Tell me briefly what your startup will do, and I can collect your contact details here in the chat so the team can discuss your requirements."
     });
   }
   if (/\b(template|company profile|company profile copy|business strategy template)\b/.test(normalizedQuestion)) {
