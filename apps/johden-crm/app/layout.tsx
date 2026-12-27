@@ -4,19 +4,20 @@ import MobileInstallPrompt from "../components/MobileInstallPrompt";
 import CRMLayout from "../components/CRMLayout";
 
 export const metadata: Metadata = {
-  title: "CIU CRM | Clarke International University",
-  description: "Secure recruitment and student engagement CRM for Clarke International University.",
+  title: "Johden CRM | Business & Customer Management",
+  description:
+    "A secure, all-in-one customer relationship management workspace for businesses and organizations.",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "CIU CRM",
+    title: "Johden CRM",
   },
-  applicationName: "CIU CRM",
+  applicationName: "Johden CRM",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#08734f",
+  themeColor: "#D7192D",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
