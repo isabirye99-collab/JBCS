@@ -90,9 +90,9 @@ export default function CrmShell({
 
   const [logoSrc, setLogoSrc] = useState("");
 
-  const [crmName, setCrmName] = useState("CIU Business CRM");
+  const [crmName, setCrmName] = useState("Johden CRM");
 
-  const [primaryColor, setPrimaryColor] = useState("#106053");
+  const [primaryColor, setPrimaryColor] = useState("#D7192D");
 
   const [layoutOrientation, setLayoutOrientation] = useState<"vertical" | "horizontal">("vertical");
 
@@ -122,11 +122,11 @@ export default function CrmShell({
 
         try {
 
-          const savedName = localStorage.getItem("ciu_crm_name");
+          const savedName = localStorage.getItem("johden_crm_name");
 
-          const savedColor = localStorage.getItem("ciu_crm_primary_color");
+          const savedColor = localStorage.getItem("johden_crm_primary_color");
 
-          const savedLayout = localStorage.getItem("ciu_crm_layout_orientation");
+          const savedLayout = localStorage.getItem("johden_crm_layout_orientation");
 
           const savedPreferences = Object.keys(localStorage).find((key) => key.toLowerCase().includes("preferences") && key.toLowerCase().includes("ciu"));
 
@@ -164,7 +164,7 @@ export default function CrmShell({
 
           localLogo =
 
-            window.localStorage.getItem("ciu_crm_logo") || "";
+            window.localStorage.getItem("johden_crm_logo") || "";
 
         } catch {}
 
@@ -210,11 +210,11 @@ export default function CrmShell({
 
           try {
 
-            if (savedName) localStorage.setItem("ciu_crm_name", savedName);
+            if (savedName) localStorage.setItem("johden_crm_name", savedName);
 
-            if (savedColor) localStorage.setItem("ciu_crm_primary_color", savedColor);
+            if (savedColor) localStorage.setItem("johden_crm_primary_color", savedColor);
 
-            localStorage.setItem("ciu_crm_layout_orientation", savedLayout);
+            localStorage.setItem("johden_crm_layout_orientation", savedLayout);
 
           } catch {}
 
@@ -236,7 +236,7 @@ export default function CrmShell({
 
           applyLogo(
 
-            window.localStorage.getItem("ciu_crm_logo") || "",
+            window.localStorage.getItem("johden_crm_logo") || "",
 
           );
 
@@ -296,13 +296,13 @@ export default function CrmShell({
 
       try {
 
-        if (detail?.crmName) localStorage.setItem("ciu_crm_name", detail.crmName);
+        if (detail?.crmName) localStorage.setItem("johden_crm_name", detail.crmName);
 
-        if (detail?.primaryColor) localStorage.setItem("ciu_crm_primary_color", detail.primaryColor);
+        if (detail?.primaryColor) localStorage.setItem("johden_crm_primary_color", detail.primaryColor);
 
         if (orientation === "horizontal" || orientation === "vertical") {
 
-          localStorage.setItem("ciu_crm_layout_orientation", orientation);
+          localStorage.setItem("johden_crm_layout_orientation", orientation);
 
         }
 
@@ -316,7 +316,7 @@ export default function CrmShell({
 
 
 
-    window.addEventListener("ciu-crm-logo-updated", handleLogoUpdated);
+    window.addEventListener("johden-crm-logo-updated", handleLogoUpdated);
 
     const handleSettingsUpdated = (event: Event) => {
 
@@ -334,7 +334,7 @@ export default function CrmShell({
 
     };
 
-    window.addEventListener("ciu-crm-settings-updated", handleSettingsUpdated);
+    window.addEventListener("johden-crm-settings-updated", handleSettingsUpdated);
 
 
 
@@ -436,7 +436,7 @@ if (mounted) {
 
       window.removeEventListener(
 
-        "ciu-crm-logo-updated",
+        "johden-crm-logo-updated",
 
         handleLogoUpdated,
 
@@ -452,7 +452,7 @@ if (mounted) {
 
       );
 
-      window.removeEventListener("ciu-crm-settings-updated", handleSettingsUpdated);
+      window.removeEventListener("johden-crm-settings-updated", handleSettingsUpdated);
 
     };
 
@@ -667,7 +667,7 @@ if (mounted) {
 
       src={logoSrc}
 
-      alt="CIU Logo"
+      alt="Johden Logo"
 
       style={{
 
@@ -733,11 +733,11 @@ if (mounted) {
 
                 className="text-xs font-medium"
 
-                style={{ color: "#cce8a8" }}
+                style={{ color: "#F58220" }}
 
               >
 
-                Lead · Innovate · Transform
+                Manage · Engage · Grow
 
               </div>
 
@@ -819,7 +819,7 @@ if (mounted) {
 
                       background: active
 
-                        ? "rgba(139,198,63,.22)"
+                        ? "rgba(245,130,32,.22)"
 
                         : "transparent",
 
@@ -841,13 +841,13 @@ if (mounted) {
 
                         background: active
 
-                          ? "rgba(139,198,63,.24)"
+                          ? "rgba(245,130,32,.24)"
 
                           : "rgba(255,255,255,.08)",
 
                         color: active
 
-                          ? "#cce8a8"
+                          ? "#F58220"
 
                           : "rgba(255,255,255,.7)",
 
