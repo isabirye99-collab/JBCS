@@ -2650,8 +2650,8 @@ export default function Settings() {
                             <input type="checkbox" checked={selected}
                               onChange={(event) => {
                                 const current = editProfile.module_permissions === null ? getRoleModules(editProfile.role) : editProfile.module_permissions;
-                                const next = event.target.checked ? [...current, module] : current.filter((item) => item !== module);
-                                setEditProfile({ ...editProfile, module_permissions: [...new Set(next)] });
+                                const next: string[] = event.target.checked ? [...current, module] : current.filter((item: string) => item !== module);
+                                setEditProfile({ ...editProfile, module_permissions: Array.from(new Set<string>(next)) });
                               }} />
                             {MODULE_LABELS[module]}
                           </label>
