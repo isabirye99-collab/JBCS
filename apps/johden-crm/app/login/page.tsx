@@ -23,6 +23,15 @@ export default function Login() {
 
   useEffect(() => {
     let active = true;
+    const query = new URLSearchParams(window.location.search);
+    const loginError = query.get("error");
+    if (loginError === "application_access_required") {
+      setErrorMessage("Your account has not been granted access to Johden CRM. Contact the JBCS administrator.");
+    } else if (loginError === "application_disabled") {
+      setErrorMessage("Johden CRM is currently disabled by the platform administrator.");
+    } else if (loginError === "account_unavailable") {
+      setErrorMessage("Your CRM profile is unavailable or inactive. Contact the JBCS administrator.");
+    }
     async function loadBranding() {
       try {
         const localName = window.localStorage.getItem("johden_crm_name");
