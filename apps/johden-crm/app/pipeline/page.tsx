@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
-import { useIntakeSelection } from "@/lib/use-intake-selection";
+import { createClient } from "@crm/lib/supabase/client";
+import { useIntakeSelection } from "@crm/lib/use-intake-selection";
 
 type PipelineStage = {
   id: string;
