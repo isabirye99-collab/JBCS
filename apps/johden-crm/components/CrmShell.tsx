@@ -9,7 +9,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LayoutDashboard, UsersRound, ContactRound, GitBranch, CheckSquare, Megaphone, BarChart3, Wrench, Settings, type LucideIcon } from "lucide-react";
 
-import { createClient } from "@/lib/supabase/client";
+import { createClient } from "@crm/lib/supabase/client";
 
 import {
 
@@ -19,7 +19,7 @@ import {
 
   type CrmRole,
 
-} from "@/lib/permissions";
+} from "@crm/lib/permissions";
 
 
 
