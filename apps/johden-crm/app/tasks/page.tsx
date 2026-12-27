@@ -7,8 +7,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { createClient } from "@/lib/supabase/client";
-import { useIntakeSelection } from "@/lib/use-intake-selection";
+import { createClient } from "@crm/lib/supabase/client";
+import { useIntakeSelection } from "@crm/lib/use-intake-selection";
 
 const supabase = createClient();
 
