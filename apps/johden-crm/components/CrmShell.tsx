@@ -7,7 +7,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { useEffect, useState } from "react";
-import { LayoutDashboard, UsersRound, ContactRound, GitBranch, CheckSquare, Megaphone, BarChart3, Wrench, Settings, School, Handshake, GraduationCap, PhoneCall, MessageCircle, CalendarDays, BookOpen, UserRound, ClipboardList, type LucideIcon } from "lucide-react";
+import { LayoutDashboard, UsersRound, ContactRound, GitBranch, CheckSquare, Megaphone, BarChart3, Wrench, Settings, School, Handshake, GraduationCap, PhoneCall, MessageCircle, CalendarDays, BookOpen, UserRound, ClipboardList, ClipboardCheck, type LucideIcon } from "lucide-react";
 
 import { createClient } from "@crm/lib/supabase/client";
 
@@ -44,9 +44,11 @@ const navItems: NavItem[] = [
   { label: "Customers", href: "/customers", module: "customers", icon: ContactRound },
   { label: "Student Enrolment", href: "/pipeline", module: "pipeline", icon: GitBranch },
   { label: "Tasks", href: "/tasks", module: "tasks", icon: CheckSquare },
+  { label: "Engagement", href: "/engagement", module: "engagement", icon: PhoneCall },
   { label: "Call Centre", href: "/call-centre", module: "call_centre", icon: PhoneCall },
   { label: "WhatsApp", href: "/whatsapp", module: "whatsapp", icon: MessageCircle },
   { label: "Student Sources", href: "/student-sources", module: "student_sources", icon: UserRound },
+  { label: "Source Survey", href: "/student-source-survey", module: "student_sources", icon: ClipboardCheck },
   { label: "Walk-ins", href: "/walk-ins", module: "walk_ins", icon: CalendarDays },
   { label: "Marketing", href: "/marketing", module: "marketing", icon: Megaphone },
   { label: "Strategy & Planning", href: "/strategy", module: "strategy", icon: ClipboardList },
