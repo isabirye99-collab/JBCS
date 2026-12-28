@@ -76,8 +76,8 @@ export default function ClinicConsultationsPage() {
     setSaving(true);
     setError("");
     setNotice("");
-    const finalize = (event.nativeEvent as SubmitEvent).submitter instanceof HTMLButtonElement
-      && (event.nativeEvent as SubmitEvent).submitter.value === "finalize";
+    const submitter = (event.nativeEvent as SubmitEvent).submitter;
+    const finalize = submitter instanceof HTMLButtonElement && submitter.value === "finalize";
     const fields = {
       patient_id: patientId, appointment_id: appointmentId || null,
       chief_complaint: complaint, history_of_present_illness: history,
