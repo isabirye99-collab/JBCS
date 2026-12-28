@@ -61,8 +61,8 @@ export async function POST(request: NextRequest) {
     ? sessionData.user as Record<string, unknown>
     : null;
   const userId = typeof userValue?.id === "string" ? userValue.id : "";
-  const authenticatedEmail = typeof userValue?.email === "string" ? userValue.email.trim().toLowerCase() : email;
-  if (!accessToken || !userId || authenticatedEmail !== email) {
+  const authenticatedEmail = typeof userValue?.email === "string" ? userValue.email.trim().toLowerCase() : "";
+  if (!accessToken || !userId || !authenticatedEmail || authenticatedEmail !== email) {
     return NextResponse.json({ error: "Unable to establish a secure administrator session." }, { status: 401 });
   }
 
