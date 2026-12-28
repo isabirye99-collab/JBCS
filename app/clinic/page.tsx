@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Activity, CalendarDays, ChevronDown, ClipboardList, FileBarChart,
   FlaskConical, LayoutDashboard, Menu, Pill, Plus, Search, Settings2,
@@ -28,6 +29,7 @@ const metrics = [
 ];
 
 export default function ClinicDashboard() {
+  const router = useRouter();
   const [active, setActive] = useState("Overview");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -50,7 +52,7 @@ export default function ClinicDashboard() {
         <p className="clinic-nav-caption">WORKSPACE</p>
         <nav className="clinic-nav" aria-label="Clinic navigation">
           {navigation.map(({ label, icon: Icon }) => (
-            <button key={label} className={`clinic-nav-item ${active === label ? "active" : ""}`} onClick={() => { setActive(label); setMobileNavOpen(false); }}>
+            <button key={label} className={`clinic-nav-item ${active === label ? "active" : ""}`} onClick={() => { if (label === "Patients") { router.push("/clinic/patients"); return; } setActive(label); setMobileNavOpen(false); }}>
               <Icon size={18} strokeWidth={1.8} /><span>{label}</span>
               {label === "Appointments" && <span className="clinic-nav-dot" />}
             </button>
@@ -85,7 +87,7 @@ export default function ClinicDashboard() {
               <h1>{active === "Overview" ? "Clinic overview" : active}</h1>
               <p className="clinic-subtitle">{active === "Overview" ? "A clear view of daily clinic operations, patient flow and service activity." : `Manage your clinic’s ${active.toLowerCase()} in one secure workspace.`}</p>
             </div>
-            <button className="clinic-primary-button" onClick={() => setActive("Patients")}><Plus size={17} /> Register patient</button>
+            <button className="clinic-primary-button" onClick={() => router.push("/clinic/patients")}><Plus size={17} /> Register patient</button>
           </div>
 
           <div className="clinic-setup-banner">
