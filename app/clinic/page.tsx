@@ -130,7 +130,7 @@ export default function ClinicDashboard() {
                       { label: "Appointments & triage", detail: "Scheduling, check-in and queue", icon: CalendarDays },
                       { label: "Consultations", detail: "Clinical notes and care plans", icon: Stethoscope },
                       { label: "Pharmacy & laboratory", detail: "Stock, prescriptions and tests", icon: FlaskConical },
-                    ].map(({ label, detail, icon: Icon }) => <button key={label} className="clinic-module-row" onClick={() => setActive(label === "Patient registration" ? "Patients" : label === "Appointments & triage" ? "Appointments" : label === "Consultations" ? "Consultations" : "Pharmacy & Stock")}><span className="clinic-module-icon"><Icon size={17} /></span><span className="clinic-module-text"><strong>{label}</strong><small>{detail}</small></span><span className="clinic-module-arrow">→</span></button>)}
+                    ].map(({ label, detail, icon: Icon }) => <button key={label} className="clinic-module-row" onClick={() => { if (label === "Patient registration") { router.push("/clinic/patients"); return; } setActive(label === "Appointments & triage" ? "Appointments" : label === "Consultations" ? "Consultations" : "Pharmacy & Stock"); }}><span className="clinic-module-icon"><Icon size={17} /></span><span className="clinic-module-text"><strong>{label}</strong><small>{detail}</small></span><span className="clinic-module-arrow">→</span></button>)}
                   </div>
                 </section>
               </div>
