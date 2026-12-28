@@ -2,6 +2,88 @@ import { NextResponse } from "next/server";
 import { getClinicContext } from "@/lib/clinic-context";
 
 export const dynamic = "force-dynamic";
+
+const APPOINTMENT_STATUSES = ["scheduled", "checked_in", "in_consultation", "completed", "cancelled", "no_show"] as const;
+
+export async function GET(request: Request) {
+  const ctx = await getClinicContext();
+  if ("error" in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status });
+
+  const params = new URL(request.url).searchParams;
+  const query = clean(params.get("q"), 80).replace(/[^A-Za-z0-9 +_-]/g, " ").trim();
+  const status = clean(params.get("status"), 30);
+  const from = clean(params.get("from"), 35);
+  const to = clean(params.get("to"), 35);
+  const url = new URL(`${ctx.url}/rest/v1/clinic_appointments`);
+  url.searchParams.set("workspace_id", `eq.${ctx.workspaceId}`);
+  url.searchParams.set("select", "id,patient_id,appointment_at,reason,status,assigned_to,created_at,patients(full_name,patient_number,phone)");
+  url.searchParams.set("order", "appointment_at.asc,id.asc");
+  url.searchParams.set("limit", "200");
+  if (status && APPOINTMENT_STATUSES.includes(status as typeof APPOINTMENT_STATUSES[number])) {
+    url.searchParams.set("status", `eq.${status}`);
+  }
+  if (from && Number.isFinite(Date.parse(from))) {
+    url.searchParams.set("appointment_at", `gte.${new Date(from).toISOString()}`);
+  }
+  if (to && Number.isFinite(Date.parse(to))) {
+    url.searchParams.append("appointment_at", `lte.${new Date(to).toISOString()}`);
+  }
+  if (query) {
+    url.searchParams.set("or", `(reason.ilike.*${query}*,patients.full_name.ilike.*${query}*,patients.patient_number.ilike.*${query}*)`);
+  }
+
+  const response = await fetch(url, {
+    headers: { apikey: ctx.serviceKey, Authorization: `Bearer ${ctx.serviceKey}` },
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    console.error("Clinic appointment list failed", response.status);
+    return NextResponse.json({ error: "Could not load appointments." }, { status: 502 });
+  }
+  const appointments = await response.json();
+  return NextResponse.json({ appointments, workspace: ctx.workspaceName }, {
+    headers: { "Cache-Control": "no-store" },
+  });
+}
+
+export async function PATCH(request: Request) {
+  const ctx = await getClinicContext();
+  if ("error" in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status });
+
+  let body: Record<string, unknown>;
+  try {
+    const parsed = await request.json();
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error();
+    body = parsed;
+  } catch {
+    return NextResponse.json({ error: "Submit a valid appointment update." }, { status: 400 });
+  }
+
+  const id = clean(body.id, 50);
+  const status = clean(body.status, 30);
+  if (!/^[0-9a-f-]{36}$/i.test(id) || !APPOINTMENT_STATUSES.includes(status as typeof APPOINTMENT_STATUSES[number])) {
+    return NextResponse.json({ error: "Choose a valid appointment and status." }, { status: 400 });
+  }
+
+  const url = new URL(`${ctx.url}/rest/v1/clinic_appointments`);
+  url.searchParams.set("id", `eq.${id}`);
+  url.searchParams.set("workspace_id", `eq.${ctx.workspaceId}`);
+  const response = await fetch(url, {
+    method: "PATCH",
+    headers: {
+      apikey: ctx.serviceKey,
+      Authorization: `Bearer ${ctx.serviceKey}`,
+      "Content-Type": "application/json",
+      Prefer: "return=representation",
+    },
+    body: JSON.stringify({ status, updated_at: new Date().toISOString() }),
+    cache: "no-store",
+  });
+  if (!response.ok) return NextResponse.json({ error: "Could not update appointment status." }, { status: 502 });
+  const rows = await response.json();
+  if (!Array.isArray(rows) || !rows[0]) return NextResponse.json({ error: "Appointment not found in this clinic." }, { status: 404 });
+  return NextResponse.json({ appointment: rows[0] }, { headers: { "Cache-Control": "no-store" } });
+}
 const clean = (v: unknown, max: number) => typeof v === "string" ? v.trim().slice(0, max) : "";
 
 export async function POST(request: Request) {
