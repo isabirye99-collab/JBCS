@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
   Activity,
   AppWindow,
@@ -32,7 +32,7 @@ export type AdminSection =
 type AdminShellProps = {
   activeSection: AdminSection;
   onNavigate: (section: AdminSection) => void;
-  children: React.ReactNode;
+  children: ReactNode;
 };
 
 const NAV_ITEMS: Array<{
@@ -68,7 +68,7 @@ export default function AdminShell({ activeSection, onNavigate, children }: Admi
     onNavigate(section);
   }
 
-  function handleSearchKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+  function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === "Enter" && matchingSections[0]) {
       event.preventDefault();
       navigate(matchingSections[0].section);
