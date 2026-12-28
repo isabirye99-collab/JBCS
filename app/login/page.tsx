@@ -29,7 +29,7 @@ export default function LoginPage() {
       if (mode === "login") {
         const requested = new URLSearchParams(window.location.search).get("next");
         const currentHost = window.location.hostname.toLowerCase();
-        const requestedUrl = requested && requested.startsWith("/") && !requested.startsWith("//") && !requested.includes("\\\\")
+        const requestedUrl = requested && requested.startsWith("/") && !requested.startsWith("//") && !requested.includes("\\")
           ? new URL(requested, window.location.origin)
           : null;
         const safeWorkspacePath = Boolean(
