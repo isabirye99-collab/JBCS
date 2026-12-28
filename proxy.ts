@@ -92,7 +92,7 @@ export function proxy(request: NextRequest) {
 
   if (hostname !== MOBILE_API_HOST) return NextResponse.next();
 
-  const path = request.nextUrl.pathname.replace(/\\/+$/, "") || "/";
+  const path = request.nextUrl.pathname.replace(/\/+$/, "") || "/";
   const methods = MOBILE_API_ROUTES[path];
 
   // The API-only hostname serves only the exact endpoints required by the app.
