@@ -290,7 +290,7 @@ export default function Login() {
         <div className="ciu-login-form-wrap">
           <div className="ciu-login-mobile-brand">
             <div className="ciu-login-logo">
-              {logo ? <img src={logo} alt="Johden Business Consultancy Services logo" /> : "Johden"}
+              {logo ? <img src={logo} alt="Johden Business Consultancy Services logo" onError={() => setLogo("")} /> : "J"}
             </div>
             <div className="ciu-login-university">Johden Business Consultancy Services<span>Customer & Business CRM</span></div>
           </div>
