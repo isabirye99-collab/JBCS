@@ -112,7 +112,8 @@ export default function SetPasswordPage() {
         display: "grid",
         placeItems: "center",
         padding: 24,
-        background: "#f5f8f6",
+        background: "linear-gradient(135deg,#28282A 0%,#541f27 48%,#D7192D 100%)",
+        fontFamily: "\"DM Sans\",Arial,sans-serif",
       }}
     >
       <section
@@ -120,12 +121,20 @@ export default function SetPasswordPage() {
           width: "100%",
           maxWidth: 440,
           background: "#fff",
-          border: "1px solid #e1e9e4",
+          border: "1px solid #ececec",
           borderRadius: 16,
           padding: 30,
-          boxShadow: "0 18px 55px rgba(20,54,39,.08)",
+          boxShadow: "0 24px 70px rgba(0,0,0,.28)",
         }}
       >
+        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 24 }}>
+          <div style={{ width: 52, height: 52, display: "grid", placeItems: "center", borderRadius: 14, background: "#fff0f1", color: "#D7192D", fontSize: 24, fontWeight: 900 }}>J</div>
+          <div>
+            <div style={{ color: "#292929", fontWeight: 800, fontFamily: "Manrope,Arial,sans-serif" }}>Johden Business Consultancy Services</div>
+            <div style={{ color: "#687078", fontSize: 12, marginTop: 3 }}>Secure staff access · Johden CRM</div>
+          </div>
+        </div>
+
         <div
           style={{
             height: 5,
@@ -135,13 +144,13 @@ export default function SetPasswordPage() {
           }}
         />
 
-        <h1 style={{ margin: "0 0 8px", color: "#17211b", fontSize: 24 }}>
+        <h1 style={{ margin: "0 0 8px", color: "#292929", fontSize: 24, fontFamily: "Manrope,Arial,sans-serif" }}>
           Set your password
         </h1>
 
         <p
           style={{
-            color: "#64748b",
+            color: "#687078",
             fontSize: 14,
             lineHeight: 1.6,
             marginTop: 0,
@@ -170,7 +179,7 @@ export default function SetPasswordPage() {
             onSubmit={handleSubmit}
             style={{ display: "grid", gap: 15 }}
           >
-            <p style={{ margin: 0, fontSize: 13, color: "#475569" }}>
+            <p style={{ margin: 0, fontSize: 13, color: "#4b5563" }}>
               Account: <strong>{userEmail}</strong>
             </p>
 
@@ -180,7 +189,7 @@ export default function SetPasswordPage() {
                 gap: 6,
                 fontSize: 13,
                 fontWeight: 700,
-                color: "#34443b",
+                color: "#292929",
               }}
             >
               New password
@@ -195,7 +204,7 @@ export default function SetPasswordPage() {
                   boxSizing: "border-box",
                   width: "100%",
                   padding: 12,
-                  border: "1px solid #cbd5e1",
+                  border: "1px solid #d1d5db",
                   borderRadius: 9,
                 }}
               />
