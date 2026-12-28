@@ -6,6 +6,18 @@ export async function getClinicContext() {
   const { url, serviceKey } = supabaseConfig();
   if (!url || !serviceKey) return { error: "Clinic services are not configured.", status: 503 as const };
 
+  // Clinic must be explicitly enabled in the Control Centre and granted to this user.
+  // Access to the JBCS website or Finance does not automatically grant access to clinical records.
+  const appResponse = await fetch(
+    `${url}/rest/v1/jbcs_user_app_access?user_id=eq.${encodeURIComponent(session.user.id)}&is_active=eq.true&select:application_id,jbcs_applications!inner(slug,is_active)&jbcs_applications.slug=eq.clinic&jbcs_applications.is_active=eq.true&limit=1`.replace("select:", "select="),
+    { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` }, cache: "no-store" }
+  );
+  if (!appResponse.ok) return { error: "Could not verify Clinic application access.", status: 503 as const };
+  const appGrants = await appResponse.json();
+  if (!Array.isArray(appGrants) || appGrants.length === 0) {
+    return { error: "Clinic access has not been granted to this account in the JBCS Control Centre.", status: 403 as const };
+  }
+
   const response = await fetch(
     `${url}/rest/v1/workspace_members?user_id=eq.${encodeURIComponent(session.user.id)}&is_active=eq.true&select=workspace_id,role,business_workspaces!inner(id,name,slug,base_currency,is_active,workspace_subscriptions(status,trial_ends_at,current_period_ends_at))&business_workspaces.slug=eq.johnpaul-medical-center&limit=1`,
     { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` }, cache: "no-store" }
