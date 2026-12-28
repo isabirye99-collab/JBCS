@@ -304,6 +304,25 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Choose a Finance role that is supported by the Finance workspace." }, { status: 400 });
   }
 
+  if (isActive) {
+    const targetUserResponse = await fetch(
+      `${url}/auth/v1/admin/users/${encodeURIComponent(userId)}`,
+      { headers: headers(key), cache: "no-store" },
+    );
+    if (!targetUserResponse.ok) {
+      return NextResponse.json({ error: "Could not verify the selected staff account before granting access." }, { status: 502 });
+    }
+    const targetUser = await jsonOrError(targetUserResponse);
+    const emailConfirmedAt = targetUser?.email_confirmed_at ?? targetUser?.confirmed_at;
+    if (typeof emailConfirmedAt !== "string" || !emailConfirmedAt) {
+      return NextResponse.json({ error: "The staff member must accept the invitation and confirm their email before application access can be granted." }, { status: 409 });
+    }
+    const bannedUntil = typeof targetUser?.banned_until === "string" ? Date.parse(targetUser.banned_until) : Number.NaN;
+    if (Number.isFinite(bannedUntil) && bannedUntil > Date.now()) {
+      return NextResponse.json({ error: "This staff account is suspended. Restore the account before granting application access." }, { status: 409 });
+    }
+  }
+
   if (slug === "crm" && isActive) {
     const profileProviderCheck = await fetch(
       `${url}/rest/v1/profiles?select=id&limit=1`,
