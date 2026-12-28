@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Activity, CalendarDays, ChevronDown, ClipboardList, FileBarChart,
@@ -21,15 +21,34 @@ const navigation = [
   { label: "Settings", icon: Settings2 },
 ];
 
-const metrics = [
-  { label: "Registered patients", value: "—", note: "Live data connection pending", icon: Users },
-  { label: "Appointments today", value: "—", note: "Live data connection pending", icon: CalendarDays },
-  { label: "Awaiting consultation", value: "—", note: "Live data connection pending", icon: Stethoscope },
-  { label: "Outstanding balances", value: "—", note: "Live data connection pending", icon: Wallet },
+const initialMetrics = [
+  { label: "Registered patients", value: "—", note: "Loading live data", icon: Users },
+  { label: "Appointments today", value: "—", note: "Loading live data", icon: CalendarDays },
+  { label: "Awaiting consultation", value: "—", note: "Loading live data", icon: Stethoscope },
+  { label: "Open charges", value: "—", note: "Unpaid or part-paid items", icon: Wallet },
 ];
 
 export default function ClinicDashboard() {
   const router = useRouter();
+  const [metrics, setMetrics] = useState(initialMetrics);
+  useEffect(() => {
+    let current = true;
+    fetch("/api/clinic/overview", { cache: "no-store" }).then(async response => {
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Metrics unavailable.");
+      if (!current) return;
+      const values = data.metrics || {};
+      setMetrics([
+        { ...initialMetrics[0], value: String(values.patients ?? "—"), note: "All registered patients in this workspace" },
+        { ...initialMetrics[1], value: String(values.appointmentsToday ?? "—"), note: "Appointments scheduled for today" },
+        { ...initialMetrics[2], value: String(values.awaitingConsultation ?? "—"), note: "Checked-in appointments awaiting care" },
+        { ...initialMetrics[3], value: String(values.openCharges ?? "—"), note: "Unpaid or part-paid charge records" },
+      ]);
+    }).catch(() => {
+      if (current) setMetrics(initialMetrics.map(item => ({ ...item, note: "Live metrics unavailable; check schema and access." })));
+    });
+    return () => { current = false; };
+  }, []);
   const [active, setActive] = useState("Overview");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
