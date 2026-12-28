@@ -80,7 +80,7 @@ export async function getClinicContext() {
   const memberships = (Array.isArray(rows) ? rows : []).filter(
     (row: ClinicMembership) =>
       row.business_workspaces?.is_active === true &&
-      ["medical_center", "clinic"].includes(row.business_workspaces?.workspace_type)
+      row.business_workspaces?.workspace_type === "medical_center"
   ) as ClinicMembership[];
 
   const selectedId = (await cookies()).get("johden_clinic_workspace")?.value;
