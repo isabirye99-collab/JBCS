@@ -347,10 +347,11 @@ export async function POST(request: NextRequest) {
     if (!workspace || typeof workspace.id !== "string") {
       return NextResponse.json({ error: "The active JBCS Finance workspace was not found. Finance access was not changed." }, { status: 409 });
     }
-    financeWorkspaceId = workspace.id;
+    const workspaceId = workspace.id;
+    financeWorkspaceId = workspaceId;
 
     const membershipResponse = await fetch(
-      `${url}/rest/v1/workspace_members?workspace_id=eq.${encodeURIComponent(financeWorkspaceId)}&user_id=eq.${encodeURIComponent(userId)}&select=id,role,is_active&limit=1`,
+      `${url}/rest/v1/workspace_members?workspace_id=eq.${encodeURIComponent(workspaceId)}&user_id=eq.${encodeURIComponent(userId)}&select=id,role,is_active&limit=1`,
       { headers: headers(key), cache: "no-store" },
     );
     if (!membershipResponse.ok) return NextResponse.json({ error: "Could not verify the staff member's Finance workspace membership." }, { status: 502 });
@@ -369,7 +370,7 @@ export async function POST(request: NextRequest) {
         {
           method: "POST",
           headers: headers(key, { "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=representation" }),
-          body: JSON.stringify({ workspace_id: financeWorkspaceId, user_id: userId, role, is_active: true }),
+          body: JSON.stringify({ workspace_id: workspaceId, user_id: userId, role, is_active: true }),
         },
       );
       if (!membershipUpsert.ok) {
@@ -378,7 +379,7 @@ export async function POST(request: NextRequest) {
       financeMembershipChanged = true;
     } else if (previousFinanceMembership?.is_active === true) {
       const membershipRevoke = await fetch(
-        `${url}/rest/v1/workspace_members?workspace_id=eq.${encodeURIComponent(financeWorkspaceId)}&user_id=eq.${encodeURIComponent(userId)}&is_active=eq.true`,
+        `${url}/rest/v1/workspace_members?workspace_id=eq.${encodeURIComponent(workspaceId)}&user_id=eq.${encodeURIComponent(userId)}&is_active=eq.true`,
         {
           method: "PATCH",
           headers: headers(key, { "Content-Type": "application/json", Prefer: "return=representation" }),
