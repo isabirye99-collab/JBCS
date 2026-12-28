@@ -88,11 +88,11 @@ export async function POST(request: NextRequest) {
     if (response.status === 429) {
       return NextResponse.json({ error: "The invitation email limit has been reached. Try again later or check the project's email delivery settings." }, { status: 429 });
     }
-    if (/already.*(registered|exists)|user.*already|already been registered/.test(diagnostic) || response.status === 422) {
-      return NextResponse.json({ error: "This email may already have an account. Check the staff directory and grant access to the existing account if appropriate." }, { status: 409 });
-    }
     if (/redirect|allow.?list|not allowed/.test(diagnostic)) {
       return NextResponse.json({ error: "Supabase rejected the invitation redirect. Allow https://johden.com/admin/invite/accept in Supabase Auth URL Configuration." }, { status: 400 });
+    }
+    if (/already.*(registered|exists)|user.*already|already been registered/.test(diagnostic)) {
+      return NextResponse.json({ error: "This email may already have an account. Check the staff directory and grant access to the existing account if appropriate." }, { status: 409 });
     }
     return NextResponse.json({ error: "Supabase could not send the invitation. Check the email address, Auth email delivery and redirect URL settings." }, { status: response.status >= 400 && response.status < 500 ? response.status : 502 });
   }
