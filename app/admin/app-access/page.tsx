@@ -30,6 +30,34 @@ const GENERAL_ROLES = [
   ["viewer", "View only"],
 ] as const;
 
+type ApiPayload = {
+  error?: string;
+  users?: StaffUser[];
+  applications?: App[];
+  access?: Assignment[];
+  [key: string]: unknown;
+};
+
+async function readApiJson(response: Response): Promise<ApiPayload> {
+  const contentType = response.headers.get("content-type") || "";
+  if (!contentType.toLowerCase().includes("application/json")) {
+    throw new Error(
+      `The application service returned an unexpected response (HTTP ${response.status}). Refresh the page; if it continues, the admin API needs checking.`,
+    );
+  }
+
+  try {
+    const data: unknown = await response.json();
+    if (data && typeof data === "object" && !Array.isArray(data)) {
+      return data as ApiPayload;
+    }
+  } catch {
+    // Return a safe message below rather than exposing the browser's JSON parser error.
+  }
+
+  throw new Error("The application service returned invalid JSON. Refresh the page and try again.");
+}
+
 export default function ApplicationAccessPage() {
   const router = useRouter();
   const [users, setUsers] = useState<StaffUser[]>([]);
@@ -53,7 +81,7 @@ export default function ApplicationAccessPage() {
     setError("");
     try {
       const response = await fetch("/api/admin/app-access", { cache: "no-store" });
-      const data = await response.json();
+      const data = await readApiJson(response);
       if (response.status === 401) {
         router.replace("/admin/login");
         return;
@@ -105,7 +133,7 @@ export default function ApplicationAccessPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ user_id: userId, application_slug: appSlug, role, is_active: true }),
       });
-      const data = await response.json();
+      const data = await readApiJson(response);
       if (!response.ok) throw new Error(data.error || "Could not grant application access.");
       setNotice("Access to " + (selectedApp?.name || appSlug) + " was granted.");
       await load();
@@ -125,7 +153,7 @@ export default function ApplicationAccessPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ user_id: item.user_id, application_slug: item.application?.slug, role: item.role, is_active: isActive }),
       });
-      const data = await response.json();
+      const data = await readApiJson(response);
       if (!response.ok) throw new Error(data.error || "Could not update this access assignment.");
       setNotice(isActive ? "Application access restored." : "Application access revoked.");
       await load();
@@ -143,7 +171,7 @@ export default function ApplicationAccessPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ operation: "set_application_active", application_slug: app.slug, is_active: !app.is_active }),
       });
-      const data = await response.json();
+      const data = await readApiJson(response);
       if (!response.ok) throw new Error(data.error || "Could not update application availability.");
       setNotice(app.name + " is now " + (!app.is_active ? "enabled" : "disabled") + ".");
       await load();
