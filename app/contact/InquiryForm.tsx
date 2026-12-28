@@ -19,6 +19,8 @@ export default function InquiryForm() {
     const productSlug = new URLSearchParams(window.location.search).get("product")?.toLowerCase();
     const productNames: Record<string, string> = {
       crm: "Johden CRM",
+      rentals: "Johden Rentals",
+      "app-development": "App Development",
       johdenai: "JohdenAI",
       distribution: "Distribution Manager",
       rentals: "Johden Rentals",

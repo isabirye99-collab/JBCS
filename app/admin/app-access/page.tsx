@@ -126,6 +126,10 @@ export default function ApplicationAccessPage() {
   function navigate(section: AdminSection) {
     setError("");
     setNotice("");
+    if (section === "pricing") {
+      router.push("/admin/pricing");
+      return;
+    }
     if (section === "staff" || section === "applications") {
       setActiveSection(section);
       router.replace("/admin/app-access?view=" + section, { scroll: false });

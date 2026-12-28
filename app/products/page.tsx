@@ -146,6 +146,7 @@ export default function ProductsPage() {
           </p>
         </div>
 
+        <div className="products-pricing-link"><a href="/pricing">View pricing for Rentals and App Development ↗</a></div>
         <div className="product-grid">
           {products.map((product) => {
             const Icon = product.icon;

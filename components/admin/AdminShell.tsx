@@ -7,6 +7,7 @@ import {
   AppWindow,
   Bell,
   Building2,
+  BadgeDollarSign,
   ChevronRight,
   CircleHelp,
   FileImage,
@@ -24,6 +25,7 @@ export type AdminSection =
   | "overview"
   | "staff"
   | "applications"
+  | "pricing"
   | "clients"
   | "feedback"
   | "settings"
@@ -44,6 +46,7 @@ const NAV_ITEMS: Array<{
   { section: "overview", label: "Control Centre", description: "Platform overview", icon: LayoutDashboard },
   { section: "staff", label: "Staff & Access", description: "Staff accounts and permissions", icon: Users },
   { section: "applications", label: "Applications", description: "Registered business applications", icon: AppWindow },
+  { section: "pricing", label: "Pricing", description: "Public software and service pricing", icon: BadgeDollarSign },
   { section: "clients", label: "Website Management", description: "Client directory and website content", icon: Globe2 },
   { section: "feedback", label: "Content & Media", description: "Customer feedback and public content", icon: FileImage },
   { section: "settings", label: "Settings", description: "Platform settings", icon: Settings },

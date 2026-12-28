@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Activity,
+  BadgeDollarSign,
   AppWindow,
   ArrowRight,
   ArrowUpRight,
@@ -68,7 +69,7 @@ type Assignment = {
   granted_at: string;
   application?: { slug: string; name: string } | null;
 };
-type AdminTab = Extract<AdminSection, "overview" | "clients" | "feedback" | "settings" | "activity">;
+type AdminTab = Exclude<AdminSection, "staff" | "applications" | "pricing">;
 
 const PLANNED_MODULES = [
   { slug: "finance", name: "Finance", description: "Accounting, billing and payments" },
@@ -163,11 +164,15 @@ export default function AdminPage() {
   function navigate(section: AdminSection) {
     setError("");
     setNotice("");
+    if (section === "pricing") {
+      router.push("/admin/pricing");
+      return;
+    }
     if (section === "staff" || section === "applications") {
       router.push("/admin/app-access?view=" + section);
       return;
     }
-    setTab(section);
+    setTab(section as AdminTab);
     router.replace(section === "overview" ? "/admin" : "/admin?tab=" + section, { scroll: false });
   }
 
@@ -356,6 +361,7 @@ export default function AdminPage() {
                 <div className="cc-quick-actions">
                   <button type="button" onClick={() => navigate("staff")}><span><Users size={19} aria-hidden="true" /></span><strong>Manage Staff Access</strong><ArrowRight size={17} aria-hidden="true" /></button>
                   <button type="button" onClick={() => navigate("applications")}><span><ShieldCheck size={19} aria-hidden="true" /></span><strong>Grant Application Access</strong><ArrowRight size={17} aria-hidden="true" /></button>
+                  <button type="button" onClick={() => navigate("pricing")}><span><BadgeDollarSign size={19} aria-hidden="true" /></span><strong>Manage Product Pricing</strong><ArrowRight size={17} aria-hidden="true" /></button>
                   <button type="button" onClick={() => navigate("clients")}><span><FileImage size={19} aria-hidden="true" /></span><strong>Update Website Content</strong><ArrowRight size={17} aria-hidden="true" /></button>
                   <button type="button" onClick={() => navigate("settings")}><span><Settings size={19} aria-hidden="true" /></span><strong>System Settings</strong><ArrowRight size={17} aria-hidden="true" /></button>
                   <button type="button" onClick={() => navigate("activity")}><span><Clock3 size={19} aria-hidden="true" /></span><strong>View Activity Log</strong><ArrowRight size={17} aria-hidden="true" /></button>
