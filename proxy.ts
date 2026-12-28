@@ -55,7 +55,7 @@ function handleFinanceHost(request: NextRequest) {
     return NextResponse.redirect(url, 308);
   }
 
-  // Resolve clean Finance URLs to the routes already used by the application.
+  // Resolve clean Finance URLs to the existing application routes without changing public-site paths.
   let destination: string | null = null;
   if (pathname === "/") {
     destination = FINANCE_PREFIX;
