@@ -28,6 +28,7 @@ alter table public.clinic_pharmacy_transactions enable row level security;
 revoke all on public.clinic_pharmacy_items,public.clinic_pharmacy_transactions from anon;
 grant select on public.clinic_pharmacy_items to authenticated;
 grant select on public.clinic_pharmacy_transactions to authenticated;
+grant all on public.clinic_pharmacy_items, public.clinic_pharmacy_transactions to service_role;
 drop policy if exists clinic_pharmacy_items_select on public.clinic_pharmacy_items;
 create policy clinic_pharmacy_items_select on public.clinic_pharmacy_items for select to authenticated using(public.has_clinic_workspace_access(workspace_id));
 drop policy if exists clinic_pharmacy_tx_select on public.clinic_pharmacy_transactions;
