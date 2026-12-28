@@ -39,8 +39,26 @@ const navigation = [
   { label: "Settings", href: "/workspace/settings", icon: Settings },
 ];
 
+function canonicalFinancePath(pathname: string) {
+  if (pathname === "/") return "/workspace/finance";
+  if (pathname === "/settings" || pathname.startsWith("/settings/")) {
+    return pathname.replace(/^\/settings/, "/workspace/settings");
+  }
+  if (pathname.startsWith("/workspace/")) return pathname;
+
+  const financePrefix = "/workspace/finance";
+  const routeAliases = navigation
+    .map((item) => item.href.startsWith(financePrefix + "/") ? item.href.slice(financePrefix.length) : "")
+    .filter(Boolean);
+  if (routeAliases.some((route) => pathname === route || pathname.startsWith(route + "/"))) {
+    return financePrefix + pathname;
+  }
+  return pathname;
+}
+
 function routeIsActive(pathname: string, href: string) {
-  return pathname === href || (href !== "/workspace/finance" && pathname.startsWith(href + "/"));
+  const currentPath = canonicalFinancePath(pathname);
+  return currentPath === href || (href !== "/workspace/finance" && currentPath.startsWith(href + "/"));
 }
 
 export default function FinanceDashboardSidebar() {
