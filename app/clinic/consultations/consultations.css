@@ -1,0 +1,31 @@
+.clinic-consult-form-panel,.clinic-consult-list-panel{margin-top:20px}
+.clinic-consult-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding:20px}
+.clinic-consult-form .clinic-field{display:flex;flex-direction:column;gap:7px;min-width:0}
+.clinic-consult-form .clinic-field>span{font-size:13px;font-weight:650;color:var(--clinic-text,#263547)}
+.clinic-consult-form .clinic-field b{color:#c43d4b}
+.clinic-consult-form input,.clinic-consult-form select,.clinic-consult-form textarea{width:100%;border:1px solid var(--clinic-border,#dfe5eb);border-radius:9px;background:#fff;color:var(--clinic-text,#263547);font:inherit;font-size:14px;padding:11px 12px;outline:none}
+.clinic-consult-form textarea{min-height:94px;resize:vertical;line-height:1.5}
+.clinic-consult-form input:focus,.clinic-consult-form select:focus,.clinic-consult-form textarea:focus{border-color:#4d8c83;box-shadow:0 0 0 3px rgba(77,140,131,.12)}
+.clinic-consult-wide{grid-column:1/-1}
+.clinic-consult-footer{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:16px;border-top:1px solid #e9edf1;padding-top:16px;margin-top:2px}
+.clinic-consult-footer p{font-size:12px;line-height:1.5;color:#687788;margin:0;max-width:360px}
+.clinic-consult-footer>div{display:flex;gap:9px;flex-wrap:wrap}
+.clinic-secondary-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid #d6dee6;border-radius:9px;padding:10px 14px;background:#fff;color:#344457;font-weight:650;font-size:13px;cursor:pointer}
+.clinic-secondary-button:disabled,.clinic-primary-button:disabled{opacity:.55;cursor:not-allowed}
+.clinic-consult-list-header{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:20px 20px 0}
+.clinic-consult-list-header .clinic-patient-search{max-width:320px}
+.clinic-consult-list{padding:14px 20px 20px;display:grid;gap:12px}
+.clinic-consult-card{border:1px solid #e5eaf0;border-radius:12px;padding:16px;background:#fff}
+.clinic-consult-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+.clinic-consult-card-top>div{display:grid;gap:4px;min-width:0}
+.clinic-consult-card-top strong{font-size:14px;color:#263547}
+.clinic-consult-card-top small{font-size:12px;color:#718092}
+.clinic-consult-card>p{font-size:13px;line-height:1.55;color:#526174;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.clinic-consult-card>p b{color:#344457}
+.clinic-consult-status{display:inline-flex;align-items:center;border-radius:20px;padding:5px 9px;font-size:11px;font-weight:700;white-space:nowrap}
+.clinic-consult-status.draft{background:#fff3d8;color:#8b5c0b}
+.clinic-consult-status.finalized{background:#e3f5ed;color:#18734e}
+.clinic-consult-followup{display:block;margin-top:10px;color:#4e716b;font-size:12px;font-weight:650}
+.clinic-consult-list-panel .clinic-empty-state{padding:38px 20px}
+.clinic-consultations-app .clinic-patient-privacy{margin-top:18px}
+@media(max-width:760px){.clinic-consult-form{grid-template-columns:1fr;padding:15px}.clinic-consult-wide,.clinic-consult-footer{grid-column:auto}.clinic-consult-footer{align-items:stretch;flex-direction:column}.clinic-consult-footer>div{display:grid;grid-template-columns:1fr}.clinic-consult-list-header{align-items:stretch;flex-direction:column;padding:16px 16px 0}.clinic-consult-list{padding:12px 16px 16px}.clinic-consult-list-header .clinic-patient-search{max-width:none}}
