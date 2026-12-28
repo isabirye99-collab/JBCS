@@ -164,6 +164,7 @@ export async function PATCH(request: Request) {
   url.searchParams.set("id", `eq.${id}`);
   url.searchParams.set("workspace_id", `eq.${ctx.workspaceId}`);
   url.searchParams.set("status", "eq.draft");
+  url.searchParams.set("clinician_id", `eq.${ctx.session.user.id}`);
   const response = await fetch(url, {
     method: "PATCH",
     headers: headers(ctx),
