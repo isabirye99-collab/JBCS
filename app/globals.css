@@ -1051,3 +1051,27 @@ main.jbcs-finance-consistent-main:has(.finance-owner-income) > .finance-owner-in
 .cc-pricing-period-editor input:focus,.cc-pricing-period-editor select:focus{border-color:#d7192d;box-shadow:0 0 0 3px rgba(215,25,45,.08)}
 .cc-pricing-period-editor input:disabled{background:#f4f3f5;color:#aaa3ad}
 @media(max-width:600px){.public-price-options,.cc-pricing-period-summary,.cc-pricing-period-editor{grid-template-columns:1fr}.public-price-option>strong{font-size:22px}}
+
+
+/* Central Control Centre: staff invitations, Super Admin designation and app readiness */
+.cc-staff-columns{margin-bottom:16px}
+.cc-staff-directory .admin-list-item{align-items:flex-start}
+.cc-staff-directory .admin-list-item>button,.cc-staff-directory .admin-list-item>span{align-self:center}
+.cc-readiness-review{display:grid;gap:14px;margin:18px 0 22px;padding:17px;border:1px solid #e8e4e8;border-radius:12px;background:#fff}
+.cc-readiness-review-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cc-readiness-review-heading>div{display:grid;gap:5px;min-width:0}
+.cc-readiness-review-heading>div>strong{font:750 16px/1.35 'Manrope',sans-serif;color:#28252b}
+.cc-readiness-app-select{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:700;color:#393234}
+.cc-readiness-app-select select{width:100%;min-width:0;border:1px solid #e2dfe6;border-radius:8px;background:#fff;padding:11px 12px;font:inherit;font-size:13px;color:#28252b}
+.cc-readiness-checklist{display:grid;gap:10px;padding:13px;border:1px solid #efebef;border-radius:9px;background:#fbfafb}
+.cc-readiness-checklist label{display:flex;align-items:flex-start;gap:10px;font-size:12px;font-weight:550;line-height:1.5;color:#49434b;cursor:pointer}
+.cc-readiness-checklist input{width:16px;height:16px;flex:0 0 16px;margin:1px 0 0;accent-color:#d7192d}
+.cc-readiness-checklist input:disabled{cursor:not-allowed;opacity:.7}
+.cc-readiness-review>.button{width:max-content;max-width:100%;justify-self:start}
+.cc-readiness-review>.button:disabled{opacity:.55;cursor:not-allowed}
+.cc-readiness-review .admin-field-help{font-size:10px;line-height:1.65;color:#837e88}
+@media(max-width:720px){
+  .cc-readiness-review{padding:13px}
+  .cc-readiness-review-heading{align-items:flex-start;flex-direction:column}
+  .cc-staff-directory .admin-list-item>button{align-self:stretch;white-space:normal}
+}
