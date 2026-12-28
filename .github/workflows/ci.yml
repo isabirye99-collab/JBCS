@@ -2,9 +2,9 @@ name: Johden website and CRM CI
 
 on:
   push:
-    branches: [main, feature/finance-billing, feature/johden-crm-integration]
+    branches: [main, feature/finance-billing, feature/johden-crm-integration, feature/johden-control-centre-design]
   pull_request:
-    branches: [main, feature/johden-crm-integration]
+    branches: [main, feature/johden-crm-integration, feature/johden-control-centre-design]
 
 jobs:
   build:

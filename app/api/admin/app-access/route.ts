@@ -25,10 +25,17 @@ function headers(key: string, extra: Record<string, string> = {}) {
 
 async function jsonOrError(response: Response) {
   const text = await response.text();
-  try { return text ? JSON.parse(text) : null; } catch { return { message: text }; }
+  try { return text ? JSON.parse(text) : null; } catch {
+    console.error("[admin/app-access] Supabase returned a non-JSON response", {
+      status: response.status,
+      contentType: response.headers.get("content-type"),
+    });
+    return { message: "The upstream service returned a non-JSON response." };
+  }
 }
 
 export async function GET() {
+  try {
   if (!await verifyAdmin()) return NextResponse.json({ error: "Unauthorised" }, { status: 401 });
   const { url, key } = config();
   if (!url || !key) return NextResponse.json({ error: "Admin database access is not configured." }, { status: 503 });
@@ -45,18 +52,28 @@ export async function GET() {
   }
 
   const usersData = await jsonOrError(usersResponse);
-  const applications = await appsResponse.json();
-  const access = await accessResponse.json();
-  const users = Array.isArray(usersData?.users) ? usersData.users.map((user: Record<string, unknown>) => ({
+  const applications = await jsonOrError(appsResponse);
+  const access = await jsonOrError(accessResponse);
+  if (!Array.isArray(applications) || !Array.isArray(access)) {
+    return NextResponse.json({ error: "The application registry returned an unexpected response. Verify the database API settings and registry schema." }, { status: 502 });
+  }
+  if (!Array.isArray(usersData?.users)) {
+    return NextResponse.json({ error: "The staff directory returned an unexpected response. Verify the Supabase Auth configuration." }, { status: 502 });
+  }
+  const users = usersData.users.map((user: Record<string, unknown>) => ({
     id: user.id,
     email: user.email ?? "",
     full_name: (user.user_metadata as Record<string, unknown> | undefined)?.full_name ?? "",
     created_at: user.created_at ?? null,
     last_sign_in_at: user.last_sign_in_at ?? null,
     banned_until: user.banned_until ?? null,
-  })) : [];
+  }));
 
   return NextResponse.json({ users, applications, access });
+  } catch (error) {
+    console.error("[admin/app-access] GET failed", error);
+    return NextResponse.json({ error: "The application access service could not complete its database request. Check the Supabase connection and server configuration." }, { status: 502 });
+  }
 }
 
 export async function POST(request: NextRequest) {
@@ -72,6 +89,12 @@ export async function POST(request: NextRequest) {
   if (!slug) return NextResponse.json({ error: "Choose an application." }, { status: 400 });
 
   if (operation === "set_application_active") {
+    if (slug === "finance") {
+      return NextResponse.json(
+        { error: "Finance availability is protected from Control Centre toggles. Verify the Finance deployment, authentication and data permissions separately before changing its status." },
+        { status: 409 },
+      );
+    }
     if (typeof body.is_active !== "boolean") return NextResponse.json({ error: "Choose whether the application is enabled." }, { status: 400 });
     if (body.is_active === true) {
       const readinessResponse = await fetch(
