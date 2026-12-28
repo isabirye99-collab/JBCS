@@ -16,7 +16,7 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [loading, setLoading] = useState(false);
-  const [logo, setLogo] = useState("/johden-logo.svg");
+  const [logo, setLogo] = useState("");
   const [crmName, setCrmName] = useState("Johden Business CRM");
   const [primaryColor, setPrimaryColor] = useState("#D7192D");
   const [bannerImage, setBannerImage] = useState("");
@@ -106,8 +106,8 @@ export default function Login() {
           background-position: center;
           background-repeat: no-repeat;
           background-attachment: fixed;
-          color: #172b22;
-          font-family: Inter, Arial, sans-serif;
+          color: #292929;
+          font-family: "DM Sans", Arial, sans-serif;
         }
         .ciu-login-brand-panel {
           display: none !important;
@@ -117,7 +117,7 @@ export default function Login() {
           flex-direction: column;
           justify-content: space-between;
           padding: clamp(34px, 5vw, 72px);
-          color: #173b2b;
+          color: #292929;
           background: linear-gradient(145deg, #f7fbf8 0%, #edf6f0 58%, #e5f2e9 100%);
         }
         .ciu-login-brand-panel:before,
@@ -145,13 +145,13 @@ export default function Login() {
         .ciu-login-logo {
           width: 58px; height: 58px; flex: 0 0 58px;
           display: grid; place-items: center; overflow: hidden;
-          border-radius: 16px; background: white; color: #365314;
-          border: 1px solid #dce9e0;
+          border-radius: 16px; background: white; color: #D7192D;
+          border: 1px solid #e5e7eb;
           font-size: 19px; font-weight: 900; letter-spacing: -.06em;
         }
         .ciu-login-logo img { width: 100%; height: 100%; object-fit: contain; padding: 5px; }
         .ciu-login-university { font-size: 15px; font-weight: 800; line-height: 1.35; }
-        .ciu-login-university span { display: block; margin-top: 3px; font-size: 11px; font-weight: 500; color: #687d72; }
+        .ciu-login-university span { display: block; margin-top: 3px; font-size: 11px; font-weight: 500; color: #687078; }
         .ciu-login-brand-content { max-width: 540px; margin: auto 0; padding: 65px 0; }
         .ciu-login-eyebrow {
           display: inline-flex; align-items: center; gap: 9px;
@@ -167,7 +167,7 @@ export default function Login() {
           letter-spacing: -.045em; font-weight: 800;
         }
         .ciu-login-brand-content h1 em { color: #4d7c0f; font-style: normal; }
-        .ciu-login-brand-content p { max-width: 420px; margin: 0; color: #61766b; font-size: 15px; line-height: 1.8; }
+        .ciu-login-brand-content p { max-width: 420px; margin: 0; color: #687078; font-size: 15px; line-height: 1.8; }
         .ciu-login-points { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 32px; }
         .ciu-login-points span {
           padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.88);
@@ -192,9 +192,9 @@ export default function Login() {
         .ciu-login-mobile-brand .ciu-login-university span { color: #687d72; }
         .ciu-login-heading .overline { color: var(--login-green); font-size: 11px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; }
         .ciu-login-heading h2 { margin: 13px 0 9px; color: #172b22; font-size: clamp(29px, 3vw, 37px); line-height: 1.15; letter-spacing: -.04em; font-weight: 850; }
-        .ciu-login-heading p { margin: 0; color: #748078; font-size: 14px; line-height: 1.65; }
+        .ciu-login-heading p { margin: 0; color: #687078; font-size: 14px; line-height: 1.65; }
         .ciu-login-field { margin-bottom: 21px; }
-        .ciu-login-field label { display: block; margin-bottom: 9px; color: #35473b; font-size: 12px; font-weight: 800; }
+        .ciu-login-field label { display: block; margin-bottom: 9px; color: #292929; font-size: 12px; font-weight: 800; }
         .ciu-login-field input {
           width: 100%; min-height: 52px; box-sizing: border-box; padding: 14px 15px;
           border: 1px solid #dce6df; border-radius: 11px; outline: none;
@@ -214,7 +214,7 @@ export default function Login() {
         .ciu-login-submit:disabled { cursor: wait; opacity: .7; transform: none; }
         .ciu-login-error { margin: 0 0 18px; padding: 12px 13px; border: 1px solid #fecaca; border-radius: 10px; background: #fff1f2; color: #b42318; font-size: 12px; line-height: 1.5; }
         .ciu-login-security { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 23px; color: #7c8981; font-size: 11px; }
-        .ciu-login-security:before { content: "✓"; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #edf7e3; color: #4d7c0f; font-weight: 900; }
+        .ciu-login-security:before { content: "✓"; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #fff0f1; color: #D7192D; font-weight: 900; }
         .ciu-login-divider { height: 1px; margin: 28px 0 19px; background: #edf1ee; }
         .ciu-login-bottom { text-align: center; color: #8a958e; font-size: 11px; line-height: 1.7; }
         .ciu-login-brand-panel {
@@ -233,7 +233,7 @@ export default function Login() {
         }
         .ciu-login-field input:focus-visible,
         .ciu-login-submit:focus-visible {
-          outline: 3px solid rgba(139,198,63,.48);
+          outline: 3px solid rgba(215,25,45,.25);
           outline-offset: 3px;
         }
         @keyframes ciuLoginPanelIn {
