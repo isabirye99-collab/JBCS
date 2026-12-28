@@ -127,13 +127,10 @@ export default function SetPasswordPage() {
           boxShadow: "0 24px 70px rgba(0,0,0,.28)",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 24 }}>
-          <div style={{ width: 52, height: 52, display: "grid", placeItems: "center", borderRadius: 14, background: "#fff0f1", color: "#D7192D", fontSize: 24, fontWeight: 900 }}>J</div>
-          <div>
-            <div style={{ color: "#292929", fontWeight: 800, fontFamily: "Manrope,Arial,sans-serif" }}>Johden Business Consultancy Services</div>
-            <div style={{ color: "#687078", fontSize: 12, marginTop: 3 }}>Secure staff access · Johden CRM</div>
-          </div>
+        <div style={{ width: 190, height: 64, boxSizing: "border-box", padding: 4, display: "flex", alignItems: "center", background: "#fff", border: "1px solid #ececec", borderRadius: 10, marginBottom: 8 }}>
+          <img src="/johden-logo.svg" alt="Johden Business Consultancy Services" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
         </div>
+        <div style={{ marginBottom: 22, color: "#687078", fontSize: 12, fontWeight: 600 }}>Customer &amp; Business CRM · Secure staff access</div>
 
         <div
           style={{
