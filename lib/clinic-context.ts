@@ -1,41 +1,132 @@
+import { cookies } from "next/headers";
 import { getSaasSession, supabaseConfig } from "@/lib/saas-auth";
+
+type ClinicMembership = {
+  workspace_id: string;
+  role: string;
+  business_workspaces: {
+    id: string;
+    name: string;
+    slug: string;
+    base_currency: string;
+    workspace_type: string;
+    is_active: boolean;
+    workspace_subscriptions?: Array<{
+      status: string;
+      trial_ends_at: string | null;
+      current_period_ends_at: string | null;
+    }> | {
+      status: string;
+      trial_ends_at: string | null;
+      current_period_ends_at: string | null;
+    } | null;
+  };
+};
 
 export async function getClinicContext() {
   const session = await getSaasSession();
-  if (!session) return { error: "Please sign in to access the clinic workspace.", status: 401 as const };
-  const { url, serviceKey } = supabaseConfig();
-  if (!url || !serviceKey) return { error: "Clinic services are not configured.", status: 503 as const };
-
-  // Clinic must be explicitly enabled in the Control Centre and granted to this user.
-  // Access to the JBCS website or Finance does not automatically grant access to clinical records.
-  const appResponse = await fetch(
-    `${url}/rest/v1/jbcs_user_app_access?user_id=eq.${encodeURIComponent(session.user.id)}&is_active=eq.true&select:application_id,jbcs_applications!inner(slug,is_active)&jbcs_applications.slug=eq.clinic&jbcs_applications.is_active=eq.true&limit=1`.replace("select:", "select="),
-    { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` }, cache: "no-store" }
-  );
-  if (!appResponse.ok) return { error: "Could not verify Clinic application access.", status: 503 as const };
-  const appGrants = await appResponse.json();
-  if (!Array.isArray(appGrants) || appGrants.length === 0) {
-    return { error: "Clinic access has not been granted to this account in the JBCS Control Centre.", status: 403 as const };
+  if (!session) {
+    return { error: "Please sign in to access the clinic workspace.", status: 401 as const };
   }
 
-  const response = await fetch(
-    `${url}/rest/v1/workspace_members?user_id=eq.${encodeURIComponent(session.user.id)}&is_active=eq.true&select=workspace_id,role,business_workspaces!inner(id,name,slug,base_currency,is_active,workspace_subscriptions(status,trial_ends_at,current_period_ends_at))&business_workspaces.slug=eq.johnpaul-medical-center&limit=1`,
-    { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` }, cache: "no-store" }
+  const { url, serviceKey } = supabaseConfig();
+  if (!url || !serviceKey) {
+    return { error: "Clinic services are not configured.", status: 503 as const };
+  }
+
+  const headers = {
+    apikey: serviceKey,
+    Authorization: `Bearer ${serviceKey}`,
+  };
+
+  // A Finance/JBCS account is not automatically authorised for clinical records.
+  const appUrl = new URL(`${url}/rest/v1/jbcs_user_app_access`);
+  appUrl.searchParams.set("user_id", `eq.${session.user.id}`);
+  appUrl.searchParams.set("is_active", "eq.true");
+  appUrl.searchParams.set("select", "application_id,jbcs_applications!inner(slug,is_active)");
+  appUrl.searchParams.set("jbcs_applications.slug", "eq.clinic");
+  appUrl.searchParams.set("jbcs_applications.is_active", "eq.true");
+  appUrl.searchParams.set("limit", "1");
+
+  const appResponse = await fetch(appUrl, { headers, cache: "no-store" });
+  if (!appResponse.ok) {
+    return { error: "Could not verify Clinic application access.", status: 503 as const };
+  }
+  const appGrants = await appResponse.json();
+  if (!Array.isArray(appGrants) || appGrants.length === 0) {
+    return {
+      error: "Clinic access has not been granted to this account in the JBCS Control Centre.",
+      status: 403 as const,
+    };
+  }
+
+  const membershipUrl = new URL(`${url}/rest/v1/workspace_members`);
+  membershipUrl.searchParams.set("user_id", `eq.${session.user.id}`);
+  membershipUrl.searchParams.set("is_active", "eq.true");
+  membershipUrl.searchParams.set(
+    "select",
+    "workspace_id,role,business_workspaces!inner(id,name,slug,base_currency,workspace_type,is_active,workspace_subscriptions(status,trial_ends_at,current_period_ends_at))"
   );
-  if (!response.ok) return { error: "Could not verify clinic workspace access.", status: 503 as const };
-  const rows = await response.json();
-  const membership = Array.isArray(rows) ? rows.find((row: any) => row.business_workspaces?.is_active === true) : null;
-  if (!membership) return { error: "Your account does not have access to Johnpaul Medical Center. Ask the workspace owner to grant clinic access.", status: 403 as const };
+  membershipUrl.searchParams.set("business_workspaces.is_active", "eq.true");
+  membershipUrl.searchParams.set("business_workspaces.workspace_type", "in.(medical_center,clinic)");
+  membershipUrl.searchParams.set("limit", "50");
+
+  const membershipResponse = await fetch(membershipUrl, { headers, cache: "no-store" });
+  if (!membershipResponse.ok) {
+    return { error: "Could not verify clinic workspace membership.", status: 503 as const };
+  }
+
+  const rows = await membershipResponse.json();
+  const memberships = (Array.isArray(rows) ? rows : []).filter(
+    (row: ClinicMembership) =>
+      row.business_workspaces?.is_active === true &&
+      ["medical_center", "clinic"].includes(row.business_workspaces?.workspace_type)
+  ) as ClinicMembership[];
+
+  const selectedId = (await cookies()).get("johden_clinic_workspace")?.value;
+  let membership = selectedId
+    ? memberships.find((row) => row.workspace_id === selectedId)
+    : null;
+
+  if (!membership && !selectedId && memberships.length === 1) {
+    membership = memberships[0];
+  }
+  if (!membership) {
+    return {
+      error: memberships.length
+        ? "Select an authorised clinic workspace before continuing."
+        : "No active clinic workspace is linked to this account.",
+      status: memberships.length ? 409 as const : 403 as const,
+    };
+  }
 
   const workspace = membership.business_workspaces;
   const subscriptionValue = workspace.workspace_subscriptions;
   const subscription = Array.isArray(subscriptionValue) ? subscriptionValue[0] : subscriptionValue;
   const now = Date.now();
-  const trialValid = subscription?.status === "trialing" && subscription?.trial_ends_at && new Date(subscription.trial_ends_at).getTime() > now;
-  const paidValid = subscription?.status === "active" && (!subscription.current_period_ends_at || new Date(subscription.current_period_ends_at).getTime() > now);
-  // Owner setup access is allowed without creating a subscription. Paid features must enforce entitlements separately.
-  const setupMode = !trialValid && !paidValid;
-  if (setupMode && membership.role !== "owner") return { error: "The clinic workspace subscription is not active. Contact Johden support.", status: 402 as const };
+  const trialValid =
+    subscription?.status === "trialing" &&
+    Boolean(subscription.trial_ends_at) &&
+    new Date(subscription!.trial_ends_at!).getTime() > now;
+  const paidValid =
+    subscription?.status === "active" &&
+    (!subscription.current_period_ends_at ||
+      new Date(subscription.current_period_ends_at).getTime() > now);
 
-  return { session, url, serviceKey, workspaceId: workspace.id as string, workspaceName: workspace.name as string, role: membership.role as string, setupMode };
+  // Workspace owners can complete setup without a subscription; feature entitlements
+  // and production-readiness checks must still be enforced separately.
+  const setupMode = !trialValid && !paidValid;
+  if (setupMode && membership.role !== "owner") {
+    return { error: "The clinic workspace subscription is not active. Contact Johden support.", status: 402 as const };
+  }
+
+  return {
+    session,
+    url,
+    serviceKey,
+    workspaceId: workspace.id,
+    workspaceName: workspace.name,
+    role: membership.role,
+    setupMode,
+  };
 }
