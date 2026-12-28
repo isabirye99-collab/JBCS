@@ -25,7 +25,13 @@ function headers(key: string, extra: Record<string, string> = {}) {
 
 async function jsonOrError(response: Response) {
   const text = await response.text();
-  try { return text ? JSON.parse(text) : null; } catch { return { message: text }; }
+  try { return text ? JSON.parse(text) : null; } catch {
+    console.error("[admin/app-access] Supabase returned a non-JSON response", {
+      status: response.status,
+      contentType: response.headers.get("content-type"),
+    });
+    return { message: "The upstream service returned a non-JSON response." };
+  }
 }
 
 export async function GET() {
@@ -51,17 +57,21 @@ export async function GET() {
   if (!Array.isArray(applications) || !Array.isArray(access)) {
     return NextResponse.json({ error: "The application registry returned an unexpected response. Verify the database API settings and registry schema." }, { status: 502 });
   }
-  const users = Array.isArray(usersData?.users) ? usersData.users.map((user: Record<string, unknown>) => ({
+  if (!Array.isArray(usersData?.users)) {
+    return NextResponse.json({ error: "The staff directory returned an unexpected response. Verify the Supabase Auth configuration." }, { status: 502 });
+  }
+  const users = usersData.users.map((user: Record<string, unknown>) => ({
     id: user.id,
     email: user.email ?? "",
     full_name: (user.user_metadata as Record<string, unknown> | undefined)?.full_name ?? "",
     created_at: user.created_at ?? null,
     last_sign_in_at: user.last_sign_in_at ?? null,
     banned_until: user.banned_until ?? null,
-  })) : [];
+  }));
 
   return NextResponse.json({ users, applications, access });
-  } catch {
+  } catch (error) {
+    console.error("[admin/app-access] GET failed", error);
     return NextResponse.json({ error: "The application access service could not complete its database request. Check the Supabase connection and server configuration." }, { status: 502 });
   }
 }
