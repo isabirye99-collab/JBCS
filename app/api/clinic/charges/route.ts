@@ -4,6 +4,21 @@ import { getClinicContext } from "@/lib/clinic-context";
 export const dynamic = "force-dynamic";
 const clean = (v: unknown, max: number) => typeof v === "string" ? v.trim().slice(0, max) : "";
 
+export async function GET(request: Request) {
+ const ctx = await getClinicContext();
+ if ("error" in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status });
+ const p = new URL(request.url).searchParams;
+ const q = (p.get("q") || "").trim().slice(0,80).replace(/[^A-Za-z0-9 +_-]/g," ");
+ const url = new URL(`${ctx.url}/rest/v1/clinic_charges`);
+ url.searchParams.set("workspace_id",`eq.${ctx.workspaceId}`);
+ url.searchParams.set("select","id,patient_id,description,quantity,unit_price,currency,status,created_at,patients(full_name,patient_number)");
+ url.searchParams.set("order","created_at.desc"); url.searchParams.set("limit","300");
+ if(q) url.searchParams.set("or",`(description.ilike.*${q}*,patients.full_name.ilike.*${q}*,patients.patient_number.ilike.*${q}*)`);
+ const response=await fetch(url,{headers:{apikey:ctx.serviceKey,Authorization:`Bearer ${ctx.serviceKey}`},cache:"no-store"});
+ if(!response.ok)return NextResponse.json({error:"Could not load clinic charges."},{status:502});
+ return NextResponse.json({charges:await response.json()},{headers:{"Cache-Control":"no-store"}});
+}
+
 export async function POST(request: Request) {
   const ctx = await getClinicContext();
   if ("error" in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status });
