@@ -28,6 +28,8 @@ export async function GET(request: Request) {
   const query = clean(params.get("q"), 80).replace(/[^A-Za-z0-9 +_-]/g, " ").trim();
   const url = new URL(`${ctx.url}/rest/v1/clinic_consultations`);
   url.searchParams.set("workspace_id", `eq.${ctx.workspaceId}`);
+  // Until clinician roles and delegated care-team access are implemented, expose only the signed-in clinician's own notes.
+  url.searchParams.set("clinician_id", `eq.${ctx.session.user.id}`);
   url.searchParams.set("select", "id,patient_id,appointment_id,clinician_id,consultation_at,chief_complaint,history_of_present_illness,examination_notes,diagnosis,treatment_plan,follow_up_date,status,created_at,patients(full_name,patient_number,phone)");
   url.searchParams.set("order", "consultation_at.desc,id.asc");
   url.searchParams.set("limit", "200");
