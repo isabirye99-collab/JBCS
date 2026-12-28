@@ -9,8 +9,6 @@ import {
   ArrowUpRight,
   Bot,
   Building2,
-  CheckCircle2,
-  CircleHelp,
   FileImage,
   Globe2,
   LayoutDashboard,
@@ -173,11 +171,6 @@ export default function AdminPage() {
     router.replace(section === "overview" ? "/admin" : "/admin?tab=" + section, { scroll: false });
   }
 
-  async function logout() {
-    await fetch("/api/admin/session", { method: "DELETE" });
-    router.replace("/admin/login");
-    router.refresh();
-  }
 
   async function uploadLogo(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
