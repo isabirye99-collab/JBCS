@@ -46,9 +46,17 @@ export default function LoginPage() {
           requestedUrl.origin === window.location.origin &&
           financeRoutes.some((route) => requestedUrl.pathname === route || (route !== "/" && requestedUrl.pathname.startsWith(route + "/")))
         );
-        const safeNext = requested && (safeWorkspacePath || safeFinancePath)
+        const safeClinicPath = Boolean(
+          currentHost === "clinic.johden.com" &&
+          requestedUrl &&
+          requestedUrl.origin === window.location.origin &&
+          (requestedUrl.pathname === "/clinic" || requestedUrl.pathname.startsWith("/clinic/"))
+        );
+        const safeNext = requested && (safeWorkspacePath || safeFinancePath || safeClinicPath)
           ? requested
-          : result.redirectTo || (currentHost === "finance.johden.com" ? "/" : "/workspace");
+          : currentHost === "clinic.johden.com"
+            ? "/clinic"
+            : result.redirectTo || (currentHost === "finance.johden.com" ? "/" : "/workspace");
         window.location.assign(safeNext);
         return;
       }
