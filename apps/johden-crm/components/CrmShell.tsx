@@ -568,6 +568,12 @@ if (mounted) {
 
 
 
+  // Public authentication screens use their own full-page Johden branding.
+  // Do not render the authenticated workspace sidebar around login/reset forms.
+  if (["/login", "/forgot-password", "/reset-password"].includes(pathname)) {
+    return <>{children}</>;
+  }
+
   return (
 
     <div
