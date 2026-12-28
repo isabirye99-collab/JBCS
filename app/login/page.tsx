@@ -86,7 +86,7 @@ export default function LoginPage() {
         <div style={{ marginBottom: 24 }}>
           <p style={{ margin: "0 0 8px", color: "#9f1d35", fontSize: 11, fontWeight: 800, letterSpacing: ".14em" }}>JOHDEN BUSINESS TOOLS</p>
           <h1 style={{ margin: 0, fontSize: 29, letterSpacing: "-.04em", lineHeight: 1.2 }}>{mode === "login" ? "Welcome back" : "Create your account"}</h1>
-          <p style={{ margin: "9px 0 0", color: "#70686b", fontSize: 14, lineHeight: 1.6 }}>{mode === "login" ? "Sign in to manage your customers, invoices and expenses." : "Enter your business details to set up your workspace."}</p>
+          <p style={{ margin: "9px 0 0", color: "#70686b", fontSize: 14, lineHeight: 1.6 }}>{mode === "login" ? (isClinicHost ? "Sign in to access your authorised clinic workspace." : "Sign in to manage your customers, invoices and expenses.") : "Enter your business details to set up your workspace."}</p>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: isClinicHost ? "1fr" : "1fr 1fr", gap: 4, padding: 4, background: "#f6f1f0", borderRadius: 11, marginBottom: 22 }}>
           <button type="button" onClick={() => switchMode("login")} disabled={busy} aria-pressed={mode === "login"} style={{ border: 0, borderRadius: 8, padding: 11, cursor: "pointer", fontWeight: 700, color: mode === "login" ? "#9f1d35" : "#6e6568", background: mode === "login" ? "#fff" : "transparent", boxShadow: mode === "login" ? "0 1px 4px #0000000d" : "none" }}>Sign in</button>
