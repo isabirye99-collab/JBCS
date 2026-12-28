@@ -582,7 +582,7 @@ if (mounted) {
 
       data-navigation-orientation={layoutOrientation}
 
-      style={{ background: "#f5f8f7", "--johden-primary": primaryColor } as React.CSSProperties}
+      style={{ background: "#f5f6f8", "--johden-primary": primaryColor } as React.CSSProperties}
 
     >
 
