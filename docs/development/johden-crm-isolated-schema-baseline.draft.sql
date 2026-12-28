@@ -59,22 +59,29 @@ alter table crm.audit_logs enable row level security;
 
 create or replace function crm.is_active_crm_user() returns boolean
 language sql stable security definer set search_path = crm, public
-as $ select exists (
+as $$ select exists (
   select 1 from crm.profiles
   where id = auth.uid() and is_active = true
-); $;
+); $$;
 
 create or replace function crm.is_admin_or_manager() returns boolean
 language sql stable security definer set search_path = crm, public
-as $ select exists (
+as $$ select exists (
   select 1 from crm.profiles
   where id = auth.uid()
     and is_active = true
     and role in ('super_admin','admin','manager')
-); $;
+); $$;
+
+create or replace function crm.is_super_admin() returns boolean
+language sql stable security definer set search_path = crm, public
+as $$ select exists (
+  select 1 from crm.profiles
+  where id = auth.uid() and is_active = true and role = 'super_admin'
+); $$;
 create policy profiles_self_or_manager on crm.profiles for select to authenticated using (id = auth.uid() or crm.is_admin_or_manager());
--- Only CRM administrators/managers may update profile security fields. Users must not self-promote roles or reactivate accounts.
-create policy profiles_update_manager on crm.profiles for update to authenticated using (crm.is_admin_or_manager()) with check (crm.is_admin_or_manager());
+-- Only active CRM super administrators may change CRM profile security fields.
+create policy profiles_update_manager on crm.profiles for update to authenticated using (crm.is_super_admin()) with check (crm.is_super_admin());
 create policy org_read on crm.organizations for select to authenticated using (crm.is_active_crm_user());
 create policy org_write on crm.organizations for all to authenticated using (crm.is_active_crm_user() and (crm.is_admin_or_manager() or assigned_to = auth.uid())) with check (crm.is_active_crm_user() and (crm.is_admin_or_manager() or assigned_to = auth.uid()));
 create policy contacts_read on crm.contacts for select to authenticated using (crm.is_active_crm_user());
@@ -243,3 +250,6 @@ revoke execute on function crm.is_active_crm_user() from public, anon;
 revoke execute on function crm.is_admin_or_manager() from public, anon;
 grant execute on function crm.is_active_crm_user() to authenticated;
 grant execute on function crm.is_admin_or_manager() to authenticated;
+
+revoke execute on function crm.is_super_admin() from public, anon;
+grant execute on function crm.is_super_admin() to authenticated;
