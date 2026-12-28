@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getClinicContext } from "@/lib/clinic-context";
 export const dynamic = "force-dynamic";
-const APPOINTMENT_STATUSES = ["scheduled", "checked_in", "in_consultation", "completed", "cancelled", "no_show"] as const;
+const APPOINTMENT_STATUSES = ["scheduled", "checked_in", "completed", "cancelled", "no_show"] as const;
 export async function GET(request: Request) {
   const ctx = await getClinicContext();
   if ("error" in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status });
