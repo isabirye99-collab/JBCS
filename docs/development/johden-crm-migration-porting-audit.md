@@ -114,3 +114,13 @@
 - Central application registry migration: **not applied**.
 - CRM domain: **not enabled / not verified live**.
 - Finance production data: must remain untouched.
+
+
+## Integration work completed after this audit was created
+
+- Ported the School Database, Partnerships, Alumni, Short Courses, and Advanced CRM module pages into `apps/johden-crm/app/`, using the isolated CRM Supabase client and Johden brand colours.
+- Ported password recovery/reset, verification-code, set-password, public lead-capture, alumni-update, and short-course application pages; their Supabase client imports point to the CRM client.
+- Registered these modules and routes in the integrated `app/crm-internal/[[...slug]]/page.tsx` dispatcher.
+- Expanded the CRM navigation to include the main modules and their module-permission gates.
+- The latest GitHub Actions build for commit `90f36f0fce0c2ebdf727f317990c960f2254672e` completed successfully. This is a development-branch CI result, not confirmation of a production deployment or database readiness.
+- Nested alumni/partnership/report pages still require a dedicated route-by-route review; do not infer that every source CRM subroute has been ported just because the main module pages compile.
