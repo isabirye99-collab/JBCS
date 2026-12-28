@@ -221,15 +221,6 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: "This application cannot be enabled until its deployment, authentication, database schema and access checks have been verified." }, { status: 409 });
       }
     } else {
-      const grantsResponse = await fetch(
-        `${url}/rest/v1/jbcs_user_app_access?application_id=in.(select)&select=id`,
-        { headers: headers(key), cache: "no-store" },
-      );
-      // The exact grant count is checked with a dedicated lookup below to avoid disabling
-      // a module while active assignments still exist.
-      if (!grantsResponse.ok && grantsResponse.status !== 400) {
-        return NextResponse.json({ error: "Could not verify active staff assignments before disabling this application." }, { status: 502 });
-      }
       const appResponse = await fetch(
         `${url}/rest/v1/jbcs_applications?slug=eq.${encodeURIComponent(slug)}&select=id&limit=1`,
         { headers: headers(key), cache: "no-store" },
