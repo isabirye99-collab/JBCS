@@ -18,13 +18,15 @@ export async function GET(request: Request) {
   if (status && APPOINTMENT_STATUSES.includes(status as typeof APPOINTMENT_STATUSES[number])) {
     url.searchParams.set("status", `eq.${status}`);
   }
-  if (from && Number.isFinite(Date.parse(from))) {
   const dateFilters: string[] = [];
-  if (from && Number.isFinite(Date.parse(from))) dateFilters.push(`appointment_at.gte.${new Date(from).toISOString()}`);
-  if (to && Number.isFinite(Date.parse(to))) dateFilters.push(`appointment_at.lte.${new Date(to).toISOString()}`);
-  if (dateFilters.length) url.searchParams.set("and", `(${dateFilters.join(",")})`);
+  if (from && Number.isFinite(Date.parse(from))) {
+    dateFilters.push(`appointment_at.gte.${new Date(from).toISOString()}`);
   }
   if (to && Number.isFinite(Date.parse(to))) {
+    dateFilters.push(`appointment_at.lte.${new Date(to).toISOString()}`);
+  }
+  if (dateFilters.length) {
+    url.searchParams.set("and", `(${dateFilters.join(",")})`);
   }
   if (query) {
     url.searchParams.set("or", `(reason.ilike.*${query}*,patients.full_name.ilike.*${query}*,patients.patient_number.ilike.*${query}*)`);
