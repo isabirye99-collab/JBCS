@@ -3,6 +3,7 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { Activity, ArrowLeft, CalendarDays, ChevronRight, LoaderCircle, Plus, Search, ShieldCheck, UserRound, Users, X } from "lucide-react";
 import Link from "next/link";
+import "../clinic.css";
 import "./patients.css";
 
 type Patient = {
