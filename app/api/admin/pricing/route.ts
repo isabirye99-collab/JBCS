@@ -20,7 +20,7 @@ const periods: BillingPeriod[] = ["one_time", "monthly", "annual", "per_unit", "
 
 function validPrice(model: PricingModel, amount: number | null) {
   if (!models.includes(model)) return false;
-  if (model === "fixed" || model === "starting_at") return Number.isFinite(amount) && amount !== null && amount > 0;
+  if (model === "fixed" || model === "starting_at") return amount !== null && Number.isFinite(amount) && amount > 0;
   return amount === null || (Number.isFinite(amount) && amount === 0);
 }
 
