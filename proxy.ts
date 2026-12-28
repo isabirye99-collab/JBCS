@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 
-// The mobile API hostname must not expose the full Finance web application.
-// All non-mobile hosts retain their existing routing and protection behavior.
+// Hostname routing keeps the JBCS products on the existing Vercel project.
+// The Clinic route is a preview scaffold only; no clinical data APIs are exposed yet.
 const MOBILE_API_HOST = "api.johden.com";
 const FINANCE_HOST = "finance.johden.com";
+const CLINIC_HOST = "clinic.johden.com";
 const FINANCE_PREFIX = "/workspace/finance";
 const FINANCE_ROUTE_PREFIXES = [
   "/customers",
@@ -81,6 +82,33 @@ function handleFinanceHost(request: NextRequest) {
   return NextResponse.rewrite(rewrittenUrl);
 }
 
+function handleClinicHost(request: NextRequest) {
+  const pathname = request.nextUrl.pathname;
+
+  // Only the initial clinic workspace shell is exposed on this host.
+  // Static assets remain available; clinical APIs and unrelated JBCS routes are not routed here.
+  if (
+    pathname.startsWith("/_next/") ||
+    pathname === "/favicon.ico" ||
+    pathname === "/manifest.webmanifest" ||
+    pathname === "/clinic" ||
+    pathname.startsWith("/clinic/")
+  ) {
+    return NextResponse.next();
+  }
+
+  if (pathname === "/") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/clinic";
+    return NextResponse.rewrite(url);
+  }
+
+  return NextResponse.json(
+    { error: "Not found." },
+    { status: 404, headers: { "Cache-Control": "no-store" } },
+  );
+}
+
 export function proxy(request: NextRequest) {
   const hostname = request.nextUrl.hostname.toLowerCase();
 
@@ -88,6 +116,10 @@ export function proxy(request: NextRequest) {
     const financeResponse = handleFinanceHost(request);
     if (financeResponse) return financeResponse;
     return NextResponse.next();
+  }
+
+  if (hostname === CLINIC_HOST) {
+    return handleClinicHost(request);
   }
 
   if (hostname !== MOBILE_API_HOST) return NextResponse.next();
