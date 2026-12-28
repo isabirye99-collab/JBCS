@@ -3,6 +3,42 @@ import { getClinicContext } from "@/lib/clinic-context";
 
 export const dynamic = "force-dynamic";
 
+export async function GET(request: Request) {
+  const ctx = await getClinicContext();
+  if ("error" in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status });
+
+  const { searchParams } = new URL(request.url);
+  const rawQuery = clean(searchParams.get("q"), 80);
+  const query = rawQuery.replace(/[,*()]/g, " ").trim();
+  const requestedLimit = Number(searchParams.get("limit") || 25);
+  const requestedOffset = Number(searchParams.get("offset") || 0);
+  const limit = Number.isFinite(requestedLimit) ? Math.min(Math.max(Math.floor(requestedLimit), 1), 100) : 25;
+  const offset = Number.isFinite(requestedOffset) ? Math.max(Math.floor(requestedOffset), 0) : 0;
+
+  const url = new URL(`${ctx.url}/rest/v1/patients`);
+  url.searchParams.set("workspace_id", `eq.${ctx.workspaceId}`);
+  url.searchParams.set("select", "id,patient_number,full_name,date_of_birth,sex,phone,email,address,created_at");
+  url.searchParams.set("order", "created_at.desc,id.asc");
+  url.searchParams.set("limit", String(limit));
+  url.searchParams.set("offset", String(offset));
+  if (query) {
+    url.searchParams.set("or", `(full_name.ilike.*${query}*,patient_number.ilike.*${query}*,phone.ilike.*${query}*)`);
+  }
+
+  const response = await fetch(url, {
+    headers: { apikey: ctx.serviceKey, Authorization: `Bearer ${ctx.serviceKey}` },
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    console.error("Clinic patient list failed", response.status);
+    return NextResponse.json({ error: "Could not load patient records." }, { status: 502 });
+  }
+  const patients = await response.json();
+  return NextResponse.json({ patients, workspace: ctx.workspaceName }, {
+    headers: { "Cache-Control": "no-store" },
+  });
+}
+
 const clean = (value: unknown, max: number) =>
   typeof value === "string" ? value.trim().slice(0, max) : "";
 
