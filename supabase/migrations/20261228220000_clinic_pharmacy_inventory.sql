@@ -48,7 +48,7 @@ create or replace function public.clinic_dispense_medication(p_workspace_id uuid
 returns public.clinic_pharmacy_transactions language plpgsql security definer set search_path=public,pg_temp as $$
 declare v_item public.clinic_pharmacy_items; v_tx public.clinic_pharmacy_transactions;
 begin
- if not public.has_clinic_workspace_access(p_workspace_id) then raise exception 'Clinic access denied.' using errcode='42501'; end if;
+ if coalesce(auth.role(),'') <> 'service_role' and (not public.has_clinic_workspace_access(p_workspace_id) or (p_actor_id is not null and p_actor_id <> auth.uid())) then raise exception 'Clinic access denied.' using errcode='42501'; end if;
  if p_quantity is null or p_quantity<=0 then raise exception 'Quantity must be greater than zero.' using errcode='22023'; end if;
  if not exists(select 1 from public.patients p where p.id=p_patient_id and p.workspace_id=p_workspace_id) then raise exception 'Patient not found in this clinic.' using errcode='P0002'; end if;
  update public.clinic_pharmacy_items set quantity_on_hand=quantity_on_hand-p_quantity,updated_at=now() where id=p_item_id and workspace_id=p_workspace_id and is_active and quantity_on_hand>=p_quantity returning * into v_item;
