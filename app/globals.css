@@ -1030,3 +1030,24 @@ main.jbcs-finance-consistent-main:has(.finance-owner-income) > .finance-owner-in
 .cc-pricing-alert{display:flex;align-items:center;gap:10px;margin-bottom:15px;padding:12px 14px;border:1px solid #f0c7cb;border-radius:9px;background:#fff5f6;color:#a61f2c;font-size:12px}.cc-pricing-alert span{flex:1}.cc-pricing-alert button{border:1px solid currentColor;border-radius:6px;background:#fff;padding:6px 9px;color:inherit;font:inherit;font-weight:700;cursor:pointer}.cc-pricing-alert.is-success{border-color:#d1ead9;background:#f1fbf4;color:#216d3b}.cc-spin{animation:cc-pricing-spin 1s linear infinite}@keyframes cc-pricing-spin{to{transform:rotate(360deg)}}
 @media(max-width:950px){.cc-pricing-grid{grid-template-columns:1fr}.pricing-cards{grid-template-columns:1fr}}
 @media(max-width:720px){.pricing-content{padding-top:38px}.public-price-description,.public-price-note{min-height:0}.cc-pricing-form-grid{grid-template-columns:1fr}.cc-pricing-form-grid .span-two{grid-column:auto}.cc-pricing-card-footer{align-items:stretch;flex-direction:column}.cc-save-pricing{width:100%;justify-content:center}.public-price-card>.button{width:100%}}
+
+
+/* Monthly and annual price choices for each software product. */
+.public-price-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;margin:0 0 16px}
+.public-price-option{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;padding:15px 14px;border:1px solid #f2dfe2;border-radius:11px;background:#fff8f7}
+.public-price-option>span{font-size:10px;font-weight:800;letter-spacing:.01em;color:#51464c}
+.public-price-option>strong{font:800 clamp(17px,1.65vw,22px)/1.3 'Manrope',sans-serif;letter-spacing:-.035em;color:#c91024;overflow-wrap:anywhere}
+.public-price-option>small{font-size:10px;color:var(--muted)}
+.cc-pricing-period-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.cc-pricing-period-summary>div{display:flex;flex-direction:column;gap:5px;min-width:0;padding:12px;border:1px solid #f2dfe2;border-radius:10px;background:#fff8f7}
+.cc-pricing-period-summary span{font-size:9px;font-weight:800;letter-spacing:.1em;color:#927b80}
+.cc-pricing-period-summary strong{font:800 15px/1.35 'Manrope',sans-serif;color:#c91024;overflow-wrap:anywhere}
+.cc-pricing-period-summary small{font-size:10px;color:#827985}
+.cc-pricing-period-editor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cc-pricing-period-editor>section{display:flex;flex-direction:column;gap:12px;min-width:0;padding:13px;border:1px solid #ebe5ec;border-radius:9px;background:#fcfbfc}
+.cc-pricing-period-editor h3{margin:0;color:#28252b;font:800 13px/1.4 'Manrope',sans-serif}
+.cc-pricing-period-editor label{display:flex;flex-direction:column;gap:6px;min-width:0;color:#504954;font-size:11px;font-weight:700}
+.cc-pricing-period-editor input,.cc-pricing-period-editor select{width:100%;min-width:0;border:1px solid #e1dce5;border-radius:7px;background:#fff;padding:10px 11px;color:#28252b;font:400 12px/1.5 'DM Sans',Arial,sans-serif;outline:none}
+.cc-pricing-period-editor input:focus,.cc-pricing-period-editor select:focus{border-color:#d7192d;box-shadow:0 0 0 3px rgba(215,25,45,.08)}
+.cc-pricing-period-editor input:disabled{background:#f4f3f5;color:#aaa3ad}
+@media(max-width:600px){.public-price-options,.cc-pricing-period-summary,.cc-pricing-period-editor{grid-template-columns:1fr}.public-price-option>strong{font-size:22px}}
