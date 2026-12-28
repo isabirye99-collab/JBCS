@@ -72,11 +72,6 @@ for update to authenticated
 using (public.has_clinic_workspace_access(workspace_id))
 with check (public.has_clinic_workspace_access(workspace_id));
 
-drop policy if exists clinic_patients_delete on public.patients;
-create policy clinic_patients_delete on public.patients
-for delete to authenticated
-using (public.has_clinic_workspace_access(workspace_id));
-
 drop policy if exists clinic_appointments_select on public.clinic_appointments;
 create policy clinic_appointments_select on public.clinic_appointments
 for select to authenticated
@@ -105,11 +100,6 @@ with check (
   )
 );
 
-drop policy if exists clinic_appointments_delete on public.clinic_appointments;
-create policy clinic_appointments_delete on public.clinic_appointments
-for delete to authenticated
-using (public.has_clinic_workspace_access(workspace_id));
-
 drop policy if exists clinic_charges_select on public.clinic_charges;
 create policy clinic_charges_select on public.clinic_charges
 for select to authenticated
@@ -132,30 +122,6 @@ with check (
     )
   )
 );
-
-drop policy if exists clinic_charges_update on public.clinic_charges;
-create policy clinic_charges_update on public.clinic_charges
-for update to authenticated
-using (public.has_clinic_workspace_access(workspace_id))
-with check (
-  public.has_clinic_workspace_access(workspace_id)
-  and exists (
-    select 1 from public.patients p
-    where p.id = patient_id and p.workspace_id = workspace_id
-  )
-  and (
-    appointment_id is null
-    or exists (
-      select 1 from public.clinic_appointments a
-      where a.id = appointment_id and a.workspace_id = workspace_id
-    )
-  )
-);
-
-drop policy if exists clinic_charges_delete on public.clinic_charges;
-create policy clinic_charges_delete on public.clinic_charges
-for delete to authenticated
-using (public.has_clinic_workspace_access(workspace_id));
 
 drop policy if exists clinic_receipts_select on public.clinic_receipts;
 create policy clinic_receipts_select on public.clinic_receipts
@@ -180,30 +146,6 @@ with check (
   )
 );
 
-drop policy if exists clinic_receipts_update on public.clinic_receipts;
-create policy clinic_receipts_update on public.clinic_receipts
-for update to authenticated
-using (public.has_clinic_workspace_access(workspace_id))
-with check (
-  public.has_clinic_workspace_access(workspace_id)
-  and exists (
-    select 1 from public.patients p
-    where p.id = patient_id and p.workspace_id = workspace_id
-  )
-  and (
-    charge_id is null
-    or exists (
-      select 1 from public.clinic_charges c
-      where c.id = charge_id and c.workspace_id = workspace_id and c.patient_id = patient_id
-    )
-  )
-);
-
-drop policy if exists clinic_receipts_delete on public.clinic_receipts;
-create policy clinic_receipts_delete on public.clinic_receipts
-for delete to authenticated
-using (public.has_clinic_workspace_access(workspace_id));
-
 drop policy if exists clinic_inventory_select on public.inventory_items;
 create policy clinic_inventory_select on public.inventory_items
 for select to authenticated
@@ -220,7 +162,6 @@ for update to authenticated
 using (public.has_clinic_workspace_access(workspace_id))
 with check (public.has_clinic_workspace_access(workspace_id));
 
-drop policy if exists clinic_inventory_delete on public.inventory_items;
-create policy clinic_inventory_delete on public.inventory_items
-for delete to authenticated
-using (public.has_clinic_workspace_access(workspace_id));
+
+-- Patient, appointment, charge, receipt and inventory history is retained rather than hard-deleted.
+-- Charge changes should be made through validated clinic workflows; receipts are append-only.
