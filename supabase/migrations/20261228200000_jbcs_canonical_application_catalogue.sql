@@ -31,7 +31,7 @@ where legacy.slug = 'clinic'
     where canonical.slug = 'clinic-management'
   );
 
-insert into public.jbcs_applications
+insert into public.jbcs_applications as current_app
   (slug, name, app_url, description, is_active, is_ready, sort_order)
 values
   ('finance', 'Johden Finance', 'https://finance.johden.com',
@@ -50,7 +50,7 @@ values
    'Clinic operations, appointments, patient administration and billing', false, false, 70)
 on conflict (slug) do update
 set name = excluded.name,
-    app_url = coalesce(excluded.app_url, public.jbcs_applications.app_url),
+    app_url = coalesce(excluded.app_url, current_app.app_url),
     description = excluded.description,
     sort_order = excluded.sort_order,
     updated_at = now();
