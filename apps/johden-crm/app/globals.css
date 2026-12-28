@@ -1,6 +1,7 @@
-@import "tailwindcss";
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
 
-:root {
+.crm-shell {
   --brand: #D7192D;
   --brand-dark: #a91322;
   --brand-light: #fff0f1;
@@ -14,9 +15,9 @@
   --shadow: 0 8px 28px rgba(41,41,41,.06);
 }
 
-* { box-sizing: border-box; }
+.crm-shell, .crm-shell * { box-sizing: border-box; }
 
-html, body {
+.crm-shell {
   margin: 0;
   padding: 0;
   min-height: 100%;
@@ -25,23 +26,22 @@ html, body {
   color: var(--ink);
 }
 
-body { overflow-x: hidden; }
 
-h1, h2, h3, h4, .crm-logo strong { font-family: "Manrope", ui-sans-serif, system-ui, sans-serif; }
 
-button, input, select, textarea { font: inherit; }
+.crm-shell h1, .crm-shell h2, .crm-shell h3, .crm-shell h4, .crm-shell .crm-logo strong { font-family: "Manrope", ui-sans-serif, system-ui, sans-serif; }
 
-button { cursor: pointer; }
+.crm-shell button, .crm-shell input, .crm-shell select, .crm-shell textarea { font: inherit; }
 
-a {
+.crm-shell button { cursor: pointer; }
+
+ .crm-shell a {
   color: inherit;
   text-decoration: none;
 }
 
 .crm-shell {
   min-height: 100vh;
-  display: flex;
-  background: var(--bg);
+  overflow-x: hidden;
 }
 
 .crm-sidebar {
