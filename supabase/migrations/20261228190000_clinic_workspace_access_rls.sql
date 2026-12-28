@@ -28,7 +28,7 @@ as $$
        and ua.is_active = true
       where bw.id = p_workspace_id
         and bw.is_active = true
-        and bw.workspace_type in ('medical_center', 'clinic')
+        and bw.workspace_type = 'medical_center'
     );
 $$;
 
