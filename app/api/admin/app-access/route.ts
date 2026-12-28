@@ -89,6 +89,12 @@ export async function POST(request: NextRequest) {
   if (!slug) return NextResponse.json({ error: "Choose an application." }, { status: 400 });
 
   if (operation === "set_application_active") {
+    if (slug === "finance") {
+      return NextResponse.json(
+        { error: "Finance availability is protected from Control Centre toggles. Verify the Finance deployment, authentication and data permissions separately before changing its status." },
+        { status: 409 },
+      );
+    }
     if (typeof body.is_active !== "boolean") return NextResponse.json({ error: "Choose whether the application is enabled." }, { status: 400 });
     if (body.is_active === true) {
       const readinessResponse = await fetch(
