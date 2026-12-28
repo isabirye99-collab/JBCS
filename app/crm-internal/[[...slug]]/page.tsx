@@ -13,6 +13,7 @@ import SchoolRegistrationPage from "../../../apps/johden-crm/app/school-student-
 import SettingsPage from "../../../apps/johden-crm/app/settings/page";
 import StaffPage from "../../../apps/johden-crm/app/staff/page";
 import StrategyPage from "../../../apps/johden-crm/app/strategy/page";
+import StrategyWeeklyReportsPage from "../../../apps/johden-crm/app/strategy/weekly-reports/page";
 import StudentSourceSurveyPage from "../../../apps/johden-crm/app/student-source-survey/page";
 import StudentSourcesPage from "../../../apps/johden-crm/app/student-sources/page";
 import StudentSourcesUploadPage from "../../../apps/johden-crm/app/student-sources/upload/page";
@@ -37,7 +38,7 @@ const pages: Record<string, ComponentType> = {
   settings: SettingsPage,
   staff: StaffPage,
   strategy: StrategyPage,
-  "strategy/weekly-reports": StrategyPage,
+  "strategy/weekly-reports": StrategyWeeklyReportsPage,
   "student-source-survey": StudentSourceSurveyPage,
   "student-sources": StudentSourcesPage,
   "student-sources/upload": StudentSourcesUploadPage,
