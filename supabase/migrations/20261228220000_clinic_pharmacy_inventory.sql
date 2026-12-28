@@ -26,18 +26,12 @@ create index if not exists clinic_pharmacy_tx_item_date_idx on public.clinic_pha
 alter table public.clinic_pharmacy_items enable row level security;
 alter table public.clinic_pharmacy_transactions enable row level security;
 revoke all on public.clinic_pharmacy_items,public.clinic_pharmacy_transactions from anon;
-grant select,insert,update on public.clinic_pharmacy_items to authenticated;
-grant select,insert on public.clinic_pharmacy_transactions to authenticated;
+grant select on public.clinic_pharmacy_items to authenticated;
+grant select on public.clinic_pharmacy_transactions to authenticated;
 drop policy if exists clinic_pharmacy_items_select on public.clinic_pharmacy_items;
 create policy clinic_pharmacy_items_select on public.clinic_pharmacy_items for select to authenticated using(public.has_clinic_workspace_access(workspace_id));
-drop policy if exists clinic_pharmacy_items_insert on public.clinic_pharmacy_items;
-create policy clinic_pharmacy_items_insert on public.clinic_pharmacy_items for insert to authenticated with check(public.has_clinic_workspace_access(workspace_id) and (created_by is null or created_by=auth.uid()));
-drop policy if exists clinic_pharmacy_items_update on public.clinic_pharmacy_items;
-create policy clinic_pharmacy_items_update on public.clinic_pharmacy_items for update to authenticated using(public.has_clinic_workspace_access(workspace_id)) with check(public.has_clinic_workspace_access(workspace_id));
 drop policy if exists clinic_pharmacy_tx_select on public.clinic_pharmacy_transactions;
 create policy clinic_pharmacy_tx_select on public.clinic_pharmacy_transactions for select to authenticated using(public.has_clinic_workspace_access(workspace_id));
-drop policy if exists clinic_pharmacy_tx_insert on public.clinic_pharmacy_transactions;
-create policy clinic_pharmacy_tx_insert on public.clinic_pharmacy_transactions for insert to authenticated with check(public.has_clinic_workspace_access(workspace_id) and (performed_by is null or performed_by=auth.uid()) and exists(select 1 from public.clinic_pharmacy_items i where i.id=item_id and i.workspace_id=workspace_id) and (patient_id is null or exists(select 1 from public.patients p where p.id=patient_id and p.workspace_id=workspace_id)));
 create or replace function public.clinic_record_stock_in(p_workspace_id uuid,p_item_id uuid,p_quantity numeric,p_reference text default null,p_notes text default null)
 returns public.clinic_pharmacy_items language plpgsql security definer set search_path=public,pg_temp as $$
 declare v_item public.clinic_pharmacy_items;
