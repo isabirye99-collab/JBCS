@@ -570,7 +570,7 @@ if (mounted) {
 
   // Public authentication screens use their own full-page Johden branding.
   // Do not render the authenticated workspace sidebar around login/reset forms.
-  if (["/login", "/forgot-password", "/reset-password"].includes(pathname)) {
+  if (["/login", "/forgot-password", "/reset-password", "/set-password"].includes(pathname)) {
     return <>{children}</>;
   }
 
@@ -614,9 +614,9 @@ if (mounted) {
 
         style={{
 
-          background: `linear-gradient(90deg,${primaryColor} 0%,${primaryColor}e8 72%,${primaryColor}cc 100%)`,
+          background: "linear-gradient(90deg,#28282A 0%,#202022 100%)",
 
-          ...(layoutOrientation === "vertical" ? { background: `linear-gradient(180deg,${primaryColor} 0%,${primaryColor}e8 72%,${primaryColor}cc 100%)` } : {}),
+          ...(layoutOrientation === "vertical" ? { background: "linear-gradient(180deg,#28282A 0%,#202022 100%)" } : {}),
 
         }}
 
@@ -677,6 +677,8 @@ if (mounted) {
       src={logoSrc}
 
       alt="Johden Logo"
+
+      onError={() => setLogoSrc("")}
 
       style={{
 
@@ -826,7 +828,7 @@ if (mounted) {
 
                       background: active
 
-                        ? "rgba(245,130,32,.22)"
+                        ? primaryColor
 
                         : "transparent",
 
