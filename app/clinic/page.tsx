@@ -52,7 +52,7 @@ export default function ClinicDashboard() {
         <p className="clinic-nav-caption">WORKSPACE</p>
         <nav className="clinic-nav" aria-label="Clinic navigation">
           {navigation.map(({ label, icon: Icon }) => (
-            <button key={label} className={`clinic-nav-item ${active === label ? "active" : ""}`} onClick={() => { if (label === "Patients") { router.push("/clinic/patients"); return; } if (label === "Appointments") { router.push("/clinic/appointments"); return; } if (label === "Consultations") { router.push("/clinic/consultations"); return; } if (label === "Laboratory") { router.push("/clinic/laboratory"); return; } setActive(label); setMobileNavOpen(false); }}>
+            <button key={label} className={`clinic-nav-item ${active === label ? "active" : ""}`} onClick={() => { if (label === "Patients") { router.push("/clinic/patients"); return; } if (label === "Appointments") { router.push("/clinic/appointments"); return; } if (label === "Consultations") { router.push("/clinic/consultations"); return; } if (label === "Laboratory") { router.push("/clinic/laboratory"); return; } if (label === "Pharmacy & Stock") { router.push("/clinic/pharmacy"); return; } if (label === "Billing & Receipts") { router.push("/clinic/billing"); return; } if (label === "Reports") { router.push("/clinic/reports"); return; } if (label === "Settings") { router.push("/clinic/settings"); return; } setActive(label); setMobileNavOpen(false); }}>
               <Icon size={18} strokeWidth={1.8} /><span>{label}</span>
               {label === "Appointments" && <span className="clinic-nav-dot" />}
             </button>
@@ -130,7 +130,7 @@ export default function ClinicDashboard() {
                       { label: "Appointments & triage", detail: "Scheduling, check-in and queue", icon: CalendarDays },
                       { label: "Consultations", detail: "Clinical notes and care plans", icon: Stethoscope },
                       { label: "Pharmacy & laboratory", detail: "Stock, prescriptions and tests", icon: FlaskConical },
-                    ].map(({ label, detail, icon: Icon }) => <button key={label} className="clinic-module-row" onClick={() => { if (label === "Patient registration") { router.push("/clinic/patients"); return; } if (label === "Appointments & triage") { router.push("/clinic/appointments"); return; } if (label === "Consultations") { router.push("/clinic/consultations"); return; } setActive("Pharmacy & Stock"); }}><span className="clinic-module-icon"><Icon size={17} /></span><span className="clinic-module-text"><strong>{label}</strong><small>{detail}</small></span><span className="clinic-module-arrow">→</span></button>)}
+                    ].map(({ label, detail, icon: Icon }) => <button key={label} className="clinic-module-row" onClick={() => { if (label === "Patient registration") { router.push("/clinic/patients"); return; } if (label === "Appointments & triage") { router.push("/clinic/appointments"); return; } if (label === "Consultations") { router.push("/clinic/consultations"); return; } router.push("/clinic/pharmacy"); }}><span className="clinic-module-icon"><Icon size={17} /></span><span className="clinic-module-text"><strong>{label}</strong><small>{detail}</small></span><span className="clinic-module-arrow">→</span></button>)}
                   </div>
                 </section>
               </div>
