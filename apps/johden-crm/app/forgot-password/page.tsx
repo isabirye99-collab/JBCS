@@ -26,12 +26,12 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24, background: "linear-gradient(145deg,#f5faf6,#edf5ef)", fontFamily: "Inter,Arial,sans-serif", color: "#173b2b" }}>
-      <section style={{ width: "100%", maxWidth: 440, background: "#fff", border: "1px solid #dce9e0", borderRadius: 20, padding: 30, boxShadow: "0 18px 55px rgba(23,59,43,.08)" }}>
-        <div style={{ width: 54, height: 54, display: "grid", placeItems: "center", background: "#f0f7f2", borderRadius: 14, marginBottom: 22 }}>
-          <img src="/johden-logo.svg" alt="Johden" style={{ width: 42, height: 42, objectFit: "contain" }} />
+    <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24, background: "linear-gradient(135deg,#28282A 0%,#541f27 48%,#D7192D 100%)", fontFamily: "\"DM Sans\",Arial,sans-serif", color: "#292929" }}>
+      <section style={{ width: "100%", maxWidth: 440, background: "#fff", border: "1px solid #ececec", borderRadius: 20, padding: 30, boxShadow: "0 24px 70px rgba(0,0,0,.28)" }}>
+        <div style={{ width: 54, height: 54, display: "grid", placeItems: "center", background: "#fff0f1", borderRadius: 14, marginBottom: 22 }}>
+          <span aria-label="Johden" style={{ fontSize: 24, fontWeight: 900, color: "#D7192D" }}>J</span>
         </div>
-        <p style={{ margin: "0 0 8px", color: "#688074", fontSize: 11, fontWeight: 800, letterSpacing: ".09em", textTransform: "uppercase" }}>Secure staff access</p>
+        <p style={{ margin: "0 0 8px", color: "#687078", fontSize: 11, fontWeight: 800, letterSpacing: ".09em", textTransform: "uppercase" }}>Secure staff access</p>
         <h1 style={{ margin: "0 0 8px", fontSize: 28, letterSpacing: "-.04em" }}>Reset your password</h1>
         {submitted ? (
           <div role="status" style={{ marginTop: 20, padding: 16, background: "#eff8f1", border: "1px solid #d2e9d8", borderRadius: 12, lineHeight: 1.6, fontSize: 14 }}>
@@ -39,10 +39,10 @@ export default function ForgotPasswordPage() {
           </div>
         ) : (
           <>
-            <p style={{ color: "#64756d", fontSize: 14, lineHeight: 1.6, margin: "0 0 22px" }}>Enter the email address linked to your CIU CRM account. We will send instructions to reset your password.</p>
+            <p style={{ color: "#687078", fontSize: 14, lineHeight: 1.6, margin: "0 0 22px" }}>Enter the email address linked to your CIU CRM account. We will send instructions to reset your password.</p>
             <form onSubmit={submit} style={{ display: "grid", gap: 14 }}>
               <label style={{ display: "grid", gap: 7, fontSize: 13, fontWeight: 700 }}>Email address
-                <input required type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@ciu.ac.ug" style={{ width: "100%", boxSizing: "border-box", padding: "12px 13px", border: "1px solid #ccdcd2", borderRadius: 10, fontSize: 14, color: "#173b2b" }} />
+                <input required type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@ciu.ac.ug" style={{ width: "100%", boxSizing: "border-box", padding: "12px 13px", border: "1px solid #d1d5db", borderRadius: 10, fontSize: 14, color: "#173b2b" }} />
               </label>
               {error && <p role="alert" style={{ margin: 0, color: "#b42318", fontSize: 13 }}>{error}</p>}
               <button type="submit" disabled={loading} style={{ border: 0, borderRadius: 10, background: "#D7192D", color: "#fff", padding: "13px 16px", fontWeight: 800, cursor: loading ? "wait" : "pointer" }}>{loading ? "Sending…" : "Send reset link"}</button>
