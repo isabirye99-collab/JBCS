@@ -810,7 +810,7 @@
    CIU CRM — modern white-and-green polish
    Keep lime as an accent, .crm-shell not as a full-page background.
 ========================================================= */
-:root{
+.crm-shell{
   --brand: #4d7c0f;
   --brand-dark: #365314;
   --brand-light: #f0f7e8;
@@ -852,7 +852,7 @@
 }.crm-shell .crm-mobile-nav a{ color: #64756b; }.crm-shell .crm-mobile-nav a.active, .crm-shell .crm-mobile-nav a:hover{ color: #365314; }
 @media (max-width: 760px) {.crm-shell .crm-kpi{ padding: 15px; }.crm-shell .crm-card-body{ padding: 16px; }.crm-shell .ciu-page-inner{ padding: 18px 15px 84px; }
 }.crm-shell /* Consistent, .crm-shell accessible CIU CRM design system */
-:root{
+.crm-shell{
   --brand: #00695c;
   --brand-dark: #00574f;
   --brand-light: #e8f4f0;
@@ -912,7 +912,7 @@
   color: #172033 !important;
   box-shadow: none !important;
 }.crm-shell .ciu-hero h1{ color: #172033 !important; }.crm-shell .ciu-hero p{ color: #64748b !important; }.crm-shell .crm-sidebar{ background: #ffffff !important; color: #172033 !important; }.crm-shell /* CIU CRM design system refresh — restrained, .crm-shell consistent and practical. */
-:root{
+.crm-shell{
   --brand: #006b5b;
   --brand-dark: #005447;
   --brand-light: #edf5f1;
@@ -1038,7 +1038,7 @@
    CIU CRM — unified editorial polish
    Design-only overrides: do not change records, .crm-shell figures, .crm-shell workflows, .crm-shell data queries, .crm-shell permissions or business logic.
 ========================================================= */
-:root{
+.crm-shell{
   --brand: #006b59;
   --brand-dark: #005344;
   --brand-light: #edf5f1;
@@ -1303,7 +1303,7 @@ main{
 @media (max-width: 760px) {.crm-shell main h1{ font-size: 22px; }.crm-shell main h2{ font-size: 16px; }.crm-shell main table thead th{ padding: 10px 11px; }.crm-shell main table tbody td{ padding: 10px 11px; }
 }.crm-shell /* CIU CRM shared visual refinement — presentation only.
    Keep page data, .crm-shell workflow behaviour and existing feature styling intact. */
-:root{
+.crm-shell{
   --ciu-surface: #ffffff;
   --ciu-page: #f7f9f7;
   --ciu-line: #e2e8e4;
@@ -1528,7 +1528,7 @@ main{
    CIU CRM design foundation — shared typography, .crm-shell spacing and states
    Kept as a final layer so existing module layouts remain intact.
 ---------------------------------------------------------------- */
-:root{
+.crm-shell{
   --brand: #106053;
   --brand-dark: #0b4c42;
   --brand-light: #eaf4f0;
