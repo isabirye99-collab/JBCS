@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ShieldCheck, Users, AppWindow, UserPlus, Mail } from "lucide-react";
 import AdminShell, { type AdminSection } from "@/components/admin/AdminShell";
 
-type StaffUser = { id: string; email: string; full_name?: string; created_at?: string | null; invited_at?: string | null; email_confirmed_at?: string | null; last_sign_in_at?: string | null; banned_until?: string | null };
+type StaffUser = { id: string; email: string; full_name?: string; created_at?: string | null; invited_at?: string | null; email_confirmed_at?: string | null; last_sign_in_at?: string | null; banned_until?: string | null; is_platform_admin?: boolean; is_primary_admin?: boolean };
 type App = { id: string; slug: string; name: string; app_url: string | null; description: string | null; is_active: boolean; is_ready: boolean; sort_order: number };
 type Assignment = { id: string; user_id: string; application_id: string; role: string; is_active: boolean; granted_at: string; application?: { slug: string; name: string } | null };
 
@@ -157,6 +157,31 @@ export default function ApplicationAccessPage() {
       return;
     }
     router.push(section === "overview" ? "/admin" : "/admin?tab=" + section);
+  }
+
+  async function togglePlatformAdmin(user: StaffUser) {
+    const activating = !user.is_platform_admin;
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/admin/app-access", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ operation: "set_platform_admin", user_id: user.id, is_active: activating }),
+      });
+      if (isAdminLoginResponse(response)) {
+        router.replace("/admin/login");
+        return;
+      }
+      const data = await readApiJson(response);
+      if (!response.ok) throw new Error(data.error || "Could not update Super Admin access.");
+      setNotice(activating
+        ? (user.email || "This staff account") + " is now a Super Admin."
+        : "Super Admin access revoked for " + (user.email || "the selected staff account") + ".");
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not update Super Admin access.");
+    }
   }
 
   async function inviteStaff(event: React.FormEvent<HTMLFormElement>) {
@@ -323,9 +348,26 @@ export default function ApplicationAccessPage() {
                         <div className="admin-list-copy">
                           <strong>{user.full_name || user.email || user.id}</strong>
                           <span>{user.email || "Email unavailable"}</span>
-                          <small className={"admin-status " + status.tone}>{status.label}</small>
+                          <small className={"admin-status " + (user.is_primary_admin || user.is_platform_admin ? "approved" : status.tone)}>
+                            {user.is_primary_admin ? "Primary administrator" : user.is_platform_admin ? "Super Admin" : status.label}
+                          </small>
                           <small>Last sign-in: {user.last_sign_in_at ? new Date(user.last_sign_in_at).toLocaleDateString() : "Never"}</small>
                         </div>
+                        {user.is_primary_admin ? (
+                          <span className="admin-status approved" title="The primary administrator is protected as the bootstrap account">Protected</span>
+                        ) : user.is_platform_admin ? (
+                          <button className="danger" type="button" onClick={() => void togglePlatformAdmin(user)}>Remove Super Admin</button>
+                        ) : (
+                          <button
+                            className="secondary"
+                            type="button"
+                            disabled={!user.email_confirmed_at}
+                            title={!user.email_confirmed_at ? "The staff member must accept the invitation and confirm their email first." : undefined}
+                            onClick={() => void togglePlatformAdmin(user)}
+                          >
+                            Make Super Admin
+                          </button>
+                        )}
                       </article>
                     );
                   })}
