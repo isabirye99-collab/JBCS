@@ -9,7 +9,7 @@ export async function GET(request: Request) {
 
   const { searchParams } = new URL(request.url);
   const rawQuery = clean(searchParams.get("q"), 80);
-  const query = rawQuery.replace(/[^A-Za-z0-9\u00C0-\u024F\\s+-]/g, " ").trim();
+  const query = rawQuery.replace(/[^A-Za-z0-9 +_-]/g, " ").trim();
   const requestedLimit = Number(searchParams.get("limit") || 25);
   const requestedOffset = Number(searchParams.get("offset") || 0);
   const limit = Number.isFinite(requestedLimit) ? Math.min(Math.max(Math.floor(requestedLimit), 1), 100) : 25;
