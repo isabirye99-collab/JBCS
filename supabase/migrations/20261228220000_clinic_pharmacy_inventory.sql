@@ -33,18 +33,18 @@ drop policy if exists clinic_pharmacy_items_select on public.clinic_pharmacy_ite
 create policy clinic_pharmacy_items_select on public.clinic_pharmacy_items for select to authenticated using(public.has_clinic_workspace_access(workspace_id));
 drop policy if exists clinic_pharmacy_tx_select on public.clinic_pharmacy_transactions;
 create policy clinic_pharmacy_tx_select on public.clinic_pharmacy_transactions for select to authenticated using(public.has_clinic_workspace_access(workspace_id));
-create or replace function public.clinic_record_stock_in(p_workspace_id uuid,p_item_id uuid,p_quantity numeric,p_reference text default null,p_notes text default null)
+create or replace function public.clinic_record_stock_in(p_workspace_id uuid,p_item_id uuid,p_quantity numeric,p_reference text default null,p_notes text default null,p_actor_id uuid default null)
 returns public.clinic_pharmacy_items language plpgsql security definer set search_path=public,pg_temp as $$
 declare v_item public.clinic_pharmacy_items;
 begin
- if coalesce(auth.role(),'') <> 'service_role' and not public.has_clinic_workspace_access(p_workspace_id) then raise exception 'Clinic access denied.' using errcode='42501'; end if;
+ if coalesce(auth.role(),'') <> 'service_role' and (not public.has_clinic_workspace_access(p_workspace_id) or (p_actor_id is not null and p_actor_id <> auth.uid())) then raise exception 'Clinic access denied.' using errcode='42501'; end if;
  if p_quantity is null or p_quantity<=0 then raise exception 'Quantity must be greater than zero.' using errcode='22023'; end if;
  update public.clinic_pharmacy_items set quantity_on_hand=quantity_on_hand+p_quantity,updated_at=now() where id=p_item_id and workspace_id=p_workspace_id and is_active returning * into v_item;
  if not found then raise exception 'Medicine not found or inactive.' using errcode='P0002'; end if;
- insert into public.clinic_pharmacy_transactions(workspace_id,item_id,transaction_type,quantity,unit_price,currency,reference,notes,performed_by) values(p_workspace_id,p_item_id,'stock_in',p_quantity,v_item.unit_price,v_item.currency,nullif(trim(p_reference),''),nullif(trim(p_notes),''),auth.uid());
+ insert into public.clinic_pharmacy_transactions(workspace_id,item_id,transaction_type,quantity,unit_price,currency,reference,notes,performed_by) values(p_workspace_id,p_item_id,'stock_in',p_quantity,v_item.unit_price,v_item.currency,nullif(trim(p_reference),''),nullif(trim(p_notes),''),coalesce(p_actor_id,auth.uid()));
  return v_item;
 end $$;
-create or replace function public.clinic_dispense_medication(p_workspace_id uuid,p_item_id uuid,p_patient_id uuid,p_quantity numeric,p_reference text default null,p_notes text default null)
+create or replace function public.clinic_dispense_medication(p_workspace_id uuid,p_item_id uuid,p_patient_id uuid,p_quantity numeric,p_reference text default null,p_notes text default null,p_actor_id uuid default null)
 returns public.clinic_pharmacy_transactions language plpgsql security definer set search_path=public,pg_temp as $$
 declare v_item public.clinic_pharmacy_items; v_tx public.clinic_pharmacy_transactions;
 begin
@@ -53,11 +53,11 @@ begin
  if not exists(select 1 from public.patients p where p.id=p_patient_id and p.workspace_id=p_workspace_id) then raise exception 'Patient not found in this clinic.' using errcode='P0002'; end if;
  update public.clinic_pharmacy_items set quantity_on_hand=quantity_on_hand-p_quantity,updated_at=now() where id=p_item_id and workspace_id=p_workspace_id and is_active and quantity_on_hand>=p_quantity returning * into v_item;
  if not found then raise exception 'Medicine is unavailable or stock is insufficient.' using errcode='P0001'; end if;
- insert into public.clinic_pharmacy_transactions(workspace_id,item_id,patient_id,transaction_type,quantity,unit_price,currency,reference,notes,performed_by) values(p_workspace_id,p_item_id,p_patient_id,'dispense',p_quantity,v_item.unit_price,v_item.currency,nullif(trim(p_reference),''),nullif(trim(p_notes),''),auth.uid()) returning * into v_tx;
+ insert into public.clinic_pharmacy_transactions(workspace_id,item_id,patient_id,transaction_type,quantity,unit_price,currency,reference,notes,performed_by) values(p_workspace_id,p_item_id,p_patient_id,'dispense',p_quantity,v_item.unit_price,v_item.currency,nullif(trim(p_reference),''),nullif(trim(p_notes),''),coalesce(p_actor_id,auth.uid())) returning * into v_tx;
  return v_tx;
 end $$;
-revoke all on function public.clinic_record_stock_in(uuid,uuid,numeric,text,text) from public,anon;
-revoke all on function public.clinic_dispense_medication(uuid,uuid,uuid,numeric,text,text) from public,anon;
-grant execute on function public.clinic_record_stock_in(uuid,uuid,numeric,text,text) to authenticated;
-grant execute on function public.clinic_dispense_medication(uuid,uuid,uuid,numeric,text,text) to authenticated;
+revoke all on function public.clinic_record_stock_in(uuid,uuid,numeric,text,text,uuid) from public,anon;
+revoke all on function public.clinic_dispense_medication(uuid,uuid,uuid,numeric,text,text,uuid) from public,anon;
+grant execute on function public.clinic_record_stock_in(uuid,uuid,numeric,text,text,uuid) to authenticated;
+grant execute on function public.clinic_dispense_medication(uuid,uuid,uuid,numeric,text,text,uuid) to authenticated;
 comment on table public.clinic_pharmacy_transactions is 'Append-only clinic pharmacy stock movement audit trail.';
