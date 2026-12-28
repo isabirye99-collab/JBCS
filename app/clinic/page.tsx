@@ -52,7 +52,7 @@ export default function ClinicDashboard() {
         <p className="clinic-nav-caption">WORKSPACE</p>
         <nav className="clinic-nav" aria-label="Clinic navigation">
           {navigation.map(({ label, icon: Icon }) => (
-            <button key={label} className={`clinic-nav-item ${active === label ? "active" : ""}`} onClick={() => { if (label === "Patients") { router.push("/clinic/patients"); return; } if (label === "Appointments") { router.push("/clinic/appointments"); return; } if (label === "Consultations") { router.push("/clinic/consultations"); return; } setActive(label); setMobileNavOpen(false); }}>
+            <button key={label} className={`clinic-nav-item ${active === label ? "active" : ""}`} onClick={() => { if (label === "Patients") { router.push("/clinic/patients"); return; } if (label === "Appointments") { router.push("/clinic/appointments"); return; } if (label === "Consultations") { router.push("/clinic/consultations"); return; } if (label === "Laboratory") { router.push("/clinic/laboratory"); return; } setActive(label); setMobileNavOpen(false); }}>
               <Icon size={18} strokeWidth={1.8} /><span>{label}</span>
               {label === "Appointments" && <span className="clinic-nav-dot" />}
             </button>
