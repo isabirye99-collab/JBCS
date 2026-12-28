@@ -57,36 +57,50 @@ alter table crm.documents enable row level security;
 alter table crm.notes enable row level security;
 alter table crm.audit_logs enable row level security;
 
-create or replace function crm.is_admin_or_manager() returns boolean language sql stable security definer set search_path = crm, public as $$ select exists (select 1 from crm.profiles where id = auth.uid() and role in ('super_admin','admin','manager')); $$;
+create or replace function crm.is_active_crm_user() returns boolean
+language sql stable security definer set search_path = crm, public
+as $ select exists (
+  select 1 from crm.profiles
+  where id = auth.uid() and is_active = true
+); $;
+
+create or replace function crm.is_admin_or_manager() returns boolean
+language sql stable security definer set search_path = crm, public
+as $ select exists (
+  select 1 from crm.profiles
+  where id = auth.uid()
+    and is_active = true
+    and role in ('super_admin','admin','manager')
+); $;
 create policy profiles_self_or_manager on crm.profiles for select to authenticated using (id = auth.uid() or crm.is_admin_or_manager());
 -- Only CRM administrators/managers may update profile security fields. Users must not self-promote roles or reactivate accounts.
 create policy profiles_update_manager on crm.profiles for update to authenticated using (crm.is_admin_or_manager()) with check (crm.is_admin_or_manager());
-create policy org_read on crm.organizations for select to authenticated using (true);
-create policy org_write on crm.organizations for all to authenticated using (crm.is_admin_or_manager() or assigned_to = auth.uid()) with check (crm.is_admin_or_manager() or assigned_to = auth.uid());
-create policy contacts_read on crm.contacts for select to authenticated using (true);
-create policy contacts_write on crm.contacts for all to authenticated using (crm.is_admin_or_manager() or assigned_to = auth.uid()) with check (crm.is_admin_or_manager() or assigned_to = auth.uid());
-create policy sources_read on crm.lead_sources for select to authenticated using (true);
+create policy org_read on crm.organizations for select to authenticated using (crm.is_active_crm_user());
+create policy org_write on crm.organizations for all to authenticated using (crm.is_active_crm_user() and (crm.is_admin_or_manager() or assigned_to = auth.uid())) with check (crm.is_active_crm_user() and (crm.is_admin_or_manager() or assigned_to = auth.uid()));
+create policy contacts_read on crm.contacts for select to authenticated using (crm.is_active_crm_user());
+create policy contacts_write on crm.contacts for all to authenticated using (crm.is_active_crm_user() and (crm.is_admin_or_manager() or assigned_to = auth.uid())) with check (crm.is_active_crm_user() and (crm.is_admin_or_manager() or assigned_to = auth.uid()));
+create policy sources_read on crm.lead_sources for select to authenticated using (crm.is_active_crm_user());
 create policy sources_manage on crm.lead_sources for all to authenticated using (crm.is_admin_or_manager()) with check (crm.is_admin_or_manager());
-create policy leads_read on crm.leads for select to authenticated using (true);
-create policy leads_write on crm.leads for all to authenticated using (crm.is_admin_or_manager() or assigned_to = auth.uid()) with check (crm.is_admin_or_manager() or assigned_to = auth.uid());
-create policy stages_read on crm.pipeline_stages for select to authenticated using (true);
+create policy leads_read on crm.leads for select to authenticated using (crm.is_active_crm_user());
+create policy leads_write on crm.leads for all to authenticated using (crm.is_active_crm_user() and (crm.is_admin_or_manager() or assigned_to = auth.uid())) with check (crm.is_active_crm_user() and (crm.is_admin_or_manager() or assigned_to = auth.uid()));
+create policy stages_read on crm.pipeline_stages for select to authenticated using (crm.is_active_crm_user());
 create policy stages_manage on crm.pipeline_stages for all to authenticated using (crm.is_admin_or_manager()) with check (crm.is_admin_or_manager());
-create policy opp_read on crm.opportunities for select to authenticated using (true);
-create policy opp_write on crm.opportunities for all to authenticated using (crm.is_admin_or_manager() or assigned_to = auth.uid()) with check (crm.is_admin_or_manager() or assigned_to = auth.uid());
-create policy activities_read on crm.activities for select to authenticated using (true);
-create policy activities_write on crm.activities for all to authenticated using (crm.is_admin_or_manager() or created_by = auth.uid());
-create policy tasks_read on crm.tasks for select to authenticated using (crm.is_admin_or_manager() or assigned_to = auth.uid() or created_by = auth.uid());
-create policy tasks_write on crm.tasks for all to authenticated using (crm.is_admin_or_manager() or assigned_to = auth.uid() or created_by = auth.uid()) with check (crm.is_admin_or_manager() or assigned_to = auth.uid() or created_by = auth.uid());
-create policy campaigns_read on crm.campaigns for select to authenticated using (true);
-create policy campaigns_write on crm.campaigns for all to authenticated using (crm.is_admin_or_manager() or created_by = auth.uid()) with check (crm.is_admin_or_manager() or created_by = auth.uid());
-create policy campaign_leads_read on crm.campaign_leads for select to authenticated using (true);
-create policy campaign_leads_write on crm.campaign_leads for all to authenticated using (crm.is_admin_or_manager());
-create policy products_read on crm.products_services for select to authenticated using (true);
+create policy opp_read on crm.opportunities for select to authenticated using (crm.is_active_crm_user());
+create policy opp_write on crm.opportunities for all to authenticated using (crm.is_active_crm_user() and (crm.is_admin_or_manager() or assigned_to = auth.uid())) with check (crm.is_active_crm_user() and (crm.is_admin_or_manager() or assigned_to = auth.uid()));
+create policy activities_read on crm.activities for select to authenticated using (crm.is_active_crm_user());
+create policy activities_write on crm.activities for all to authenticated using (crm.is_active_crm_user() and (crm.is_admin_or_manager() or created_by = auth.uid())) with check (crm.is_active_crm_user() and (crm.is_admin_or_manager() or created_by = auth.uid()));
+create policy tasks_read on crm.tasks for select to authenticated using (crm.is_active_crm_user() and (crm.is_admin_or_manager() or assigned_to = auth.uid() or created_by = auth.uid()));
+create policy tasks_write on crm.tasks for all to authenticated using (crm.is_active_crm_user() and (crm.is_admin_or_manager() or assigned_to = auth.uid() or created_by = auth.uid())) with check (crm.is_active_crm_user() and (crm.is_admin_or_manager() or assigned_to = auth.uid() or created_by = auth.uid()));
+create policy campaigns_read on crm.campaigns for select to authenticated using (crm.is_active_crm_user());
+create policy campaigns_write on crm.campaigns for all to authenticated using (crm.is_active_crm_user() and (crm.is_admin_or_manager() or created_by = auth.uid())) with check (crm.is_active_crm_user() and (crm.is_admin_or_manager() or created_by = auth.uid()));
+create policy campaign_leads_read on crm.campaign_leads for select to authenticated using (crm.is_active_crm_user());
+create policy campaign_leads_write on crm.campaign_leads for all to authenticated using (crm.is_active_crm_user() and crm.is_admin_or_manager()) with check (crm.is_active_crm_user() and crm.is_admin_or_manager());
+create policy products_read on crm.products_services for select to authenticated using (crm.is_active_crm_user());
 create policy products_write on crm.products_services for all to authenticated using (crm.is_admin_or_manager()) with check (crm.is_admin_or_manager());
-create policy documents_read on crm.documents for select to authenticated using (true);
-create policy documents_write on crm.documents for all to authenticated using (crm.is_admin_or_manager() or uploaded_by = auth.uid()) with check (crm.is_admin_or_manager() or uploaded_by = auth.uid());
-create policy notes_read on crm.notes for select to authenticated using (true);
-create policy notes_write on crm.notes for all to authenticated using (crm.is_admin_or_manager() or created_by = auth.uid()) with check (crm.is_admin_or_manager() or created_by = auth.uid());
+create policy documents_read on crm.documents for select to authenticated using (crm.is_active_crm_user());
+create policy documents_write on crm.documents for all to authenticated using (crm.is_active_crm_user() and (crm.is_admin_or_manager() or uploaded_by = auth.uid())) with check (crm.is_active_crm_user() and (crm.is_admin_or_manager() or uploaded_by = auth.uid()));
+create policy notes_read on crm.notes for select to authenticated using (crm.is_active_crm_user());
+create policy notes_write on crm.notes for all to authenticated using (crm.is_active_crm_user() and (crm.is_admin_or_manager() or created_by = auth.uid())) with check (crm.is_active_crm_user() and (crm.is_admin_or_manager() or created_by = auth.uid()));
 create policy audit_read on crm.audit_logs for select to authenticated using (crm.is_admin_or_manager());
 
 revoke execute on function crm.is_admin_or_manager() from public, anon, authenticated;
@@ -141,7 +155,7 @@ create table if not exists crm.admissions (
   drop policy if exists admissions_read on crm.admissions;
   create policy admissions_read on crm.admissions
     for select to authenticated
-    using (true);
+    using (crm.is_active_crm_user());
 
   drop policy if exists admissions_write on crm.admissions;
   create policy admissions_write on crm.admissions
@@ -188,7 +202,7 @@ create table if not exists crm.admission_payments (
 
   drop policy if exists admission_payments_read on crm.admission_payments;
   create policy admission_payments_read on crm.admission_payments
-    for select to authenticated using (true);
+    for select to authenticated using (crm.is_active_crm_user());
 
   drop policy if exists admission_payments_write on crm.admission_payments;
   create policy admission_payments_write on crm.admission_payments
@@ -218,3 +232,14 @@ grant select, insert, update, delete on all tables in schema crm to authenticate
 grant usage, select on all sequences in schema crm to authenticated, service_role;
 alter default privileges in schema crm grant select, insert, update, delete on tables to authenticated, service_role;
 alter default privileges in schema crm grant usage, select on sequences to authenticated, service_role;
+
+
+-- Explicit API privileges for the isolated CRM schema. RLS remains the row-level boundary.
+revoke all on schema crm from public, anon;
+grant usage on schema crm to authenticated;
+revoke all on all tables in schema crm from public, anon;
+grant select, insert, update, delete on all tables in schema crm to authenticated;
+revoke execute on function crm.is_active_crm_user() from public, anon;
+revoke execute on function crm.is_admin_or_manager() from public, anon;
+grant execute on function crm.is_active_crm_user() to authenticated;
+grant execute on function crm.is_admin_or_manager() to authenticated;
