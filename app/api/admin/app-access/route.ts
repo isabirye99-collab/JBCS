@@ -40,7 +40,7 @@ export async function GET() {
   try {
   if (!await verifyAdmin()) return NextResponse.json({ error: "Unauthorised" }, { status: 401 });
   const { url, key } = config();
-  if (!url || !key) return NextResponse.json({ error: "Admin database access is not configured." }, { status: 503 });
+  if (!url || !key) return NextResponse.json({ error: "Staff and application access management requires SUPABASE_URL and a server-only SUPABASE_SERVICE_ROLE_KEY in this preview environment. Do not use a NEXT_PUBLIC_ variable for this key." }, { status: 503, headers: { "Cache-Control": "no-store" } });
 
   const [usersResponse, appsResponse, accessResponse, platformAdminsResponse] = await Promise.all([
     fetch(`${url}/auth/v1/admin/users?page=1&per_page=200`, { headers: headers(key), cache: "no-store" }),
@@ -97,7 +97,7 @@ export async function POST(request: NextRequest) {
   const actor = await getAdminIdentity();
   if (!actor) return NextResponse.json({ error: "Unauthorised" }, { status: 401 });
   const { url, key } = config();
-  if (!url || !key) return NextResponse.json({ error: "Admin database access is not configured." }, { status: 503 });
+  if (!url || !key) return NextResponse.json({ error: "Staff and application access management requires SUPABASE_URL and a server-only SUPABASE_SERVICE_ROLE_KEY in this preview environment. Do not use a NEXT_PUBLIC_ variable for this key." }, { status: 503, headers: { "Cache-Control": "no-store" } });
 
   let body: Record<string, unknown>;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid access change." }, { status: 400 }); }
