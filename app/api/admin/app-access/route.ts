@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyAdmin } from "@/lib/admin-auth";
+import { getAdminIdentity, verifyAdmin } from "@/lib/admin-auth";
 
 const CRM_ROLES = new Set([
   "super_admin",
@@ -40,38 +40,51 @@ export async function GET() {
   const { url, key } = config();
   if (!url || !key) return NextResponse.json({ error: "Admin database access is not configured." }, { status: 503 });
 
-  const [usersResponse, appsResponse, accessResponse] = await Promise.all([
+  const [usersResponse, appsResponse, accessResponse, platformAdminsResponse] = await Promise.all([
     fetch(`${url}/auth/v1/admin/users?page=1&per_page=200`, { headers: headers(key), cache: "no-store" }),
     fetch(`${url}/rest/v1/jbcs_applications?select=id,slug,name,app_url,description,is_active,is_ready,sort_order&order=sort_order.asc`, { headers: headers(key), cache: "no-store" }),
     fetch(`${url}/rest/v1/jbcs_user_app_access?select=id,user_id,application_id,role,permissions,is_active,granted_at,application:jbcs_applications(slug,name)&order=granted_at.desc`, { headers: headers(key), cache: "no-store" }),
+    fetch(`${url}/rest/v1/jbcs_platform_admins?select=user_id,is_active,granted_by,created_at&order=created_at.asc`, { headers: headers(key), cache: "no-store" }),
   ]);
 
-  if (!usersResponse.ok || !appsResponse.ok || !accessResponse.ok) {
-    const failed = !appsResponse.ok ? "application registry" : !accessResponse.ok ? "application access records" : "staff directory";
+  if (!usersResponse.ok || !appsResponse.ok || !accessResponse.ok || !platformAdminsResponse.ok) {
+    const failed = !appsResponse.ok ? "application registry" : !accessResponse.ok ? "application access records" : !platformAdminsResponse.ok ? "platform administrator directory" : "staff directory";
     return NextResponse.json({ error: `Unable to load ${failed}. Apply the reviewed JBCS platform-access migration first if this is a new setup.` }, { status: 502 });
   }
 
   const usersData = await jsonOrError(usersResponse);
   const applications = await jsonOrError(appsResponse);
   const access = await jsonOrError(accessResponse);
+  const platformAdmins = await jsonOrError(platformAdminsResponse);
   if (!Array.isArray(applications) || !Array.isArray(access)) {
     return NextResponse.json({ error: "The application registry returned an unexpected response. Verify the database API settings and registry schema." }, { status: 502 });
   }
-  if (!Array.isArray(usersData?.users)) {
-    return NextResponse.json({ error: "The staff directory returned an unexpected response. Verify the Supabase Auth configuration." }, { status: 502 });
+  if (!Array.isArray(usersData?.users) || !Array.isArray(platformAdmins)) {
+    return NextResponse.json({ error: "The staff or platform administrator directory returned an unexpected response. Verify the Supabase Auth and registry configuration." }, { status: 502 });
   }
-  const users = usersData.users.map((user: Record<string, unknown>) => ({
-    id: user.id,
-    email: user.email ?? "",
-    full_name: (user.user_metadata as Record<string, unknown> | undefined)?.full_name ?? "",
-    created_at: user.created_at ?? null,
-    invited_at: user.invited_at ?? null,
-    email_confirmed_at: user.email_confirmed_at ?? user.confirmed_at ?? null,
-    last_sign_in_at: user.last_sign_in_at ?? null,
-    banned_until: user.banned_until ?? null,
-  }));
+  const activeAdminIds = new Set(
+    platformAdmins
+      .filter((item: Record<string, unknown>) => item.is_active === true)
+      .map((item: Record<string, unknown>) => String(item.user_id)),
+  );
+  const primaryEmail = process.env.JBCS_ADMIN_EMAIL?.trim().toLowerCase() || "";
+  const users = usersData.users.map((user: Record<string, unknown>) => {
+    const userEmail = typeof user.email === "string" ? user.email.toLowerCase() : "";
+    return {
+      id: user.id,
+      email: user.email ?? "",
+      full_name: (user.user_metadata as Record<string, unknown> | undefined)?.full_name ?? "",
+      created_at: user.created_at ?? null,
+      invited_at: user.invited_at ?? null,
+      email_confirmed_at: user.email_confirmed_at ?? user.confirmed_at ?? null,
+      last_sign_in_at: user.last_sign_in_at ?? null,
+      banned_until: user.banned_until ?? null,
+      is_platform_admin: activeAdminIds.has(String(user.id)),
+      is_primary_admin: Boolean(primaryEmail && userEmail === primaryEmail),
+    };
+  });
 
-  return NextResponse.json({ users, applications, access });
+  return NextResponse.json({ users, applications, access, platform_admins: platformAdmins });
   } catch (error) {
     console.error("[admin/app-access] GET failed", error);
     return NextResponse.json({ error: "The application access service could not complete its database request. Check the Supabase connection and server configuration." }, { status: 502 });
@@ -79,7 +92,8 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  if (!await verifyAdmin()) return NextResponse.json({ error: "Unauthorised" }, { status: 401 });
+  const actor = await getAdminIdentity();
+  if (!actor) return NextResponse.json({ error: "Unauthorised" }, { status: 401 });
   const { url, key } = config();
   if (!url || !key) return NextResponse.json({ error: "Admin database access is not configured." }, { status: 503 });
 
@@ -87,6 +101,63 @@ export async function POST(request: NextRequest) {
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid access change." }, { status: 400 }); }
 
   const operation = body.operation;
+  if (operation === "set_platform_admin") {
+    const targetUserId = typeof body.user_id === "string" ? body.user_id.trim() : "";
+    const isActive = body.is_active;
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetUserId)) {
+      return NextResponse.json({ error: "Choose a valid staff account." }, { status: 400 });
+    }
+    if (typeof isActive !== "boolean") {
+      return NextResponse.json({ error: "Choose whether this staff member should have Super Admin access." }, { status: 400 });
+    }
+    if (!isActive && targetUserId === actor.id) {
+      return NextResponse.json({ error: "You cannot revoke your own Super Admin access while signed in. Ask another Super Admin to make that change." }, { status: 409 });
+    }
+
+    const targetResponse = await fetch(
+      `${url}/auth/v1/admin/users/${encodeURIComponent(targetUserId)}`,
+      { headers: headers(key), cache: "no-store" },
+    );
+    if (!targetResponse.ok) {
+      return NextResponse.json({ error: "The selected staff account could not be verified." }, { status: targetResponse.status === 404 ? 404 : 502 });
+    }
+    const target = await jsonOrError(targetResponse);
+    const targetEmail = typeof target?.email === "string" ? target.email.trim().toLowerCase() : "";
+    if (!targetEmail) return NextResponse.json({ error: "The selected account has no verified email address." }, { status: 409 });
+
+    const primaryEmail = process.env.JBCS_ADMIN_EMAIL?.trim().toLowerCase() || "";
+    if (!isActive && primaryEmail && targetEmail === primaryEmail) {
+      return NextResponse.json({ error: "The configured primary administrator cannot be removed from the bootstrap role here." }, { status: 409 });
+    }
+
+    if (isActive) {
+      const confirmedAt = target.email_confirmed_at ?? target.confirmed_at;
+      if (typeof confirmedAt !== "string" || !confirmedAt) {
+        return NextResponse.json({ error: "This staff member must accept the invitation and confirm their email before receiving Super Admin access." }, { status: 409 });
+      }
+      const grantResponse = await fetch(`${url}/rest/v1/jbcs_platform_admins?on_conflict=user_id`, {
+        method: "POST",
+        headers: headers(key, { "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=representation" }),
+        body: JSON.stringify({ user_id: targetUserId, is_active: true, granted_by: actor.id }),
+      });
+      const grantData = await jsonOrError(grantResponse);
+      if (!grantResponse.ok) return NextResponse.json({ error: "Could not grant Super Admin access." }, { status: 502 });
+      return NextResponse.json({ success: true, platform_admin: Array.isArray(grantData) ? grantData[0] : grantData });
+    }
+
+    const revokeResponse = await fetch(`${url}/rest/v1/jbcs_platform_admins?user_id=eq.${encodeURIComponent(targetUserId)}&is_active=eq.true`, {
+      method: "PATCH",
+      headers: headers(key, { "Content-Type": "application/json", Prefer: "return=representation" }),
+      body: JSON.stringify({ is_active: false }),
+    });
+    const revokeData = await jsonOrError(revokeResponse);
+    if (!revokeResponse.ok) return NextResponse.json({ error: "Could not revoke Super Admin access." }, { status: 502 });
+    if (!Array.isArray(revokeData) || revokeData.length === 0) {
+      return NextResponse.json({ error: "No active Super Admin assignment was found for this account." }, { status: 404 });
+    }
+    return NextResponse.json({ success: true, platform_admin: revokeData[0] });
+  }
+
   const slug = typeof body.application_slug === "string" ? body.application_slug.trim() : "";
   if (!slug) return NextResponse.json({ error: "Choose an application." }, { status: 400 });
 
