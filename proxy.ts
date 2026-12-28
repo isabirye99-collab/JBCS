@@ -96,6 +96,7 @@ function handleClinicHost(request: NextRequest) {
     matchesRoute(pathname, "/api/clinic/appointments") ||
     matchesRoute(pathname, "/api/clinic/consultations") ||
     matchesRoute(pathname, "/api/clinic/laboratory") ||
+    matchesRoute(pathname, "/api/clinic/pharmacy") ||
     pathname === "/api/saas/login" ||
     pathname === "/login" ||
     pathname === "/clinic" ||
