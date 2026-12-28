@@ -192,7 +192,7 @@ export default function Login() {
         .ciu-login-mobile-brand .ciu-login-university { color: #173b2b; }
         .ciu-login-mobile-brand .ciu-login-university span { color: #687d72; }
         .ciu-login-heading .overline { color: var(--login-green); font-size: 11px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; }
-        .ciu-login-heading h2 { margin: 13px 0 9px; color: #172b22; font-size: clamp(29px, 3vw, 37px); line-height: 1.15; letter-spacing: -.04em; font-weight: 850; }
+        .ciu-login-heading h2 { font-family: "Manrope", Arial, sans-serif; margin: 13px 0 9px; color: #172b22; font-size: clamp(29px, 3vw, 37px); line-height: 1.15; letter-spacing: -.04em; font-weight: 850; }
         .ciu-login-heading p { margin: 0; color: #687078; font-size: 14px; line-height: 1.65; }
         .ciu-login-field { margin-bottom: 21px; }
         .ciu-login-field label { display: block; margin-bottom: 9px; color: #292929; font-size: 12px; font-weight: 800; }
