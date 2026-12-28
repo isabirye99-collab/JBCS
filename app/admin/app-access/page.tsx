@@ -38,6 +38,16 @@ type ApiPayload = {
   [key: string]: unknown;
 };
 
+function isAdminLoginResponse(response: Response): boolean {
+  if (response.status === 401) return true;
+  if (!response.redirected) return false;
+  try {
+    return new URL(response.url).pathname.replace(/\/+$/, "") === "/admin/login";
+  } catch {
+    return false;
+  }
+}
+
 async function readApiJson(response: Response): Promise<ApiPayload> {
   const contentType = response.headers.get("content-type") || "";
   if (!contentType.toLowerCase().includes("application/json")) {
@@ -83,11 +93,11 @@ export default function ApplicationAccessPage() {
     setError("");
     try {
       const response = await fetch("/api/admin/app-access", { cache: "no-store" });
-      const data = await readApiJson(response);
-      if (response.status === 401) {
+      if (isAdminLoginResponse(response)) {
         router.replace("/admin/login");
         return;
       }
+      const data = await readApiJson(response);
       if (!response.ok) throw new Error(data.error || "Could not load application access settings.");
       setDataAvailable(true);
       setUsers(data.users || []);
@@ -137,6 +147,10 @@ export default function ApplicationAccessPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ user_id: userId, application_slug: appSlug, role, is_active: true }),
       });
+      if (isAdminLoginResponse(response)) {
+        router.replace("/admin/login");
+        return;
+      }
       const data = await readApiJson(response);
       if (!response.ok) throw new Error(data.error || "Could not grant application access.");
       setNotice("Access to " + (selectedApp?.name || appSlug) + " was granted.");
@@ -157,6 +171,10 @@ export default function ApplicationAccessPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ user_id: item.user_id, application_slug: item.application?.slug, role: item.role, is_active: isActive }),
       });
+      if (isAdminLoginResponse(response)) {
+        router.replace("/admin/login");
+        return;
+      }
       const data = await readApiJson(response);
       if (!response.ok) throw new Error(data.error || "Could not update this access assignment.");
       setNotice(isActive ? "Application access restored." : "Application access revoked.");
@@ -175,6 +193,10 @@ export default function ApplicationAccessPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ operation: "set_application_active", application_slug: app.slug, is_active: !app.is_active }),
       });
+      if (isAdminLoginResponse(response)) {
+        router.replace("/admin/login");
+        return;
+      }
       const data = await readApiJson(response);
       if (!response.ok) throw new Error(data.error || "Could not update application availability.");
       setNotice(app.name + " is now " + (!app.is_active ? "enabled" : "disabled") + ".");
