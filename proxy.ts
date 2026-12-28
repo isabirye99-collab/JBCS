@@ -3,6 +3,25 @@ import { NextRequest, NextResponse } from "next/server";
 // The mobile API hostname must not expose the full Finance web application.
 // All non-mobile hosts retain their existing routing and protection behavior.
 const MOBILE_API_HOST = "api.johden.com";
+const FINANCE_HOST = "finance.johden.com";
+const FINANCE_PREFIX = "/workspace/finance";
+const FINANCE_ROUTE_PREFIXES = [
+  "/customers",
+  "/items",
+  "/invoices",
+  "/quotes",
+  "/sales-receipts",
+  "/payments",
+  "/expenses",
+  "/supplier-payments",
+  "/loans",
+  "/money-owed",
+  "/owner-income",
+  "/accounts",
+  "/journal-entries",
+  "/accounting-review",
+  "/reports",
+] as const;
 
 const MOBILE_API_ROUTES: Record<string, readonly string[]> = {
   "/api/saas/login": ["POST"],
@@ -17,12 +36,63 @@ const MOBILE_API_ROUTES: Record<string, readonly string[]> = {
   "/api/saas/customers": ["GET", "POST"],
 };
 
+function matchesRoute(pathname: string, route: string) {
+  return pathname === route || pathname.startsWith(route + "/");
+}
+
+function handleFinanceHost(request: NextRequest) {
+  const pathname = request.nextUrl.pathname;
+
+  // Turn legacy workspace URLs into the clean public subdomain paths.
+  if (matchesRoute(pathname, FINANCE_PREFIX)) {
+    const url = request.nextUrl.clone();
+    url.pathname = pathname.slice(FINANCE_PREFIX.length) || "/";
+    return NextResponse.redirect(url, 308);
+  }
+  if (matchesRoute(pathname, "/workspace/settings")) {
+    const url = request.nextUrl.clone();
+    url.pathname = pathname.slice("/workspace".length);
+    return NextResponse.redirect(url, 308);
+  }
+
+  // Resolve clean Finance URLs to the routes already used by the application.
+  let destination: string | null = null;
+  if (pathname === "/") {
+    destination = FINANCE_PREFIX;
+  } else if (matchesRoute(pathname, "/settings")) {
+    destination = "/workspace" + pathname;
+  } else if (FINANCE_ROUTE_PREFIXES.some((route) => matchesRoute(pathname, route))) {
+    destination = FINANCE_PREFIX + pathname;
+  }
+
+  if (!destination) return null;
+
+  // Protect Finance pages with the existing login flow.
+  if (!request.cookies.get("johden_saas_session")?.value) {
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = "/login";
+    loginUrl.search = "";
+    loginUrl.searchParams.set("next", pathname === "/" ? FINANCE_PREFIX : pathname + request.nextUrl.search);
+    return NextResponse.redirect(loginUrl);
+  }
+
+  const rewrittenUrl = request.nextUrl.clone();
+  rewrittenUrl.pathname = destination;
+  return NextResponse.rewrite(rewrittenUrl);
+}
+
 export function proxy(request: NextRequest) {
-  if (request.nextUrl.hostname.toLowerCase() !== MOBILE_API_HOST) {
+  const hostname = request.nextUrl.hostname.toLowerCase();
+
+  if (hostname === FINANCE_HOST) {
+    const financeResponse = handleFinanceHost(request);
+    if (financeResponse) return financeResponse;
     return NextResponse.next();
   }
 
-  const path = request.nextUrl.pathname.replace(/\/+$/, "") || "/";
+  if (hostname !== MOBILE_API_HOST) return NextResponse.next();
+
+  const path = request.nextUrl.pathname.replace(/\\/+$/, "") || "/";
   const methods = MOBILE_API_ROUTES[path];
 
   // The API-only hostname serves only the exact endpoints required by the app.
