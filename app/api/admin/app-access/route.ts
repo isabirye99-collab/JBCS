@@ -65,6 +65,8 @@ export async function GET() {
     email: user.email ?? "",
     full_name: (user.user_metadata as Record<string, unknown> | undefined)?.full_name ?? "",
     created_at: user.created_at ?? null,
+    invited_at: user.invited_at ?? null,
+    email_confirmed_at: user.email_confirmed_at ?? user.confirmed_at ?? null,
     last_sign_in_at: user.last_sign_in_at ?? null,
     banned_until: user.banned_until ?? null,
   }));
