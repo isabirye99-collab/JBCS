@@ -128,8 +128,20 @@ export default function ApplicationAccessPage() {
   const [readinessSavingSlug, setReadinessSavingSlug] = useState<string | null>(null);
 
   const selectedApp = applications.find((app) => app.slug === appSlug);
+  const selectedUser = users.find((user) => user.id === userId);
   const roleOptions = appSlug === "crm" ? CRM_ROLES : appSlug === "finance" ? FINANCE_ROLES : GENERAL_ROLES;
   const userById = useMemo(() => new Map(users.map((user) => [user.id, user])), [users]);
+  const accessGrantBlockedReason = !selectedUser
+    ? "Select a staff account."
+    : selectedUser.banned_until && Date.parse(selectedUser.banned_until) > Date.now()
+      ? "Restore this suspended staff account first."
+      : !selectedUser.email_confirmed_at
+        ? "The staff member must accept the invitation and confirm their email first."
+        : !selectedApp?.is_ready
+          ? "Verify the application's readiness first."
+          : !selectedApp.is_active
+            ? "Enable the application before granting access."
+            : "";
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -463,8 +475,8 @@ export default function ApplicationAccessPage() {
                 {roleOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
             </label>
-            <button type="submit" disabled={!dataAvailable || saving || !userId || !selectedApp}>{saving ? "Saving access…" : "Grant access"}</button>
-            <small className="admin-field-help">Only enable applications after deployment, authentication, database schema and access checks have been completed.</small>
+            <button type="submit" disabled={!dataAvailable || saving || !selectedUser || !selectedApp || Boolean(accessGrantBlockedReason)}>{saving ? "Saving access…" : accessGrantBlockedReason ? "Not ready to grant access" : "Grant access"}</button>
+            <small className="admin-field-help">{accessGrantBlockedReason || "Access is granted only to confirmed staff accounts and applications that have passed their readiness checks."}</small>
           </form>
           )}
 
