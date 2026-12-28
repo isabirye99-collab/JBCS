@@ -94,7 +94,7 @@ export default function ClinicDashboard() {
             <div className="clinic-setup-symbol"><ShieldCheck size={21} /></div>
             <div className="clinic-setup-copy">
               <strong>Initial setup workspace</strong>
-              <p>Patient registration and appointment workflows are implemented on this feature branch. Clinic access policies and consultation schema remain staged for review; do not use production patient data until the migrations and end-to-end access checks are approved.</p>
+              <p>Patient, appointment, consultation, laboratory, pharmacy and billing workflows are being built on this feature branch. Database migrations and role-based access checks remain staged for review; do not use real patient data until schema review, security tests and end-to-end checks are approved.</p>
             </div>
             <span className="clinic-setup-status">PREVIEW ONLY</span>
           </div>
@@ -148,7 +148,7 @@ export default function ClinicDashboard() {
             <section className="clinic-panel clinic-section-placeholder">
               <div className="clinic-empty-icon"><ClipboardList size={25} /></div>
               <h2>{active} setup</h2>
-              <p>This module is planned but not connected to live data yet. We will build and test it in the clinic feature branch, then verify permissions before enabling it for real clinic use.</p>
+              <p>This module is being developed on the clinic feature branch. Confirm its database migration, workspace permissions and end-to-end tests before enabling it for real clinic use.</p>
               <button className="clinic-secondary-button" onClick={() => setActive("Overview")}>Back to overview</button>
             </section>
           )}
