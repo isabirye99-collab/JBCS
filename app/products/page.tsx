@@ -68,7 +68,7 @@ const products = [
     tone: "is-planned",
     features: ["Inventory & warehouses", "Orders & delivery", "Customer balances"],
     action: "Register interest",
-    href: "/contact?product=distribution",
+    href: "/contact?product=distribution-manager",
     icon: Boxes,
   },
   {
@@ -94,7 +94,7 @@ const products = [
     tone: "is-planned",
     features: ["Home budget", "Bills & reminders", "Shared lists"],
     action: "Register interest",
-    href: "/contact?product=home",
+    href: "/contact?product=johden-home",
     icon: House,
   },
   {
@@ -107,7 +107,7 @@ const products = [
     tone: "is-verifying",
     features: ["Clinic workflow", "Appointments", "Service records"],
     action: "Ask about Clinic",
-    href: "/contact?product=clinic",
+    href: "/contact?product=clinic-management",
     icon: HeartPulse,
   },
 ] as const;
@@ -146,7 +146,7 @@ export default function ProductsPage() {
           </p>
         </div>
 
-        <div className="products-pricing-link"><a href="/pricing">View pricing for Rentals and App Development ↗</a></div>
+        <div className="products-pricing-link"><a href="/pricing">Compare monthly and annual pricing for all software and services ↗</a></div>
         <div className="product-grid">
           {products.map((product) => {
             const Icon = product.icon;
@@ -166,7 +166,7 @@ export default function ProductsPage() {
                   {product.slug === "finance" ? (
                     <>
                       <a className="button button-primary" href={product.href}>{product.action} <span>↗</span></a>
-                      <a className="product-secondary-link" href="/login?next=%2Fworkspace%2Ffinance">Sign in</a>
+                      <a className="product-secondary-link" href="https://finance.johden.com/login">Sign in</a>
                     </>
                   ) : (
                     <a className="button button-secondary" href={product.href}>{product.action} <span>↗</span></a>
