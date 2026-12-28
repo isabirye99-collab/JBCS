@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminIdentity, verifyAdmin } from "@/lib/admin-auth";
 
+const FINANCE_ROLES = new Set(["admin", "finance", "staff", "clinician", "receptionist", "inventory"]);
+
 const CRM_ROLES = new Set([
   "super_admin",
   "admin",
@@ -161,14 +163,53 @@ export async function POST(request: NextRequest) {
   const slug = typeof body.application_slug === "string" ? body.application_slug.trim() : "";
   if (!slug) return NextResponse.json({ error: "Choose an application." }, { status: 400 });
 
-  if (operation === "set_application_active") {
-    if (slug === "finance") {
+  if (operation === "set_application_ready") {
+    const supplied = body.readiness_checks && typeof body.readiness_checks === "object" && !Array.isArray(body.readiness_checks)
+      ? body.readiness_checks as Record<string, unknown>
+      : {};
+    const requiredChecks = ["deployment", "authentication", "database", "permissions"];
+    if (!requiredChecks.every((check) => supplied[check] === true)) {
       return NextResponse.json(
-        { error: "Finance availability is protected from Control Centre toggles. Verify the Finance deployment, authentication and data permissions separately before changing its status." },
+        { error: "Complete all four readiness checks: deployment/domain, authentication, database/schema, and access permissions." },
+        { status: 400 },
+      );
+    }
+    const currentResponse = await fetch(
+      `${url}/rest/v1/jbcs_applications?slug=eq.${encodeURIComponent(slug)}&select=id,slug,name,is_ready,is_active&limit=1`,
+      { headers: headers(key), cache: "no-store" },
+    );
+    if (!currentResponse.ok) return NextResponse.json({ error: "Could not verify the application registry entry." }, { status: 502 });
+    const currentRows = await currentResponse.json();
+    const currentApp = Array.isArray(currentRows) ? currentRows[0] : null;
+    if (!currentApp) return NextResponse.json({ error: "The selected application was not found." }, { status: 404 });
+    if (currentApp.is_ready === true) {
+      return NextResponse.json({ success: true, application: currentApp, message: "The application is already marked ready." });
+    }
+    const readyResponse = await fetch(
+      `${url}/rest/v1/jbcs_applications?slug=eq.${encodeURIComponent(slug)}`,
+      {
+        method: "PATCH",
+        headers: headers(key, { "Content-Type": "application/json", Prefer: "return=representation" }),
+        body: JSON.stringify({ is_ready: true, updated_at: new Date().toISOString() }),
+      },
+    );
+    const readyData = await jsonOrError(readyResponse);
+    if (!readyResponse.ok) return NextResponse.json({ error: "Could not save the application readiness status." }, { status: 502 });
+    return NextResponse.json({
+      success: true,
+      application: Array.isArray(readyData) ? readyData[0] : readyData,
+      message: "Readiness confirmed. The application remains disabled until you enable it separately.",
+    });
+  }
+
+  if (operation === "set_application_active") {
+    if (typeof body.is_active !== "boolean") return NextResponse.json({ error: "Choose whether the application is enabled." }, { status: 400 });
+    if (slug === "finance" && body.is_active === false) {
+      return NextResponse.json(
+        { error: "Finance cannot be disabled from this screen because existing workspace memberships may still rely on it. Revoke individual access safely or contact the administrator for a reviewed shutdown." },
         { status: 409 },
       );
     }
-    if (typeof body.is_active !== "boolean") return NextResponse.json({ error: "Choose whether the application is enabled." }, { status: 400 });
     if (body.is_active === true) {
       const readinessResponse = await fetch(
         `${url}/rest/v1/jbcs_applications?slug=eq.${encodeURIComponent(slug)}&select=slug,is_ready&limit=1`,
@@ -178,6 +219,33 @@ export async function POST(request: NextRequest) {
       const readinessRows = await readinessResponse.json();
       if (!Array.isArray(readinessRows) || readinessRows[0]?.is_ready !== true) {
         return NextResponse.json({ error: "This application cannot be enabled until its deployment, authentication, database schema and access checks have been verified." }, { status: 409 });
+      }
+    } else {
+      const grantsResponse = await fetch(
+        `${url}/rest/v1/jbcs_user_app_access?application_id=in.(select)&select=id`,
+        { headers: headers(key), cache: "no-store" },
+      );
+      // The exact grant count is checked with a dedicated lookup below to avoid disabling
+      // a module while active assignments still exist.
+      if (!grantsResponse.ok && grantsResponse.status !== 400) {
+        return NextResponse.json({ error: "Could not verify active staff assignments before disabling this application." }, { status: 502 });
+      }
+      const appResponse = await fetch(
+        `${url}/rest/v1/jbcs_applications?slug=eq.${encodeURIComponent(slug)}&select=id&limit=1`,
+        { headers: headers(key), cache: "no-store" },
+      );
+      if (!appResponse.ok) return NextResponse.json({ error: "Could not verify the selected application." }, { status: 502 });
+      const appRows = await appResponse.json();
+      const appId = Array.isArray(appRows) ? appRows[0]?.id : null;
+      if (!appId) return NextResponse.json({ error: "The selected application was not found." }, { status: 404 });
+      const activeGrantsResponse = await fetch(
+        `${url}/rest/v1/jbcs_user_app_access?application_id=eq.${encodeURIComponent(String(appId))}&is_active=eq.true&select=id&limit=1`,
+        { headers: headers(key), cache: "no-store" },
+      );
+      if (!activeGrantsResponse.ok) return NextResponse.json({ error: "Could not verify active staff assignments before disabling this application." }, { status: 502 });
+      const activeGrants = await activeGrantsResponse.json();
+      if (Array.isArray(activeGrants) && activeGrants.length > 0) {
+        return NextResponse.json({ error: "Revoke active staff assignments before disabling this application." }, { status: 409 });
       }
     }
     const response = await fetch(`${url}/rest/v1/jbcs_applications?slug=eq.${encodeURIComponent(slug)}`, {
@@ -197,14 +265,23 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Choose a valid staff account." }, { status: 400 });
   }
 
-  const appResponse = await fetch(`${url}/rest/v1/jbcs_applications?slug=eq.${encodeURIComponent(slug)}&select=id,slug,name,is_ready&limit=1`, { headers: headers(key), cache: "no-store" });
+  const appResponse = await fetch(`${url}/rest/v1/jbcs_applications?slug=eq.${encodeURIComponent(slug)}&select=id,slug,name,is_ready,is_active&limit=1`, { headers: headers(key), cache: "no-store" });
   if (!appResponse.ok) return NextResponse.json({ error: "Could not verify the selected application." }, { status: 502 });
   const appRows = await appResponse.json();
   const app = Array.isArray(appRows) ? appRows[0] : null;
   if (!app) return NextResponse.json({ error: "The selected application was not found." }, { status: 404 });
 
+  if (isActive && app.is_ready !== true) {
+    return NextResponse.json({ error: "This application has not passed readiness checks. Verify deployment, authentication, database and access permissions before granting staff access." }, { status: 409 });
+  }
+  if (isActive && app.is_active !== true) {
+    return NextResponse.json({ error: "Enable this application after its readiness checks pass, then grant staff access." }, { status: 409 });
+  }
   if (slug === "crm" && !CRM_ROLES.has(role)) {
     return NextResponse.json({ error: "Choose a valid CRM role." }, { status: 400 });
+  }
+  if (slug === "finance" && isActive && !FINANCE_ROLES.has(role)) {
+    return NextResponse.json({ error: "Choose a Finance role that is supported by the Finance workspace." }, { status: 400 });
   }
 
   // Revoke the CRM profile first so a failed access-table update cannot leave
