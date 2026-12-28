@@ -1,6 +1,11 @@
 import { notFound } from "next/navigation";
 import type { ComponentType } from "react";
 import CallCentrePage from "../../../apps/johden-crm/app/call-centre/page";
+import AdvancedPage from "../../../apps/johden-crm/app/advanced/page";
+import AlumniPage from "../../../apps/johden-crm/app/alumni/page";
+import PartnershipsPage from "../../../apps/johden-crm/app/partnerships/page";
+import SchoolsPage from "../../../apps/johden-crm/app/schools/page";
+import ShortcoursesPage from "../../../apps/johden-crm/app/shortcourses/page";
 import CustomersPage from "../../../apps/johden-crm/app/customers/page";
 import DashboardPage from "../../../apps/johden-crm/app/dashboard/page";
 import EngagementPage from "../../../apps/johden-crm/app/engagement/page";
@@ -26,6 +31,12 @@ const pages: Record<string, ComponentType> = {
   "": LoginPage,
   login: LoginPage,
   dashboard: DashboardPage,
+  advanced: AdvancedPage,
+  alumni: AlumniPage,
+  partnerships: PartnershipsPage,
+  schools: SchoolsPage,
+  shortcourses: ShortcoursesPage,
+  "short-courses": ShortcoursesPage,
   leads: LeadsPage,
   customers: CustomersPage,
   pipeline: PipelinePage,
