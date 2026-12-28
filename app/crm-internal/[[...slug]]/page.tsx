@@ -2,6 +2,13 @@ import { notFound } from "next/navigation";
 import type { ComponentType } from "react";
 import CallCentrePage from "../../../apps/johden-crm/app/call-centre/page";
 import AdvancedPage from "../../../apps/johden-crm/app/advanced/page";
+import AlumniUpdatePage from "../../../apps/johden-crm/app/alumni-update/page";
+import ForgotPasswordPage from "../../../apps/johden-crm/app/forgot-password/page";
+import LeadCapturePage from "../../../apps/johden-crm/app/lead-capture/page";
+import ResetPasswordPage from "../../../apps/johden-crm/app/reset-password/page";
+import SetPasswordPage from "../../../apps/johden-crm/app/set-password/page";
+import ShortCourseApplyPage from "../../../apps/johden-crm/app/short-courses/apply/page";
+import VerifyCodePage from "../../../apps/johden-crm/app/verify-code/page";
 import AlumniPage from "../../../apps/johden-crm/app/alumni/page";
 import PartnershipsPage from "../../../apps/johden-crm/app/partnerships/page";
 import SchoolsPage from "../../../apps/johden-crm/app/schools/page";
@@ -30,6 +37,13 @@ import WhatsAppPage from "../../../apps/johden-crm/app/whatsapp/page";
 const pages: Record<string, ComponentType> = {
   "": LoginPage,
   login: LoginPage,
+  "forgot-password": ForgotPasswordPage,
+  "reset-password": ResetPasswordPage,
+  "set-password": SetPasswordPage,
+  "verify-code": VerifyCodePage,
+  "lead-capture": LeadCapturePage,
+  "alumni-update": AlumniUpdatePage,
+  "short-courses/apply": ShortCourseApplyPage,
   dashboard: DashboardPage,
   advanced: AdvancedPage,
   alumni: AlumniPage,
