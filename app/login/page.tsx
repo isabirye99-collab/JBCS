@@ -28,7 +28,27 @@ export default function LoginPage() {
       if (!response.ok) throw new Error(result.error || "Request could not be completed.");
       if (mode === "login") {
         const requested = new URLSearchParams(window.location.search).get("next");
-        const safeNext = requested && requested.startsWith("/workspace/") && !requested.startsWith("//") ? requested : result.redirectTo || "/workspace";
+        const currentHost = window.location.hostname.toLowerCase();
+        const requestedUrl = requested && requested.startsWith("/") && !requested.startsWith("//") && !requested.includes("\\\\")
+          ? new URL(requested, window.location.origin)
+          : null;
+        const safeWorkspacePath = Boolean(
+          requestedUrl && requestedUrl.origin === window.location.origin && requestedUrl.pathname.startsWith("/workspace/")
+        );
+        const financeRoutes = [
+          "/", "/settings", "/customers", "/items", "/invoices", "/quotes", "/sales-receipts",
+          "/payments", "/expenses", "/supplier-payments", "/loans", "/money-owed", "/owner-income",
+          "/accounts", "/journal-entries", "/accounting-review", "/reports",
+        ];
+        const safeFinancePath = Boolean(
+          currentHost === "finance.johden.com" &&
+          requestedUrl &&
+          requestedUrl.origin === window.location.origin &&
+          financeRoutes.some((route) => requestedUrl.pathname === route || (route !== "/" && requestedUrl.pathname.startsWith(route + "/")))
+        );
+        const safeNext = requested && (safeWorkspacePath || safeFinancePath)
+          ? requested
+          : result.redirectTo || (currentHost === "finance.johden.com" ? "/" : "/workspace");
         window.location.assign(safeNext);
         return;
       }
