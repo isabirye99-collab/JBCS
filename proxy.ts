@@ -72,7 +72,7 @@ function handleFinanceHost(request: NextRequest) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
     loginUrl.search = "";
-    loginUrl.searchParams.set("next", pathname === "/" ? FINANCE_PREFIX : pathname + request.nextUrl.search);
+    loginUrl.searchParams.set("next", destination + request.nextUrl.search);
     return NextResponse.redirect(loginUrl);
   }
 
