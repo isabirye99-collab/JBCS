@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ShieldCheck, Users, AppWindow } from "lucide-react";
+import { ShieldCheck, Users, AppWindow, UserPlus, Mail } from "lucide-react";
 import AdminShell, { type AdminSection } from "@/components/admin/AdminShell";
 
-type StaffUser = { id: string; email: string; full_name?: string; created_at?: string | null; last_sign_in_at?: string | null; banned_until?: string | null };
+type StaffUser = { id: string; email: string; full_name?: string; created_at?: string | null; invited_at?: string | null; email_confirmed_at?: string | null; last_sign_in_at?: string | null; banned_until?: string | null };
 type App = { id: string; slug: string; name: string; app_url: string | null; description: string | null; is_active: boolean; is_ready: boolean; sort_order: number };
 type Assignment = { id: string; user_id: string; application_id: string; role: string; is_active: boolean; granted_at: string; application?: { slug: string; name: string } | null };
 
@@ -32,6 +32,7 @@ const GENERAL_ROLES = [
 
 type ApiPayload = {
   error?: string;
+  message?: string;
   users?: StaffUser[];
   applications?: App[];
   access?: Assignment[];
@@ -68,6 +69,21 @@ async function readApiJson(response: Response): Promise<ApiPayload> {
   throw new Error("The application service returned invalid JSON. Refresh the page and try again.");
 }
 
+function staffAccountStatus(user: StaffUser): { label: string; tone: "approved" | "pending" | "rejected" } {
+  const bannedUntil = user.banned_until ? Date.parse(user.banned_until) : Number.NaN;
+  if (Number.isFinite(bannedUntil) && bannedUntil > Date.now()) {
+    return { label: "Suspended", tone: "rejected" };
+  }
+  if (!user.email_confirmed_at) {
+    return user.invited_at
+      ? { label: "Invitation pending", tone: "pending" }
+      : { label: "Email not confirmed", tone: "pending" };
+  }
+  return user.last_sign_in_at
+    ? { label: "Active", tone: "approved" }
+    : { label: "Account confirmed", tone: "approved" };
+}
+
 export default function ApplicationAccessPage() {
   const router = useRouter();
   const [users, setUsers] = useState<StaffUser[]>([]);
@@ -81,6 +97,9 @@ export default function ApplicationAccessPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [inviteName, setInviteName] = useState("");
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviting, setInviting] = useState(false);
   const [activeSection, setActiveSection] = useState<AdminSection>("staff");
 
   const selectedApp = applications.find((app) => app.slug === appSlug);
@@ -138,6 +157,34 @@ export default function ApplicationAccessPage() {
       return;
     }
     router.push(section === "overview" ? "/admin" : "/admin?tab=" + section);
+  }
+
+  async function inviteStaff(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setNotice("");
+    setInviting(true);
+    try {
+      const response = await fetch("/api/admin/staff", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ full_name: inviteName, email: inviteEmail }),
+      });
+      if (isAdminLoginResponse(response)) {
+        router.replace("/admin/login");
+        return;
+      }
+      const data = await readApiJson(response);
+      if (!response.ok) throw new Error(data.error || "Could not send the staff invitation.");
+      setNotice(data.message || ("Invitation sent to " + inviteEmail.trim() + "."));
+      setInviteName("");
+      setInviteEmail("");
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not send the staff invitation.");
+    } finally {
+      setInviting(false);
+    }
   }
 
   async function saveAccess(event: React.FormEvent<HTMLFormElement>) {
@@ -243,6 +290,50 @@ export default function ApplicationAccessPage() {
           <ShieldCheck size={18} aria-hidden="true" />
           <div><strong>Separate access for each application</strong><p>Granting access to CRM does not grant Finance access. Revoking an assignment removes that app permission; it does not delete the staff account or business records.</p></div>
         </div>
+
+        {activeSection === "staff" && (
+          <div className="cc-access-columns cc-staff-columns">
+            <form id="staff-invite" className="admin-panel admin-client-form cc-access-form" onSubmit={inviteStaff}>
+              <div className="cc-card-title-icon"><UserPlus size={19} aria-hidden="true" /><h2>Invite a staff member</h2></div>
+              <p>Send a secure setup email. The person can create their own password; no application access is granted automatically.</p>
+              <label>Full name
+                <input value={inviteName} onChange={(event) => setInviteName(event.target.value)} minLength={2} maxLength={120} autoComplete="name" required />
+              </label>
+              <label>Email address
+                <input type="email" value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} maxLength={254} autoComplete="email" required />
+              </label>
+              <button type="submit" disabled={!dataAvailable || inviting}>{inviting ? "Sending invitation…" : "Send invitation email"}</button>
+              <small className="admin-field-help">Invited staff remain without app access until you grant an application and role below. The invite link expires according to the Supabase Auth settings.</small>
+            </form>
+
+            <section id="staff-directory" className="admin-panel cc-availability-panel cc-staff-directory">
+              <div className="cc-card-title-icon"><Users size={19} aria-hidden="true" /><h2>Staff directory</h2></div>
+              <p>Review account setup and last sign-in. Invitations do not automatically grant access to any software.</p>
+              {!dataAvailable ? (
+                <div className="cc-empty-state">The staff directory could not be verified. Restore the service connection before managing accounts.</div>
+              ) : users.length === 0 ? (
+                <div className="cc-empty-state"><Mail size={22} aria-hidden="true" /><strong>No staff accounts found</strong><p>Send an invitation to start the staff directory.</p></div>
+              ) : (
+                <div className="admin-list">
+                  {users.map((user) => {
+                    const status = staffAccountStatus(user);
+                    return (
+                      <article className="admin-list-item" key={user.id}>
+                        <div className="cc-assignment-avatar"><Users size={18} aria-hidden="true" /></div>
+                        <div className="admin-list-copy">
+                          <strong>{user.full_name || user.email || user.id}</strong>
+                          <span>{user.email || "Email unavailable"}</span>
+                          <small className={"admin-status " + status.tone}>{status.label}</small>
+                          <small>Last sign-in: {user.last_sign_in_at ? new Date(user.last_sign_in_at).toLocaleDateString() : "Never"}</small>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          </div>
+        )}
 
         <div className="cc-access-columns">
           <form id="staff-access" className="admin-panel admin-client-form cc-access-form" onSubmit={saveAccess}>
