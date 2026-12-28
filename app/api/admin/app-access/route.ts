@@ -182,8 +182,37 @@ export async function POST(request: NextRequest) {
     const currentRows = await currentResponse.json();
     const currentApp = Array.isArray(currentRows) ? currentRows[0] : null;
     if (!currentApp) return NextResponse.json({ error: "The selected application was not found." }, { status: 404 });
+
+    // Readiness must reflect a real application integration, not only a checked box.
+    if (slug === "finance") {
+      const workspaceResponse = await fetch(
+        `${url}/rest/v1/business_workspaces?slug=eq.jbcs&is_active=eq.true&select=id,slug&limit=1`,
+        { headers: headers(key), cache: "no-store" },
+      );
+      if (!workspaceResponse.ok) return NextResponse.json({ error: "Finance cannot be marked ready until the JBCS workspace connection is verified." }, { status: 409 });
+      const workspaces = await workspaceResponse.json();
+      if (!Array.isArray(workspaces) || !workspaces.some((workspace: Record<string, unknown>) => workspace.slug === "jbcs")) {
+        return NextResponse.json({ error: "The active JBCS Finance workspace was not found. Verify the workspace database before marking Finance ready." }, { status: 409 });
+      }
+      const membershipCheck = await fetch(
+        `${url}/rest/v1/workspace_members?select=id&limit=1`,
+        { headers: headers(key), cache: "no-store" },
+      );
+      if (!membershipCheck.ok) return NextResponse.json({ error: "Finance workspace membership access could not be verified." }, { status: 409 });
+    } else if (slug === "crm") {
+      const crmSchemaCheck = await fetch(
+        `${url}/rest/v1/profiles?select=id&limit=1`,
+        { headers: headers(key, { "Accept-Profile": "crm", "Content-Profile": "crm" }), cache: "no-store" },
+      );
+      if (!crmSchemaCheck.ok) {
+        return NextResponse.json({ error: "CRM cannot be marked ready yet because its profile schema is not available through the configured Supabase connection. Connect and verify the CRM identity provider first." }, { status: 409 });
+      }
+    } else {
+      return NextResponse.json({ error: "This application does not yet have a verified staff-access integration. Implement and test its sign-in and permission checks before marking it ready." }, { status: 409 });
+    }
+
     if (currentApp.is_ready === true) {
-      return NextResponse.json({ success: true, application: currentApp, message: "The application is already marked ready." });
+      return NextResponse.json({ success: true, application: currentApp, message: "The application's registry status is already marked ready and its access provider passed the connectivity check." });
     }
     const readyResponse = await fetch(
       `${url}/rest/v1/jbcs_applications?slug=eq.${encodeURIComponent(slug)}`,
@@ -275,6 +304,75 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Choose a Finance role that is supported by the Finance workspace." }, { status: 400 });
   }
 
+  if (slug === "crm" && isActive) {
+    const profileProviderCheck = await fetch(
+      `${url}/rest/v1/profiles?select=id&limit=1`,
+      { headers: headers(key, { "Accept-Profile": "crm", "Content-Profile": "crm" }), cache: "no-store" },
+    );
+    if (!profileProviderCheck.ok) {
+      return NextResponse.json({ error: "CRM access was not changed because the CRM profile provider is unavailable. Connect and verify the CRM schema first." }, { status: 409 });
+    }
+  }
+
+  let financeWorkspaceId: string | null = null;
+  let previousFinanceMembership: Record<string, unknown> | null = null;
+  let financeMembershipChanged = false;
+  if (slug === "finance") {
+    const workspaceResponse = await fetch(
+      `${url}/rest/v1/business_workspaces?slug=eq.jbcs&is_active=eq.true&select=id,slug&limit=1`,
+      { headers: headers(key), cache: "no-store" },
+    );
+    if (!workspaceResponse.ok) return NextResponse.json({ error: "Could not verify the active JBCS Finance workspace." }, { status: 502 });
+    const workspaceRows = await workspaceResponse.json();
+    const workspace = Array.isArray(workspaceRows) ? workspaceRows[0] : null;
+    if (!workspace || typeof workspace.id !== "string") {
+      return NextResponse.json({ error: "The active JBCS Finance workspace was not found. Finance access was not changed." }, { status: 409 });
+    }
+    financeWorkspaceId = workspace.id;
+
+    const membershipResponse = await fetch(
+      `${url}/rest/v1/workspace_members?workspace_id=eq.${encodeURIComponent(financeWorkspaceId)}&user_id=eq.${encodeURIComponent(userId)}&select=id,role,is_active&limit=1`,
+      { headers: headers(key), cache: "no-store" },
+    );
+    if (!membershipResponse.ok) return NextResponse.json({ error: "Could not verify the staff member's Finance workspace membership." }, { status: 502 });
+    const membershipRows = await membershipResponse.json();
+    previousFinanceMembership = Array.isArray(membershipRows) && membershipRows[0]
+      ? membershipRows[0] as Record<string, unknown>
+      : null;
+
+    if (previousFinanceMembership?.role === "owner") {
+      return NextResponse.json({ error: "The JBCS workspace owner is protected from role changes or revocation in this staff access screen." }, { status: 409 });
+    }
+
+    if (isActive) {
+      const membershipUpsert = await fetch(
+        `${url}/rest/v1/workspace_members?on_conflict=workspace_id,user_id`,
+        {
+          method: "POST",
+          headers: headers(key, { "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=representation" }),
+          body: JSON.stringify({ workspace_id: financeWorkspaceId, user_id: userId, role, is_active: true }),
+        },
+      );
+      if (!membershipUpsert.ok) {
+        return NextResponse.json({ error: "Could not grant access to the JBCS Finance workspace. The central access register was not changed." }, { status: 502 });
+      }
+      financeMembershipChanged = true;
+    } else if (previousFinanceMembership?.is_active === true) {
+      const membershipRevoke = await fetch(
+        `${url}/rest/v1/workspace_members?workspace_id=eq.${encodeURIComponent(financeWorkspaceId)}&user_id=eq.${encodeURIComponent(userId)}&is_active=eq.true`,
+        {
+          method: "PATCH",
+          headers: headers(key, { "Content-Type": "application/json", Prefer: "return=representation" }),
+          body: JSON.stringify({ is_active: false }),
+        },
+      );
+      if (!membershipRevoke.ok) {
+        return NextResponse.json({ error: "Could not revoke Finance workspace access. The central access register was not changed." }, { status: 502 });
+      }
+      financeMembershipChanged = true;
+    }
+  }
+
   // Revoke the CRM profile first so a failed access-table update cannot leave
   // a previously active CRM profile enabled.
   if (slug === "crm" && !isActive) {
@@ -289,10 +387,34 @@ export async function POST(request: NextRequest) {
   const accessResponse = await fetch(`${url}/rest/v1/jbcs_user_app_access?on_conflict=user_id,application_id`, {
     method: "POST",
     headers: headers(key, { "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=representation" }),
-    body: JSON.stringify({ user_id: userId, application_id: app.id, role, is_active: isActive, updated_at: new Date().toISOString() }),
+    body: JSON.stringify({ user_id: userId, application_id: app.id, role, is_active: isActive, granted_by: actor.id, updated_at: new Date().toISOString() }),
   });
   const accessData = await jsonOrError(accessResponse);
-  if (!accessResponse.ok) return NextResponse.json({ error: "Could not save the application access assignment." }, { status: 502 });
+  if (!accessResponse.ok) {
+    if (slug === "finance" && isActive && financeMembershipChanged && financeWorkspaceId) {
+      // If the central assignment failed, restore the previous Finance membership.
+      // A newly-created membership is kept inactive rather than deleted.
+      const rollbackUrl = `${url}/rest/v1/workspace_members?workspace_id=eq.${encodeURIComponent(financeWorkspaceId)}&user_id=eq.${encodeURIComponent(userId)}`;
+      const rollbackBody = previousFinanceMembership
+        ? { role: previousFinanceMembership.role, is_active: previousFinanceMembership.is_active === true }
+        : { is_active: false };
+      const rollbackResponse = await fetch(rollbackUrl, {
+        method: "PATCH",
+        headers: headers(key, { "Content-Type": "application/json", Prefer: "return=minimal" }),
+        body: JSON.stringify(rollbackBody),
+      });
+      if (!rollbackResponse.ok) console.error("[admin/app-access] Finance membership rollback failed", { userId });
+      return NextResponse.json({
+        error: rollbackResponse.ok
+          ? "Could not save the central access assignment. The Finance membership was restored to its previous state."
+          : "Could not save the central access assignment, and the Finance membership needs manual verification before retrying.",
+      }, { status: 502 });
+    }
+    if (slug === "finance" && !isActive && financeMembershipChanged) {
+      return NextResponse.json({ error: "Finance workspace access was disabled, but the central access register did not update. Refresh and retry; do not re-enable access until the record is verified." }, { status: 502 });
+    }
+    return NextResponse.json({ error: "Could not save the application access assignment." }, { status: 502 });
+  }
 
   if (slug === "crm" && isActive) {
     const profilePatch = await fetch(`${url}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}`, {
