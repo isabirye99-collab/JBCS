@@ -16,7 +16,7 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [loading, setLoading] = useState(false);
-  const [logo, setLogo] = useState("");
+  const [logo, setLogo] = useState("/johden-logo.svg");
   const [crmName, setCrmName] = useState("Johden Business CRM");
   const [primaryColor, setPrimaryColor] = useState("#D7192D");
   const [bannerImage, setBannerImage] = useState("");
@@ -143,13 +143,13 @@ export default function Login() {
           display: flex; align-items: center; gap: 14px;
         }
         .ciu-login-logo {
-          width: 58px; height: 58px; flex: 0 0 58px;
+          width: 190px; height: 64px; flex: 0 0 190px;
           display: grid; place-items: center; overflow: hidden;
           border-radius: 16px; background: white; color: #D7192D;
           border: 1px solid #e5e7eb;
           font-size: 19px; font-weight: 900; letter-spacing: -.06em;
         }
-        .ciu-login-logo img { width: 100%; height: 100%; object-fit: contain; padding: 5px; }
+        .ciu-login-logo img { width: 100%; height: 100%; object-fit: contain; padding: 0; }
         .ciu-login-university { font-size: 15px; font-weight: 800; line-height: 1.35; }
         .ciu-login-university span { display: block; margin-top: 3px; font-size: 11px; font-weight: 500; color: #687078; }
         .ciu-login-brand-content { max-width: 540px; margin: auto 0; padding: 65px 0; }
@@ -186,7 +186,8 @@ export default function Login() {
           box-shadow: 0 24px 70px rgba(0,35,25,.3);
           backdrop-filter: blur(10px);
         }
-        .ciu-login-mobile-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 30px; }
+        .ciu-login-mobile-brand { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 30px; }
+        .ciu-login-tagline { color: #687078; font-size: 12px; font-weight: 600; }
         .ciu-login-heading { margin-bottom: 28px; }
         .ciu-login-mobile-brand .ciu-login-university { color: #173b2b; }
         .ciu-login-mobile-brand .ciu-login-university span { color: #687d72; }
@@ -292,7 +293,7 @@ export default function Login() {
             <div className="ciu-login-logo">
               {logo ? <img src={logo} alt="Johden Business Consultancy Services logo" onError={() => setLogo("")} /> : "J"}
             </div>
-            <div className="ciu-login-university">Johden Business Consultancy Services<span>Customer & Business CRM</span></div>
+            <span className="ciu-login-tagline">Customer &amp; Business CRM · Secure staff access</span>
           </div>
           <div className="ciu-login-heading">
             <div className="overline">Staff portal</div>
