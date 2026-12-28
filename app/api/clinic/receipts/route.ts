@@ -6,6 +6,21 @@ export const dynamic = "force-dynamic";
 const str = (v: unknown, n: number) =>
   typeof v === "string" ? v.trim().slice(0, n) : "";
 
+export async function GET(request: Request) {
+ const ctx = await getClinicContext();
+ if ("error" in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status });
+ const p = new URL(request.url).searchParams;
+ const q = (p.get("q") || "").trim().slice(0,80).replace(/[^A-Za-z0-9 +_-]/g," ");
+ const url = new URL(`${ctx.url}/rest/v1/clinic_receipts`);
+ url.searchParams.set("workspace_id",`eq.${ctx.workspaceId}`);
+ url.searchParams.set("select","id,patient_id,charge_id,receipt_number,amount,currency,payment_method,receipt_date,transaction_reference,patients(full_name,patient_number)");
+ url.searchParams.set("order","receipt_date.desc"); url.searchParams.set("limit","300");
+ if(q) url.searchParams.set("or",`(receipt_number.ilike.*${q}*,transaction_reference.ilike.*${q}*,patients.full_name.ilike.*${q}*)`);
+ const response=await fetch(url,{headers:{apikey:ctx.serviceKey,Authorization:`Bearer ${ctx.serviceKey}`},cache:"no-store"});
+ if(!response.ok)return NextResponse.json({error:"Could not load clinic receipts."},{status:502});
+ return NextResponse.json({receipts:await response.json()},{headers:{"Cache-Control":"no-store"}});
+}
+
 export async function POST(request: Request) {
   const ctx = await getClinicContext();
   if ("error" in ctx) {
