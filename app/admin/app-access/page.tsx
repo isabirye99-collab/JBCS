@@ -226,7 +226,7 @@ export default function ApplicationAccessPage() {
           <span className="cc-secure-label"><ShieldCheck size={16} aria-hidden="true" /> Super Admin access</span>
         </header>
 
-        {error && <p className="admin-error admin-notice" role="alert">{error}</p>}
+        {error && <><p className="admin-error admin-notice" role="alert">{error}</p><button type="button" className="cc-retry-button" onClick={() => void load()} disabled={loading}>Retry loading</button></>}
         {notice && <p className="admin-success admin-notice" role="status">{notice}</p>}
 
         <section className="cc-stat-grid cc-access-stat-grid" aria-label="Access statistics">
@@ -259,7 +259,7 @@ export default function ApplicationAccessPage() {
                 {roleOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
             </label>
-            <button type="submit" disabled={saving || !userId || !selectedApp}>{saving ? "Saving access…" : "Grant access"}</button>
+            <button type="submit" disabled={!dataAvailable || saving || !userId || !selectedApp}>{saving ? "Saving access…" : "Grant access"}</button>
             <small className="admin-field-help">Only enable applications after deployment, authentication, database schema and access checks have been completed.</small>
           </form>
 
