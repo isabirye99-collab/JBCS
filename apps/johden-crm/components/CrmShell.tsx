@@ -7,7 +7,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { useEffect, useState } from "react";
-import { LayoutDashboard, UsersRound, ContactRound, GitBranch, CheckSquare, Megaphone, BarChart3, Wrench, Settings, type LucideIcon } from "lucide-react";
+import { LayoutDashboard, UsersRound, ContactRound, GitBranch, CheckSquare, Megaphone, BarChart3, Wrench, Settings, School, Handshake, GraduationCap, PhoneCall, MessageCircle, CalendarDays, BookOpen, UserRound, ClipboardList, type LucideIcon } from "lucide-react";
 
 import { createClient } from "@crm/lib/supabase/client";
 
@@ -38,24 +38,25 @@ type NavItem = {
 
 
 const navItems: NavItem[] = [
-
   { label: "Dashboard", href: "/dashboard", module: "dashboard", icon: LayoutDashboard },
-
   { label: "Leads", href: "/leads", module: "leads", icon: UsersRound },
-
+  { label: "School Database", href: "/schools", module: "schools", icon: School },
   { label: "Customers", href: "/customers", module: "customers", icon: ContactRound },
-
-  { label: "Pipeline", href: "/pipeline", module: "pipeline", icon: GitBranch },
-
+  { label: "Student Enrolment", href: "/pipeline", module: "pipeline", icon: GitBranch },
   { label: "Tasks", href: "/tasks", module: "tasks", icon: CheckSquare },
-
+  { label: "Call Centre", href: "/call-centre", module: "call_centre", icon: PhoneCall },
+  { label: "WhatsApp", href: "/whatsapp", module: "whatsapp", icon: MessageCircle },
+  { label: "Student Sources", href: "/student-sources", module: "student_sources", icon: UserRound },
+  { label: "Walk-ins", href: "/walk-ins", module: "walk_ins", icon: CalendarDays },
   { label: "Marketing", href: "/marketing", module: "marketing", icon: Megaphone },
-
+  { label: "Strategy & Planning", href: "/strategy", module: "strategy", icon: ClipboardList },
+  { label: "Partnerships", href: "/partnerships", module: "partnerships", icon: Handshake },
+  { label: "Alumni", href: "/alumni", module: "alumni", icon: GraduationCap },
+  { label: "Short Courses", href: "/shortcourses", module: "shortcourses", icon: BookOpen },
   { label: "Reports", href: "/reports", module: "reports", icon: BarChart3 },
-{ label: "Advanced", href: "/advanced", module: "advanced", icon: Wrench },
-
+  { label: "Advanced", href: "/advanced", module: "advanced", icon: Wrench },
+  { label: "Staff", href: "/staff", module: "staff", icon: UsersRound },
   { label: "Settings", href: "/settings", module: "settings", icon: Settings },
-
 ];
 
 
