@@ -67,6 +67,7 @@ export default function ApplicationAccessPage() {
   const [appSlug, setAppSlug] = useState("crm");
   const [role, setRole] = useState("viewer");
   const [loading, setLoading] = useState(true);
+  const [dataAvailable, setDataAvailable] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -78,6 +79,7 @@ export default function ApplicationAccessPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setDataAvailable(false);
     setError("");
     try {
       const response = await fetch("/api/admin/app-access", { cache: "no-store" });
@@ -87,12 +89,14 @@ export default function ApplicationAccessPage() {
         return;
       }
       if (!response.ok) throw new Error(data.error || "Could not load application access settings.");
+      setDataAvailable(true);
       setUsers(data.users || []);
       setApplications(data.applications || []);
       setAssignments(data.access || []);
       if (!userId && data.users?.length) setUserId(data.users[0].id);
       if (!data.applications?.some((app: App) => app.slug === appSlug) && data.applications?.length) setAppSlug(data.applications[0].slug);
     } catch (e) {
+      setDataAvailable(false);
       setError(e instanceof Error ? e.message : "Could not load application access settings.");
     } finally {
       setLoading(false);
@@ -204,9 +208,9 @@ export default function ApplicationAccessPage() {
         {notice && <p className="admin-success admin-notice" role="status">{notice}</p>}
 
         <section className="cc-stat-grid cc-access-stat-grid" aria-label="Access statistics">
-          <article className="cc-stat-card cc-stat-people"><div className="cc-stat-icon"><Users size={24} aria-hidden="true" /></div><div className="cc-stat-copy"><span>Staff Accounts</span><strong>{users.length}</strong><small>Accounts in the shared Supabase Auth directory</small></div></article>
-          <article className="cc-stat-card cc-stat-apps"><div className="cc-stat-icon"><AppWindow size={24} aria-hidden="true" /></div><div className="cc-stat-copy"><span>Registered Applications</span><strong>{applications.length}</strong><small>Listed in the shared application registry</small></div></article>
-          <article className="cc-stat-card cc-stat-access"><div className="cc-stat-icon"><ShieldCheck size={24} aria-hidden="true" /></div><div className="cc-stat-copy"><span>Active Assignments</span><strong>{assignments.filter((item) => item.is_active).length}</strong><small>Current staff-to-app access grants</small></div></article>
+          <article className="cc-stat-card cc-stat-people"><div className="cc-stat-icon"><Users size={24} aria-hidden="true" /></div><div className="cc-stat-copy"><span>Staff Accounts</span><strong>{dataAvailable ? users.length : "—"}</strong><small>Accounts in the shared Supabase Auth directory</small></div></article>
+          <article className="cc-stat-card cc-stat-apps"><div className="cc-stat-icon"><AppWindow size={24} aria-hidden="true" /></div><div className="cc-stat-copy"><span>Registered Applications</span><strong>{dataAvailable ? applications.length : "—"}</strong><small>Listed in the shared application registry</small></div></article>
+          <article className="cc-stat-card cc-stat-access"><div className="cc-stat-icon"><ShieldCheck size={24} aria-hidden="true" /></div><div className="cc-stat-copy"><span>Active Assignments</span><strong>{dataAvailable ? assignments.filter((item) => item.is_active).length : "—"}</strong><small>Current staff-to-app access grants</small></div></article>
         </section>
 
         <div className="cc-inline-note cc-security-note" role="note">
@@ -240,11 +244,11 @@ export default function ApplicationAccessPage() {
           <div id="application-availability" className="admin-panel cc-availability-panel">
             <div className="cc-card-title-icon"><AppWindow size={19} aria-hidden="true" /><h2>Application availability</h2></div>
             <p>Enable a registered application only after its deployment, authentication and data permissions are verified.</p>
-            {applications.length === 0 ? <div className="cc-empty-state">No application records are available in the registry.</div> : <div className="admin-list">
+            {!dataAvailable ? <div className="cc-empty-state">Application records could not be verified. See the message above and retry after the registry connection is restored.</div> : applications.length === 0 ? <div className="cc-empty-state">No application records are available in the registry.</div> : <div className="admin-list">
               {applications.map((app) => (
                 <article className="admin-list-item" key={app.id}>
                   <div className="admin-list-copy"><strong>{app.name}</strong><span>{app.description || app.slug}</span><small className={app.is_active ? "admin-status approved" : "admin-status pending"}>{app.is_active ? "Enabled" : app.is_ready ? "Disabled · ready" : "Disabled · not verified"}</small></div>
-                  {app.slug === "finance" ? <span className="admin-status approved">Protected · active</span> : <button className={app.is_active ? "danger" : "secondary"} type="button" disabled={!app.is_active && !app.is_ready} title={!app.is_active && !app.is_ready ? "Deployment, authentication, database and access checks must pass first." : undefined} onClick={() => void toggleApplication(app)}>{app.is_active ? "Disable" : app.is_ready ? "Enable" : "Not ready"}</button>}
+                  <button className={app.is_active ? "danger" : "secondary"} type="button" disabled={!app.is_active && !app.is_ready} title={!app.is_active && !app.is_ready ? "Deployment, authentication, database and access checks must pass first." : undefined} onClick={() => void toggleApplication(app)}>{app.is_active ? "Disable" : app.is_ready ? "Enable" : "Not ready"}</button>
                 </article>
               ))}
             </div>}
@@ -254,7 +258,7 @@ export default function ApplicationAccessPage() {
         <section id="access-assignments" className="admin-panel cc-assignments-panel">
           <div className="cc-card-title-icon"><ShieldCheck size={19} aria-hidden="true" /><h2>Staff application assignments</h2></div>
           <p>Keep access limited to the applications each person needs for their role.</p>
-          {assignments.length === 0 ? <div className="cc-empty-state">No application access assignments have been recorded yet.</div> : <div className="admin-list">
+          {!dataAvailable ? <div className="cc-empty-state">Access assignments could not be verified. Restore the application registry connection before making access changes.</div> : assignments.length === 0 ? <div className="cc-empty-state">No application access assignments have been recorded yet.</div> : <div className="admin-list">
             {assignments.map((item) => {
               const user = userById.get(item.user_id);
               const app = item.application || applications.find((candidate) => candidate.id === item.application_id);
