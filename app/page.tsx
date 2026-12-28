@@ -1,4 +1,6 @@
-import Image from "next/image";
+import PublicSiteHeader from "@/components/PublicSiteHeader";
+import PublicSiteFooter from "@/components/PublicSiteFooter";
+import { ArrowUpRight, BrainCircuit, UsersRound, Wallet } from "lucide-react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -10,24 +12,14 @@ export default async function Home() {
 
   return (
     <main className="home-page">
-      <header className="site-header">
-        <a className="brand" href="/" aria-label="Johden home"><Image src="/johden-logo.svg" alt="Johden Business Consultancy Services" width={310} height={105} priority /></a>
-        <nav className="desktop-nav" aria-label="Main navigation">
-          <a href="/" aria-current="page">Home</a>
-          <a href="/about">About</a>
-          <a href="/services">Services</a>
-          <a href="/technology">Technology</a>
-          <a href="/contact">Contact</a>
-        </nav>
-        <a className="button button-primary header-cta" href="https://wa.me/256702846597" target="_blank" rel="noopener noreferrer">Let’s talk <span>↗</span></a>
-      </header>
+      <PublicSiteHeader active="Home" />
 
       <section className="hero home-hero">
         <div className="hero-content">
           <span className="eyebrow"><i /> YOUR PARTNER IN PROGRESS</span>
           <h1>Good ideas deserve <em>great execution.</em></h1>
           <p className="hero-lede">Practical academic and business solutions to help you move forward with clarity, confidence and the right support.</p>
-          <div className="hero-actions"><a className="button button-primary" href="/services">Explore our services <span>↗</span></a><a className="button button-secondary" href="/contact">Make an inquiry</a></div>
+          <div className="hero-actions"><a className="button button-primary" href="/products">Explore our products <span>↗</span></a><a className="button button-secondary" href="/contact">Make an inquiry</a></div>
           <div className="hero-assurance"><span className="assurance-icon">✓</span><p><strong>One partner. Multiple capabilities.</strong><br/>Consultancy, creativity and technology working together.</p></div>
         </div>
         <div className="hero-visual">
@@ -45,13 +37,39 @@ export default async function Home() {
         <div className="home-intro-actions"><a className="button button-primary" href="/services">View all services <span>↗</span></a><a className="text-link" href="/about">Get to know Johden <span>→</span></a></div>
       </section>
 
+      <section className="home-products-section">
+        <div className="home-products-heading">
+          <div><span className="eyebrow dark"><i /> SOFTWARE FROM JOHDEN</span><h2>Practical tools for <em>everyday work.</em></h2></div>
+          <p>Explore our current software and see what we are building next for businesses, property managers and households.</p>
+        </div>
+        <div className="home-products-grid">
+          <article className="home-product-card">
+            <div className="home-product-icon"><Wallet size={23} aria-hidden="true" /></div>
+            <span className="home-product-status is-available">Available</span>
+            <h3>Finance &amp; Billing</h3><p>Keep customers, invoices, expenses and financial reports organised.</p>
+            <a href="/invoicing">Explore Finance <ArrowUpRight size={15} aria-hidden="true" /></a>
+          </article>
+          <article className="home-product-card">
+            <div className="home-product-icon"><UsersRound size={23} aria-hidden="true" /></div>
+            <span className="home-product-status is-integrating">Integration in progress</span>
+            <h3>Johden CRM</h3><p>Manage leads, customer relationships, sales pipelines and follow-ups.</p>
+            <a href="/products">View product status <ArrowUpRight size={15} aria-hidden="true" /></a>
+          </article>
+          <article className="home-product-card">
+            <div className="home-product-icon"><BrainCircuit size={23} aria-hidden="true" /></div>
+            <span className="home-product-status is-integrating">Access being verified</span>
+            <h3>JohdenAI</h3><p>Explore AI assistance for customer support and business workflows.</p>
+            <a href="/products">View product status <ArrowUpRight size={15} aria-hidden="true" /></a>
+          </article>
+        </div>
+        <div className="home-products-footer"><span>Distribution, Rentals, Clinic and Johden Home are included in the wider product roadmap.</span><a href="/products">View all Johden products ↗</a></div>
+      </section>
+
       <section className="home-contact-band">
         <div><span className="eyebrow"><i/> READY WHEN YOU ARE</span><h2>Let’s talk about<br/><em>what comes next.</em></h2><p>Have a project in mind or need a little guidance? Start a conversation with our team.</p></div>
         <div className="home-contact-actions"><a className="button button-light" href="/contact">Make an inquiry <span>↗</span></a><a className="home-whatsapp" href="https://wa.me/256702846597" target="_blank" rel="noopener noreferrer">Or chat with us on WhatsApp ↗</a></div>
       </section>
-
-      <div className="footer-service-strip" aria-label="Johden core service areas"><span>BUSINESS STRATEGY</span><i aria-hidden="true"/><span>BRAND &amp; MARKETING</span><i aria-hidden="true"/><span>SOFTWARE SOLUTIONS</span><i aria-hidden="true"/><span>RESEARCH &amp; INSIGHT</span></div>
-      <footer className="site-footer"><div className="footer-bottom"><span>© {new Date().getFullYear()} Johden Business Consultancy Services. All rights reserved.</span></div></footer>
+      <PublicSiteFooter />
       <a className="floating-contact" href="https://wa.me/256702846597" target="_blank" rel="noopener noreferrer" aria-label="Chat with Johden on WhatsApp"><span>↗</span><b>Talk to us</b></a>
     </main>
   );

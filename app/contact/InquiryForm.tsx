@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 type FormMode = "inquiry" | "consultation";
 
@@ -14,6 +14,24 @@ export default function InquiryForm() {
   const [time, setTime] = useState("Morning");
   const [details, setDetails] = useState("");
   const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    const productSlug = new URLSearchParams(window.location.search).get("product")?.toLowerCase();
+    const productNames: Record<string, string> = {
+      crm: "Johden CRM",
+      johdenai: "JohdenAI",
+      distribution: "Distribution Manager",
+      rentals: "Johden Rentals",
+      home: "Johden Home",
+      clinic: "Clinic Management",
+    };
+    const productName = productSlug ? productNames[productSlug] : undefined;
+    if (productName) {
+      setService("Software & Technology");
+      setDetails(`I am interested in ${productName}. Please share its availability, pricing and next steps.`);
+    }
+  }, []);
+
 
   function submitForm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

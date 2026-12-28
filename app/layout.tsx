@@ -13,12 +13,21 @@ export const metadata: Metadata = {
   },
   description:
     "Johden helps businesses grow through business consultancy, marketing and branding, software development, research, analytics and creative services.",
-  applicationName: "JBCS Finance",
+  metadataBase: new URL("https://johden.com"),
+  applicationName: "Johden Business Consultancy Services",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
-    title: "JBCS Finance",
+    title: "Johden",
     statusBarStyle: "default",
+  },
+  openGraph: {
+    type: "website",
+    locale: "en_UG",
+    siteName: "Johden Business Consultancy Services",
+    title: "Johden Business Consultancy Services | Strategy. Growth. Technology.",
+    description: "Practical consultancy, creative thinking and software built around your goals.",
+    url: "https://johden.com",
   },
   keywords: [
     "business consultancy Uganda",

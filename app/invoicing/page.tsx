@@ -1,5 +1,6 @@
+import PublicSiteHeader from "@/components/PublicSiteHeader";
+import PublicSiteFooter from "@/components/PublicSiteFooter";
 import type { Metadata } from "next";
-import Image from "next/image";
 
 export const metadata: Metadata = {
   title: "Johden Business Tools | Invoicing for Growing Businesses",
@@ -18,13 +19,7 @@ const available = [
 export default function InvoicingPage() {
   return (
     <main className="inner-page invoice-product-page">
-      <header className="site-header">
-        <a className="brand" href="/" aria-label="Johden home"><Image src="/johden-logo.svg" alt="Johden Business Consultancy Services" width={290} height={98} priority /></a>
-        <nav className="desktop-nav" aria-label="Main navigation">
-          <a href="/">Home</a><a href="/services">Services</a><a href="/technology">Technology</a><a href="/invoicing" aria-current="page">Invoicing</a><a href="/contact">Contact</a>
-        </nav>
-        <a className="button button-secondary header-cta" href="/login">Sign in</a>
-      </header>
+      <PublicSiteHeader active="Products" />
 
       <section className="inner-hero invoice-product-hero">
         <span className="eyebrow dark"><i /> JOHDEN BUSINESS TOOLS</span>
@@ -67,7 +62,7 @@ export default function InvoicingPage() {
         </div>
       </section>
 
-      <footer className="site-footer"><div className="footer-bottom"><span>© {new Date().getFullYear()} Johden Business Consultancy Services. All rights reserved.</span><a href="/">Back to Johden home ↑</a></div></footer>
+      <PublicSiteFooter />
     </main>
   );
 }
