@@ -91,6 +91,11 @@ function handleClinicHost(request: NextRequest) {
     pathname.startsWith("/_next/") ||
     pathname === "/favicon.ico" ||
     pathname === "/manifest.webmanifest" ||
+    pathname === "/johden-logo.svg" ||
+    matchesRoute(pathname, "/api/clinic/patients") ||
+    matchesRoute(pathname, "/api/clinic/appointments") ||
+    pathname === "/api/saas/login" ||
+    pathname === "/login" ||
     pathname === "/clinic" ||
     pathname.startsWith("/clinic/")
   ) {
