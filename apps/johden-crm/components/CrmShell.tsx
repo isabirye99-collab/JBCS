@@ -128,7 +128,7 @@ export default function CrmShell({
 
           const savedLayout = localStorage.getItem("johden_crm_layout_orientation");
 
-          const savedPreferences = Object.keys(localStorage).find((key) => key.toLowerCase().includes("preferences") && key.toLowerCase().includes("ciu"));
+          const savedPreferences = Object.keys(localStorage).find((key) => key.toLowerCase().includes("preferences") && key.toLowerCase().includes("johden"));
 
           if (savedName) setCrmName(savedName);
 
@@ -569,11 +569,11 @@ if (mounted) {
 
     <div
 
-      className={layoutOrientation === "horizontal" ? "min-h-screen flex flex-col" : "min-h-screen"}
+      className={layoutOrientation === "horizontal" ? "crm-shell min-h-screen flex flex-col" : "crm-shell min-h-screen"}
 
       data-navigation-orientation={layoutOrientation}
 
-      style={{ background: "#f5f8f7", "--ciu-primary": primaryColor } as React.CSSProperties}
+      style={{ background: "#f5f8f7", "--johden-primary": primaryColor } as React.CSSProperties}
 
     >
 
@@ -702,9 +702,7 @@ if (mounted) {
       }}
 
     >
-
-      CIU
-
+      J
     </div>
 
   )}
