@@ -15,7 +15,7 @@ type Appointment = {
   patients?: { full_name: string; patient_number: string; phone: string | null } | null;
 };
 const statusLabels: Record<string, string> = {
-  scheduled: "Scheduled", checked_in: "Checked in", in_consultation: "In consultation",
+  scheduled: "Scheduled", checked_in: "Checked in",
   completed: "Completed", cancelled: "Cancelled", no_show: "No-show",
 };
 const statusOptions = Object.keys(statusLabels);
