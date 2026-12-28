@@ -18,13 +18,17 @@ export default function InquiryForm() {
   useEffect(() => {
     const productSlug = new URLSearchParams(window.location.search).get("product")?.toLowerCase();
     const productNames: Record<string, string> = {
+      finance: "Johden Finance",
       crm: "Johden CRM",
       johdenai: "JohdenAI",
-      distribution: "Distribution Manager",
+      "distribution-manager": "Johden Distribution Manager",
+      distribution: "Johden Distribution Manager",
       rentals: "Johden Rentals",
       "app-development": "App Development",
+      "johden-home": "Johden Home",
       home: "Johden Home",
-      clinic: "Clinic Management",
+      "clinic-management": "Johden Clinic Management",
+      clinic: "Johden Clinic Management",
     };
     const productName = productSlug ? productNames[productSlug] : undefined;
     if (productName) {
