@@ -78,7 +78,7 @@ export default function PricingPage() {
       <section className="inner-content pricing-content">
         <div className="products-section-heading">
           <div><span className="eyebrow dark">CURRENT PRICING</span><h2>Monthly or annual payment for <em>Johden software.</em></h2></div>
-          <p>Each software product has separate monthly and annual pricing settings. The Control Centre lets you publish confirmed prices whenever they are ready.</p>
+          <p>Each software product has separate monthly and annual pricing settings. The website management area lets you publish confirmed prices whenever they are ready.</p>
         </div>
 
         {loading ? <div className="pricing-message"><span className="cc-loading-dot" /> Loading current prices…</div> :
