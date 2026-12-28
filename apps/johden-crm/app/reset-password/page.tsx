@@ -64,9 +64,10 @@ export default function ResetPasswordPage() {
   return (
     <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24, background: "linear-gradient(135deg,#28282A 0%,#541f27 48%,#D7192D 100%)", fontFamily: "\"DM Sans\",Arial,sans-serif", color: "#292929" }}>
       <section style={{ width: "100%", maxWidth: 440, background: "#fff", border: "1px solid #ececec", borderRadius: 20, padding: 30, boxShadow: "0 24px 70px rgba(0,0,0,.28)" }}>
-        <div style={{ width: 54, height: 54, display: "grid", placeItems: "center", background: "#fff0f1", borderRadius: 14, marginBottom: 22 }}>
-          <span aria-label="Johden" style={{ fontSize: 24, fontWeight: 900, color: "#D7192D" }}>J</span>
+        <div style={{ width: 190, height: 64, boxSizing: "border-box", padding: 4, display: "flex", alignItems: "center", background: "#fff", border: "1px solid #ececec", borderRadius: 10, marginBottom: 8 }}>
+          <img src="/johden-logo.svg" alt="Johden Business Consultancy Services" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
         </div>
+        <div style={{ marginBottom: 22, color: "#687078", fontSize: 12, fontWeight: 600 }}>Customer &amp; Business CRM · Secure staff access</div>
         <p style={{ margin: "0 0 8px", color: "#687078", fontSize: 11, fontWeight: 800, letterSpacing: ".09em", textTransform: "uppercase" }}>Secure staff access</p>
         <h1 style={{ margin: "0 0 8px", fontSize: 28, letterSpacing: "-.04em" }}>Choose a new password</h1>
         {done ? (
