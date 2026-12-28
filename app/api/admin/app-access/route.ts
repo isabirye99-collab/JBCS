@@ -29,6 +29,7 @@ async function jsonOrError(response: Response) {
 }
 
 export async function GET() {
+  try {
   if (!await verifyAdmin()) return NextResponse.json({ error: "Unauthorised" }, { status: 401 });
   const { url, key } = config();
   if (!url || !key) return NextResponse.json({ error: "Admin database access is not configured." }, { status: 503 });
@@ -45,8 +46,11 @@ export async function GET() {
   }
 
   const usersData = await jsonOrError(usersResponse);
-  const applications = await appsResponse.json();
-  const access = await accessResponse.json();
+  const applications = await jsonOrError(appsResponse);
+  const access = await jsonOrError(accessResponse);
+  if (!Array.isArray(applications) || !Array.isArray(access)) {
+    return NextResponse.json({ error: "The application registry returned an unexpected response. Verify the database API settings and registry schema." }, { status: 502 });
+  }
   const users = Array.isArray(usersData?.users) ? usersData.users.map((user: Record<string, unknown>) => ({
     id: user.id,
     email: user.email ?? "",
@@ -57,6 +61,9 @@ export async function GET() {
   })) : [];
 
   return NextResponse.json({ users, applications, access });
+  } catch {
+    return NextResponse.json({ error: "The application access service could not complete its database request. Check the Supabase connection and server configuration." }, { status: 502 });
+  }
 }
 
 export async function POST(request: NextRequest) {
