@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, ShieldCheck, Users, AppWindow } from "lucide-react";
+import { ShieldCheck, Users, AppWindow } from "lucide-react";
 import AdminShell, { type AdminSection } from "@/components/admin/AdminShell";
 
 type StaffUser = { id: string; email: string; full_name?: string; created_at?: string | null; last_sign_in_at?: string | null; banned_until?: string | null };
