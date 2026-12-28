@@ -447,7 +447,7 @@ export default function ApplicationAccessPage() {
           {activeSection === "staff" && (
           <form id="staff-access" className="admin-panel admin-client-form cc-access-form" onSubmit={saveAccess}>
             <div className="cc-card-title-icon"><Users size={19} aria-hidden="true" /><h2>Grant application access</h2></div>
-            <p>Select an existing staff sign-in, application and role. Staff invitations and account creation will be added in a separate provisioning step.</p>
+            <p>Select an invited or existing staff account, application and role. Invitations create sign-in accounts only; each software permission is granted separately after readiness checks.</p>
             <label>Staff account
               <select value={userId} onChange={(event) => setUserId(event.target.value)} required>
                 {users.map((user) => <option key={user.id} value={user.id}>{user.email || user.id}{user.banned_until ? " · suspended" : ""}</option>)}
