@@ -35,7 +35,7 @@ export default function PublicSiteHeader({ active }: { active: PublicPage }) {
           </a>
         ))}
       </nav>
-      <a className="button button-primary header-cta" href="/login">
+      <a className="button button-primary header-cta" href="https://finance.johden.com/login?next=%2Fworkspace%2Ffinance">
         Sign in
       </a>
     </header>
