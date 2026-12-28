@@ -9,7 +9,7 @@ export async function GET() {
   try {
     const response = await fetch(
       `${url}/rest/v1/jbcs_pricing_catalog?select=slug,name,offering_type,short_description,pricing_model,price_amount,currency,billing_period,price_note,features,sort_order&is_published=eq.true&order=sort_order.asc,name.asc`,
-      { headers: { apikey: key, Authorization: `Bearer ${key}` }, cache: "no-store" },
+      { headers: { apikey: key }, cache: "no-store" },
     );
     if (!response.ok) {
       console.error("[public/pricing] Load failed", { status: response.status });
