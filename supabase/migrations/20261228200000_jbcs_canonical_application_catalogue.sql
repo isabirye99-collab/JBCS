@@ -20,7 +20,6 @@ where legacy.slug = 'ai'
 update public.jbcs_applications legacy
 set slug = 'clinic-management',
     name = 'Johden Clinic Management',
-    app_url = null,
     description = 'Clinic operations, appointments, patient administration and billing',
     sort_order = 70,
     updated_at = now()
