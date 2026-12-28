@@ -118,7 +118,7 @@ export default function ClinicDashboard() {
                     <div className="clinic-empty-icon"><CalendarDays size={24} /></div>
                     <strong>Appointment data not connected</strong>
                     <p>Once the clinic data layer and permissions are verified, today’s appointments will appear here.</p>
-                    <button className="clinic-text-button" onClick={() => setActive("Appointments")}>Open appointments <span>→</span></button>
+                    <button className="clinic-text-button" onClick={() => router.push("/clinic/appointments")}>Open appointments <span>→</span></button>
                   </div>
                 </section>
 
