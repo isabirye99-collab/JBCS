@@ -18,8 +18,8 @@ export async function GET(){
   const start=new Date(today+"T00:00:00+03:00").toISOString(),end=new Date(tomorrow+"T00:00:00+03:00").toISOString();
   const [patients,appointmentsToday,awaitingConsultation,openCharges]=await Promise.all([
    exactCount(ctx,"patients"),
-   exactCount(ctx,"clinic_appointments",{appointment_at:`gte.${start}",and:`(appointment_at.lt.${end})`}),
-   exactCount(ctx,"clinic_appointments",{appointment_at:`gte.${start}",status:"eq.checked_in",and:`(appointment_at.lt.${end})`}),
+   exactCount(ctx,"clinic_appointments",{appointment_at:`gte.${start}`,and:`(appointment_at.lt.${end})`}),
+   exactCount(ctx,"clinic_appointments",{appointment_at:`gte.${start}`,status:"eq.checked_in",and:`(appointment_at.lt.${end})`}),
    exactCount(ctx,"clinic_charges",{status:"in.(unpaid,part_paid)"})
   ]);
   return NextResponse.json({metrics:{patients,appointmentsToday,awaitingConsultation,openCharges},workspace:ctx.workspaceName},{headers:{"Cache-Control":"no-store"}});
