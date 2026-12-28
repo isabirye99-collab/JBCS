@@ -7,6 +7,8 @@ import AdminShell, { type AdminSection } from "@/components/admin/AdminShell";
 
 type StaffUser = { id: string; email: string; full_name?: string; created_at?: string | null; invited_at?: string | null; email_confirmed_at?: string | null; last_sign_in_at?: string | null; banned_until?: string | null; is_platform_admin?: boolean; is_primary_admin?: boolean };
 type App = { id: string; slug: string; name: string; app_url: string | null; description: string | null; is_active: boolean; is_ready: boolean; sort_order: number };
+type ReadinessKey = "deployment" | "authentication" | "database" | "permissions";
+type ReadinessChecks = Record<ReadinessKey, boolean>;
 type Assignment = { id: string; user_id: string; application_id: string; role: string; is_active: boolean; granted_at: string; application?: { slug: string; name: string } | null };
 
 const CRM_ROLES = [
@@ -19,6 +21,14 @@ const CRM_ROLES = [
   ["finance", "Finance"],
   ["viewer", "Viewer"],
 ] as const;
+const FINANCE_ROLES = [
+  ["admin", "Administrator"],
+  ["finance", "Finance"],
+  ["staff", "Staff"],
+  ["inventory", "Inventory"],
+  ["receptionist", "Receptionist"],
+  ["clinician", "Clinician"],
+] as const;
 const GENERAL_ROLES = [
   ["owner", "Owner"],
   ["admin", "Administrator"],
@@ -29,6 +39,19 @@ const GENERAL_ROLES = [
   ["receptionist", "Receptionist"],
   ["viewer", "View only"],
 ] as const;
+
+const READINESS_ITEMS: Array<{ key: ReadinessKey; label: string }> = [
+  { key: "deployment", label: "Production deployment and domain have been verified" },
+  { key: "authentication", label: "Login and session handling have been tested" },
+  { key: "database", label: "The intended database and schema have been verified" },
+  { key: "permissions", label: "Application access and revocation have been tested" },
+];
+const EMPTY_READINESS: ReadinessChecks = {
+  deployment: false,
+  authentication: false,
+  database: false,
+  permissions: false,
+};
 
 type ApiPayload = {
   error?: string;
@@ -101,9 +124,11 @@ export default function ApplicationAccessPage() {
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviting, setInviting] = useState(false);
   const [activeSection, setActiveSection] = useState<AdminSection>("staff");
+  const [readinessChecks, setReadinessChecks] = useState<Record<string, ReadinessChecks>>({});
+  const [readinessSavingSlug, setReadinessSavingSlug] = useState<string | null>(null);
 
   const selectedApp = applications.find((app) => app.slug === appSlug);
-  const roleOptions = appSlug === "crm" ? CRM_ROLES : GENERAL_ROLES;
+  const roleOptions = appSlug === "crm" ? CRM_ROLES : appSlug === "finance" ? FINANCE_ROLES : GENERAL_ROLES;
   const userById = useMemo(() => new Map(users.map((user) => [user.id, user])), [users]);
 
   const load = useCallback(async () => {
@@ -139,7 +164,7 @@ export default function ApplicationAccessPage() {
   }, [load]);
 
   useEffect(() => {
-    setRole(appSlug === "crm" ? "viewer" : "staff");
+    setRole(appSlug === "crm" ? "viewer" : appSlug === "finance" ? "finance" : "staff");
   }, [appSlug]);
 
   function navigate(section: AdminSection) {
@@ -257,6 +282,47 @@ export default function ApplicationAccessPage() {
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not update this access assignment.");
+    }
+  }
+
+  function updateReadinessCheck(slug: string, key: ReadinessKey, checked: boolean) {
+    setReadinessChecks((current) => ({
+      ...current,
+      [slug]: { ...(current[slug] || EMPTY_READINESS), [key]: checked },
+    }));
+  }
+
+  async function markApplicationReady(app: App) {
+    const checks = readinessChecks[app.slug] || EMPTY_READINESS;
+    if (!READINESS_ITEMS.every((item) => checks[item.key])) {
+      setError("Complete all four verification checks before marking " + app.name + " ready.");
+      return;
+    }
+    setError("");
+    setNotice("");
+    setReadinessSavingSlug(app.slug);
+    try {
+      const response = await fetch("/api/admin/app-access", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          operation: "set_application_ready",
+          application_slug: app.slug,
+          readiness_checks: checks,
+        }),
+      });
+      if (isAdminLoginResponse(response)) {
+        router.replace("/admin/login");
+        return;
+      }
+      const data = await readApiJson(response);
+      if (!response.ok) throw new Error(data.error || "Could not save application readiness.");
+      setNotice(data.message || (app.name + " is marked ready. You must enable it separately."));
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not save application readiness.");
+    } finally {
+      setReadinessSavingSlug(null);
     }
   }
 
@@ -378,6 +444,7 @@ export default function ApplicationAccessPage() {
         )}
 
         <div className="cc-access-columns">
+          {activeSection === "staff" && (
           <form id="staff-access" className="admin-panel admin-client-form cc-access-form" onSubmit={saveAccess}>
             <div className="cc-card-title-icon"><Users size={19} aria-hidden="true" /><h2>Grant application access</h2></div>
             <p>Select an existing staff sign-in, application and role. Staff invitations and account creation will be added in a separate provisioning step.</p>
@@ -399,21 +466,72 @@ export default function ApplicationAccessPage() {
             <button type="submit" disabled={!dataAvailable || saving || !userId || !selectedApp}>{saving ? "Saving access…" : "Grant access"}</button>
             <small className="admin-field-help">Only enable applications after deployment, authentication, database schema and access checks have been completed.</small>
           </form>
+          )}
 
+          {activeSection === "applications" && (
           <div id="application-availability" className="admin-panel cc-availability-panel">
-            <div className="cc-card-title-icon"><AppWindow size={19} aria-hidden="true" /><h2>Application availability</h2></div>
-            <p>Enable a registered application only after its deployment, authentication and data permissions are verified.</p>
+            <div className="cc-card-title-icon"><AppWindow size={19} aria-hidden="true" /><h2>Application readiness &amp; availability</h2></div>
+            <p>Verify each application before enabling it or granting staff access. These checks are administrator attestations; complete them only after you have actually tested each item.</p>
+            {selectedApp && (
+              <div className="cc-readiness-review">
+                <div className="cc-readiness-review-heading">
+                  <div><span className="cc-section-kicker">READINESS REVIEW</span><strong>{selectedApp.name}</strong></div>
+                  <span className={"admin-status " + (selectedApp.is_ready ? "approved" : "pending")}>{selectedApp.is_ready ? "Ready verified" : "Not verified"}</span>
+                </div>
+                <label className="cc-readiness-app-select">Application to review
+                  <select value={appSlug} onChange={(event) => setAppSlug(event.target.value)}>
+                    {applications.map((app) => <option key={app.id} value={app.slug}>{app.name}</option>)}
+                  </select>
+                </label>
+                <div className="cc-readiness-checklist">
+                  {READINESS_ITEMS.map((item) => (
+                    <label key={item.key}>
+                      <input
+                        type="checkbox"
+                        checked={Boolean((readinessChecks[appSlug] || EMPTY_READINESS)[item.key])}
+                        disabled={selectedApp.is_ready || readinessSavingSlug === appSlug}
+                        onChange={(event) => updateReadinessCheck(appSlug, item.key, event.target.checked)}
+                      />
+                      <span>{item.label}</span>
+                    </label>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  className="button button-primary"
+                  disabled={selectedApp.is_ready || readinessSavingSlug === appSlug || !READINESS_ITEMS.every((item) => (readinessChecks[appSlug] || EMPTY_READINESS)[item.key])}
+                  onClick={() => void markApplicationReady(selectedApp)}
+                >
+                  {readinessSavingSlug === appSlug ? "Saving verification…" : selectedApp.is_ready ? "Readiness verified" : "Confirm readiness"}
+                </button>
+                <small className="admin-field-help">Do not mark a product ready merely because it is listed. Confirm the actual deployment, sign-in, correct data source and tested access rules first.</small>
+              </div>
+            )}
             {!dataAvailable ? <div className="cc-empty-state">Application records could not be verified. See the message above and retry after the registry connection is restored.</div> : applications.length === 0 ? <div className="cc-empty-state">No application records are available in the registry.</div> : <div className="admin-list">
               {applications.map((app) => (
                 <article className="admin-list-item" key={app.id}>
                   <div className="admin-list-copy"><strong>{app.name}</strong><span>{app.description || app.slug}</span><small className={app.is_active ? "admin-status approved" : "admin-status pending"}>{app.is_active ? "Enabled" : app.is_ready ? "Disabled · ready" : "Disabled · not verified"}</small></div>
-                  {app.slug === "finance" ? <span className="admin-status pending" title="Finance availability is protected here until its route, authentication and data permissions are verified.">Protected · manage separately</span> : <button className={app.is_active ? "danger" : "secondary"} type="button" disabled={!app.is_active && !app.is_ready} title={!app.is_active && !app.is_ready ? "Deployment, authentication, database and access checks must pass first." : undefined} onClick={() => void toggleApplication(app)}>{app.is_active ? "Disable" : app.is_ready ? "Enable" : "Not ready"}</button>}
+                  {app.slug === "finance" && app.is_active ? (
+                    <span className="admin-status pending" title="The existing Finance workspace may have members outside this registry. Disabling it here is intentionally blocked.">Enabled · protected</span>
+                  ) : (
+                    <button
+                      className={app.is_active ? "danger" : "secondary"}
+                      type="button"
+                      disabled={!app.is_active && !app.is_ready}
+                      title={!app.is_active && !app.is_ready ? "Complete the readiness review before enabling this application." : undefined}
+                      onClick={() => void toggleApplication(app)}
+                    >
+                      {app.is_active ? "Disable" : app.is_ready ? "Enable" : "Not ready"}
+                    </button>
+                  )}
                 </article>
               ))}
             </div>}
           </div>
+          )}
         </div>
 
+        {activeSection === "staff" && (
         <section id="access-assignments" className="admin-panel cc-assignments-panel">
           <div className="cc-card-title-icon"><ShieldCheck size={19} aria-hidden="true" /><h2>Staff application assignments</h2></div>
           <p>Keep access limited to the applications each person needs for their role.</p>
@@ -431,6 +549,7 @@ export default function ApplicationAccessPage() {
             })}
           </div>}
         </section>
+        )}
       </div>
     </AdminShell>
   );
