@@ -69,7 +69,7 @@ export default function ResetPasswordPage() {
         </div>
         <div style={{ marginBottom: 22, color: "#687078", fontSize: 12, fontWeight: 600 }}>Customer &amp; Business CRM · Secure staff access</div>
         <p style={{ margin: "0 0 8px", color: "#687078", fontSize: 11, fontWeight: 800, letterSpacing: ".09em", textTransform: "uppercase" }}>Secure staff access</p>
-        <h1 style={{ margin: "0 0 8px", fontSize: 28, letterSpacing: "-.04em" }}>Choose a new password</h1>
+        <h1 style={{ margin: "0 0 8px", fontSize: 28, letterSpacing: "-.04em", fontFamily: "Manrope,Arial,sans-serif" }}>Choose a new password</h1>
         {done ? (
           <div role="status" style={{ marginTop: 20, padding: 16, background: "#eff8f1", border: "1px solid #d2e9d8", borderRadius: 12, lineHeight: 1.6, fontSize: 14 }}>
             Your password has been updated. Please sign in with your new password.
