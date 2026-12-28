@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 // Hostname routing keeps the JBCS products on the existing Vercel project.
-// The Clinic route is a preview scaffold only; no clinical data APIs are exposed yet.
+// Clinic pages and explicitly scoped clinic APIs are routed on the clinic host; handlers enforce session, app grant and workspace checks.
 const MOBILE_API_HOST = "api.johden.com";
 const FINANCE_HOST = "finance.johden.com";
 const CLINIC_HOST = "clinic.johden.com";
@@ -85,8 +85,8 @@ function handleFinanceHost(request: NextRequest) {
 function handleClinicHost(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
 
-  // Only the initial clinic workspace shell is exposed on this host.
-  // Static assets remain available; clinical APIs and unrelated JBCS routes are not routed here.
+  // Only clinic pages and approved clinic APIs are exposed on this host.
+  // Other JBCS routes remain unavailable on the clinic hostname.
   if (
     pathname.startsWith("/_next/") ||
     pathname === "/favicon.ico" ||
@@ -94,6 +94,7 @@ function handleClinicHost(request: NextRequest) {
     pathname === "/johden-logo.svg" ||
     matchesRoute(pathname, "/api/clinic/patients") ||
     matchesRoute(pathname, "/api/clinic/appointments") ||
+    matchesRoute(pathname, "/api/clinic/consultations") ||
     pathname === "/api/saas/login" ||
     pathname === "/login" ||
     pathname === "/clinic" ||
