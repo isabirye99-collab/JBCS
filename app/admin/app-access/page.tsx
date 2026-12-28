@@ -270,7 +270,7 @@ export default function ApplicationAccessPage() {
               {applications.map((app) => (
                 <article className="admin-list-item" key={app.id}>
                   <div className="admin-list-copy"><strong>{app.name}</strong><span>{app.description || app.slug}</span><small className={app.is_active ? "admin-status approved" : "admin-status pending"}>{app.is_active ? "Enabled" : app.is_ready ? "Disabled · ready" : "Disabled · not verified"}</small></div>
-                  <button className={app.is_active ? "danger" : "secondary"} type="button" disabled={!app.is_active && !app.is_ready} title={!app.is_active && !app.is_ready ? "Deployment, authentication, database and access checks must pass first." : undefined} onClick={() => void toggleApplication(app)}>{app.is_active ? "Disable" : app.is_ready ? "Enable" : "Not ready"}</button>
+                  {app.slug === "finance" ? <span className="admin-status pending" title="Finance availability is protected here until its route, authentication and data permissions are verified.">Protected · manage separately</span> : <button className={app.is_active ? "danger" : "secondary"} type="button" disabled={!app.is_active && !app.is_ready} title={!app.is_active && !app.is_ready ? "Deployment, authentication, database and access checks must pass first." : undefined} onClick={() => void toggleApplication(app)}>{app.is_active ? "Disable" : app.is_ready ? "Enable" : "Not ready"}</button>}
                 </article>
               ))}
             </div>}
