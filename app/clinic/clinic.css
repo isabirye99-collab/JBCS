@@ -21,3 +21,17 @@
 
 /* Clinic workspace sign-out control */
 .clinic-logout-wrap{margin-top:12px;padding-top:12px;border-top:1px solid #49434a}.clinic-logout-button{display:flex;align-items:center;justify-content:flex-start;gap:11px;width:100%;min-height:42px;padding:0 12px;border:1px solid #554e56;border-radius:8px;background:#302c31;color:#f5edf4;font-size:11px;font-weight:750;text-align:left;cursor:pointer;transition:background .15s,border-color .15s}.clinic-logout-button:hover:not(:disabled){background:#44363b;border-color:#8e4c58;color:#fff}.clinic-logout-button:disabled{opacity:.7;cursor:wait}.clinic-logout-spinner{animation:clinic-logout-spin 1s linear infinite}.clinic-logout-error{margin:8px 2px 0;color:#ffb7bd;font-size:10px;line-height:1.5}@keyframes clinic-logout-spin{to{transform:rotate(360deg)}}
+
+/* Live appointments shown on the clinic overview. */
+.clinic-today-appointments-list{display:grid;gap:0;border-top:1px solid #f1eef2}
+.clinic-today-appointment{display:flex;align-items:center;gap:11px;padding:12px 2px;border-bottom:1px solid #f0edf1;min-width:0}
+.clinic-today-appointment-time{flex:0 0 58px;font-size:11px;font-weight:800;color:#5b535d;font-variant-numeric:tabular-nums}
+.clinic-today-appointment-detail{flex:1;min-width:0}
+.clinic-today-appointment-detail strong,.clinic-today-appointment-detail small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.clinic-today-appointment-detail strong{font-size:10px;color:#332d35}
+.clinic-today-appointment-detail small{font-size:9px;color:#8b838d;margin-top:4px}
+.clinic-appointment-status{font-size:8px;font-weight:800;text-transform:capitalize;padding:5px 7px;border-radius:5px;background:#f4f1f5;color:#6f6671;white-space:nowrap}
+.clinic-appointment-status.status-checked_in{background:#fff2df;color:#a45a11}
+.clinic-appointment-status.status-completed{background:#e8f7ee;color:#24764a}
+.clinic-today-appointments-list>.clinic-text-button{justify-self:start;margin-top:7px}
+@media(max-width:760px){.clinic-today-appointment{gap:8px}.clinic-today-appointment-time{flex-basis:48px}.clinic-appointment-status{font-size:7px;padding:4px 5px}}
