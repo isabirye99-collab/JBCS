@@ -125,7 +125,7 @@ export default function ClinicConsultationsPage() {
           <Link className="clinic-nav-item active" href="/clinic/consultations"><span className="clinic-nav-glyph" aria-hidden="true">✚</span><span>Consultations</span></Link>
           <Link className="clinic-nav-item" href="/clinic/laboratory"><span className="clinic-nav-glyph" aria-hidden="true">⚗</span><span>Laboratory</span></Link>
           <Link className="clinic-nav-item" href="/clinic/pharmacy"><span className="clinic-nav-glyph" aria-hidden="true">✚</span><span>Pharmacy & Stock</span></Link>
-          <Link className="clinic-nav-item" href="/clinic/billing"><span className="clinic-nav-glyph" aria-hidden="true">¤</span><span>Billing & Receipts</span></Link>
+          <Link className="clinic-nav-item" href="/clinic/finance"><span className="clinic-nav-glyph" aria-hidden="true">¤</span><span>Finance</span></Link>
           <Link className="clinic-nav-item" href="/clinic/reports"><span className="clinic-nav-glyph" aria-hidden="true">▤</span><span>Reports</span></Link>
           <Link className="clinic-nav-item" href="/clinic/settings"><span className="clinic-nav-glyph" aria-hidden="true">⚙</span><span>Settings</span></Link>
         </nav>
