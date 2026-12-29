@@ -55,6 +55,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Submit valid patient details." }, { status: 400 });
   }
 
+  if (!["owner", "admin", "clinician", "staff", "receptionist"].includes(ctx.role)) {
+    return NextResponse.json({ error: "Your clinic role does not allow patient registration." }, { status: 403 });
+  }
+
   const fullName = clean(body.full_name, 160).replace(/\s+/g, " ");
   const phone = clean(body.phone, 30);
   const email = clean(body.email, 254).toLowerCase();
