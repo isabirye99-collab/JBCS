@@ -35,3 +35,145 @@
 .clinic-appointment-status.status-completed{background:#e8f7ee;color:#24764a}
 .clinic-today-appointments-list>.clinic-text-button{justify-self:start;margin-top:7px}
 @media(max-width:760px){.clinic-today-appointment{gap:8px}.clinic-today-appointment-time{flex-basis:48px}.clinic-appointment-status{font-size:7px;padding:4px 5px}}
+
+.clinic-page-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin:8px 0 24px}.clinic-page-heading h1{font:800 28px/1.2 'Manrope',sans-serif;margin:4px 0 8px}.clinic-page-heading p{color:var(--c-muted);margin:0;max-width:720px}.clinic-eyebrow{font:700 11px 'Manrope',sans-serif;letter-spacing:.12em;color:var(--c-red);margin:0}.clinic-status-pill{display:inline-flex;align-items:center;border:1px solid var(--c-line);border-radius:999px;background:#fff;padding:7px 12px;color:var(--c-muted);font-size:12px}.clinic-finance-link{display:block;text-decoration:none;color:inherit;min-height:170px;transition:transform .15s ease,border-color .15s ease}.clinic-finance-link:hover{transform:translateY(-2px);border-color:#d7192d66}.clinic-finance-link h2{font:750 16px 'Manrope',sans-serif;margin:14px 0 7px}.clinic-finance-link p{color:var(--c-muted);font-size:13px;margin:0}.clinic-finance-link .clinic-metric-top{display:flex;align-items:center;justify-content:space-between}.clinic-muted-note{color:var(--c-muted);font-size:12px;margin-top:22px;max-width:850px}
+
+.clinic-nav-group{display:block;width:100%}.clinic-nav-group>summary{list-style:none;cursor:pointer}.clinic-nav-group>summary::-webkit-details-marker{display:none}.clinic-nav-group .clinic-nav-chevron{margin-left:auto;font-size:13px;opacity:.65;transition:transform .15s}.clinic-nav-group[open] .clinic-nav-chevron{transform:rotate(180deg)}.clinic-nav-submenu{display:flex;flex-direction:column;gap:3px;padding:4px 0 7px 39px}.clinic-nav-submenu a{display:block;text-decoration:none;color:var(--c-muted);font-size:12px;line-height:1.4;padding:8px 9px;border-radius:7px}.clinic-nav-submenu a:hover{background:#f4f1f2;color:var(--c-red)}.clinic-data-table{width:100%;border-collapse:collapse;text-align:left}.clinic-data-table th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--c-muted);font-weight:750;background:#faf9fa;padding:13px 14px;white-space:nowrap;border-bottom:1px solid var(--c-line)}.clinic-data-table td{font-size:13px;color:var(--c-ink);padding:13px 14px;border-bottom:1px solid var(--c-line);vertical-align:top}.clinic-data-table tbody tr:last-child td{border-bottom:0}.clinic-data-table tbody tr:hover{background:#fdfbfc}.clinic-table-subtext{display:block;color:var(--c-muted);font-size:11px;line-height:1.45;margin-top:4px;max-width:260px;white-space:normal}.clinic-table-longtext{min-width:150px;max-width:320px;white-space:normal;overflow-wrap:anywhere}.clinic-table-wrap{width:100%;overflow-x:auto;border:1px solid var(--c-line);border-radius:10px}.clinic-table-wrap .clinic-data-table{min-width:760px}
+
+
+/* Clinic usability pass: consistent Johnpaul brand header and less duplicate branding. */
+.clinic-app .clinic-topbar {
+  background: linear-gradient(105deg, #d7192d 0%, #b91527 72%, #a91022 100%);
+  color: #fff;
+  border-bottom: 4px solid #f58220;
+  box-shadow: 0 4px 16px rgba(95, 10, 24, .12);
+}
+.clinic-app .clinic-breadcrumb,
+.clinic-app .clinic-breadcrumb span,
+.clinic-app .clinic-breadcrumb strong { color: #fff; }
+.clinic-app .clinic-breadcrumb b { color: rgba(255,255,255,.55); }
+.clinic-app .clinic-profile strong { color: #fff; }
+.clinic-app .clinic-profile small { color: rgba(255,255,255,.78); }
+.clinic-app .clinic-topbar .clinic-icon-button {
+  color: #fff;
+  background: rgba(255,255,255,.12);
+  border-color: rgba(255,255,255,.28);
+}
+.clinic-app .clinic-topbar .clinic-icon-button:hover { background: rgba(255,255,255,.22); color: #fff; }
+/* The uploaded Johnpaul logo is the single clinic brand mark. Initials remain only as the Settings placeholder. */
+.clinic-app .clinic-sidebar .clinic-workspace-avatar,
+.clinic-app .clinic-topbar .clinic-profile-avatar { display: none !important; }
+.clinic-app .clinic-workspace-switch { gap: 8px; }
+
+/* Dropdown destinations focus the selected workspace instead of showing unrelated registers. */
+.clinic-pharmacy-app:has(#catalogue:target) .clinic-content > .clinic-heading-row,
+.clinic-pharmacy-app:has(#stock:target) .clinic-content > .clinic-heading-row,
+.clinic-pharmacy-app:has(#catalogue:target) .clinic-content > .clinic-pharmacy-metrics,
+.clinic-pharmacy-app:has(#stock:target) .clinic-content > .clinic-pharmacy-metrics,
+.clinic-pharmacy-app:has(#catalogue:target) .clinic-content > .clinic-patient-privacy,
+.clinic-pharmacy-app:has(#stock:target) .clinic-content > .clinic-patient-privacy,
+.clinic-pharmacy-app:has(#catalogue:target) .clinic-content > .pharmacy-form-panel,
+.clinic-pharmacy-app:has(#stock:target) .clinic-content > .pharmacy-form-panel,
+.clinic-pharmacy-app:has(#catalogue:target) .clinic-content > section.clinic-panel:not(:has(#catalogue)),
+.clinic-pharmacy-app:has(#stock:target) .clinic-content > section.clinic-panel:not(:has(#stock)) { display: none !important; }
+
+.clinic-billing-app:has(#patient-charges:target) .clinic-content > .clinic-heading-row,
+.clinic-billing-app:has(#receipt-register:target) .clinic-content > .clinic-heading-row,
+.clinic-billing-app:has(#patient-charges:target) .clinic-content > .clinic-patient-privacy,
+.clinic-billing-app:has(#receipt-register:target) .clinic-content > .clinic-patient-privacy,
+.clinic-billing-app:has(#patient-charges:target) .clinic-content > .clinic-billing-metrics,
+.clinic-billing-app:has(#receipt-register:target) .clinic-content > .clinic-billing-metrics,
+.clinic-billing-app:has(#patient-charges:target) .clinic-content > .billing-form-panel,
+.clinic-billing-app:has(#receipt-register:target) .clinic-content > .billing-form-panel,
+.clinic-billing-app:has(#patient-charges:target) .clinic-content > section.clinic-panel:not(:has(#patient-charges)),
+.clinic-billing-app:has(#receipt-register:target) .clinic-content > section.clinic-panel:not(:has(#receipt-register)) { display: none !important; }
+
+.clinic-app:has(#expenses:target) .clinic-page-heading,
+.clinic-app:has(#profit-loss:target) .clinic-page-heading,
+.clinic-app:has(#expenses:target) .clinic-finance-link:not(#expenses),
+.clinic-app:has(#profit-loss:target) .clinic-finance-link:not(#profit-loss) { display: none !important; }
+.clinic-app:has(#expenses:target) .clinic-muted-note,
+.clinic-app:has(#profit-loss:target) .clinic-muted-note { margin-top: 18px; }
+
+/* Dropdowns should overlay the workspace, remain readable, and indicate their open state. */
+.clinic-nav-group { position: relative; }
+.clinic-nav-group[open] > .clinic-nav-submenu { animation: clinic-menu-in .14s ease-out; }
+.clinic-nav-group[open] > summary .clinic-nav-chevron { transform: rotate(180deg); }
+.clinic-nav-chevron { transition: transform .15s ease; }
+.clinic-nav-submenu a { display: flex; align-items: center; min-height: 38px; padding: 9px 12px 9px 43px; line-height: 1.35; }
+.clinic-nav-submenu a:hover { background: rgba(255,255,255,.08); color: #fff; }
+@keyframes clinic-menu-in { from { opacity: .55; transform: translateY(-3px); } to { opacity: 1; transform: translateY(0); } }
+
+@media (max-width: 700px) {
+  .clinic-app .clinic-topbar { padding-left: 14px; padding-right: 14px; }
+  .clinic-app .clinic-breadcrumb { gap: 7px; }
+  .clinic-app .clinic-profile { gap: 5px; }
+}
+
+
+/* Finance-aligned Clinic shell: shared dark sidebar, white utility bar, clean page heading. */
+.clinic-app { background:#f8f8fa; }
+.clinic-app .clinic-sidebar { width:248px; flex-basis:248px; background:#292629; padding:25px 16px 18px; }
+.clinic-app .clinic-brand { padding:0; margin:0 4px 28px; min-height:60px; }
+.clinic-app .clinic-workspace-switch { border-radius:8px; background:#3a363a; border-color:#4a4549; }
+.clinic-app .clinic-nav-caption { margin:29px 10px 11px; }
+.clinic-app .clinic-nav { gap:5px; }
+.clinic-app .clinic-nav-item { height:auto; min-height:42px; padding:11px 12px; border-radius:7px; }
+.clinic-app .clinic-main { min-width:0; flex:1; }
+.clinic-app .clinic-topbar {
+  height:70px; background:#fff; color:var(--c-ink);
+  border-bottom:1px solid #eeebed; box-shadow:none; padding:0 34px;
+}
+.clinic-app .clinic-breadcrumb { font-size:11px; color:#77727a; }
+.clinic-app .clinic-breadcrumb span { color:#77727a; }
+.clinic-app .clinic-breadcrumb strong { color:#262326; }
+.clinic-app .clinic-breadcrumb b { color:#b9b3b8; }
+.clinic-app .clinic-profile strong { color:#262326; }
+.clinic-app .clinic-profile small { color:#77727a; }
+.clinic-app .clinic-topbar .clinic-icon-button { color:#5e575d; background:#fff; border-color:#eee8ea; }
+.clinic-app .clinic-topbar .clinic-icon-button:hover { background:#faf7f8; color:var(--c-red); }
+.clinic-app .clinic-content { max-width:1450px; padding:32px 34px 22px; }
+.clinic-app .clinic-content > .clinic-heading-row {
+  display:flex; justify-content:space-between; align-items:center; gap:20px;
+  min-height:0; padding:0; margin:0 0 27px; overflow:visible; isolation:auto;
+  border:0; border-radius:0; background:transparent; box-shadow:none; color:var(--c-ink);
+}
+.clinic-app .clinic-content > .clinic-heading-row::before,
+.clinic-app .clinic-content > .clinic-heading-row::after { content:none; display:none; }
+.clinic-app .clinic-content > .clinic-heading-row > div { position:static; z-index:auto; }
+.clinic-app .clinic-content > .clinic-heading-row h1 {
+  color:var(--c-ink); font:800 clamp(25px,3vw,32px)/1.2 'Manrope','DM Sans',Arial,sans-serif; letter-spacing:-.045em; margin:0;
+}
+.clinic-app .clinic-content > .clinic-heading-row .clinic-eyebrow {
+  color:var(--c-red); font-size:9px; font-weight:800; letter-spacing:.15em; margin:0 0 8px;
+}
+.clinic-app .clinic-content > .clinic-heading-row .clinic-subtitle { color:var(--c-muted); font-size:12px; margin:8px 0 0; }
+.clinic-app .clinic-content > .clinic-heading-row .clinic-primary-button {
+  position:static; z-index:auto; background:var(--c-red); color:#fff; border-color:var(--c-red);
+  box-shadow:0 5px 13px #d7192d20;
+}
+.clinic-app .clinic-content > .clinic-heading-row .clinic-primary-button:hover { background:var(--c-red-dark); }
+@media(max-width:1150px) {
+  .clinic-app .clinic-sidebar { width:220px; flex-basis:220px; }
+  .clinic-app .clinic-content { padding:26px 22px; }
+}
+@media(max-width:760px) {
+  .clinic-app .clinic-topbar { height:58px; padding:0 14px; }
+  .clinic-app .clinic-content { padding:23px 13px; }
+  .clinic-app .clinic-content > .clinic-heading-row { align-items:flex-start; flex-direction:column; }
+  .clinic-app .clinic-content > .clinic-heading-row .clinic-primary-button { width:100%; }
+}
+
+/* Owner-selectable Clinic accent themes, aligned to the Finance page-heading structure. */
+html[data-clinic-theme="green"] .clinic-app {
+  --c-red:#168451;
+  --c-red-dark:#10683f;
+  --c-orange:#8bc34a;
+}
+html[data-clinic-theme="green"] .clinic-app .clinic-content > .clinic-heading-row .clinic-eyebrow { color:var(--c-red); }
+html[data-clinic-theme="blue"] .clinic-app {
+  --c-red:#1769aa;
+  --c-red-dark:#0f4f86;
+  --c-orange:#42a5f5;
+}
+html[data-clinic-theme="blue"] .clinic-app .clinic-content > .clinic-heading-row .clinic-eyebrow { color:var(--c-red); }
