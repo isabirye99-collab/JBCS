@@ -22,6 +22,9 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const ctx = await getClinicContext();
   if ("error" in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status });
+  if (!["owner", "admin", "finance", "staff"].includes(ctx.role)) {
+    return NextResponse.json({ error: "Your clinic role does not allow billing changes." }, { status: 403 });
+  }
   let body: Record<string, unknown>;
   try {
     const parsed = await request.json();
