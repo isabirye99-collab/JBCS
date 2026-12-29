@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-export const CLINIC_LOGO_STORAGE_KEY = "johnpaul-medical-center-logo";
+export const CLINIC_LOGO_STORAGE_KEY = "johnpaul-medical-center-logo-v2";
 
 export default function ClinicBrandLogo({ className = "" }: { className?: string }) {
   const [logo, setLogo] = useState<string | null>(null);
