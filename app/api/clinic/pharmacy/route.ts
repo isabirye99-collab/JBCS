@@ -31,9 +31,9 @@ export async function POST(request:Request){
  }
  if(action==="stock_in"||action==="dispense"){
   const item_id=clean(b.item_id,50),quantity=Number(b.quantity);if(!uuid(item_id)||!Number.isFinite(quantity)||quantity<=0)return NextResponse.json({error:"Select an item and enter a positive quantity."},{status:400});
-  const isDispense=action==="dispense",patient_id=clean(b.patient_id,50);if(isDispense&&!uuid(patient_id))return NextResponse.json({error:"Select a registered patient."},{status:400});
+  const isDispense=action==="dispense",patient_id=clean(b.patient_id,50);if(isDispense&&patient_id&&!uuid(patient_id))return NextResponse.json({error:"Select a valid patient or choose walk-in sale."},{status:400});
   const fn=isDispense?"clinic_dispense_medication":"clinic_record_stock_in";
-  const args=isDispense?{p_workspace_id:ctx.workspaceId,p_item_id:item_id,p_patient_id:patient_id,p_quantity:quantity,p_reference:clean(b.reference,120)||null,p_notes:clean(b.notes,1000)||null,p_actor_id:ctx.session.user.id}:{p_workspace_id:ctx.workspaceId,p_item_id:item_id,p_quantity:quantity,p_reference:clean(b.reference,120)||null,p_notes:clean(b.notes,1000)||null,p_actor_id:ctx.session.user.id};
+  const args=isDispense?{p_workspace_id:ctx.workspaceId,p_item_id:item_id,p_patient_id:patient_id||null,p_quantity:quantity,p_reference:clean(b.reference,120)||null,p_notes:[patient_id?clean(b.notes,1000):"Walk-in sale",clean(b.notes,1000)].filter(Boolean).join(" · ").slice(0,1000)||null,p_actor_id:ctx.session.user.id}:{p_workspace_id:ctx.workspaceId,p_item_id:item_id,p_quantity:quantity,p_reference:clean(b.reference,120)||null,p_notes:clean(b.notes,1000)||null,p_actor_id:ctx.session.user.id};
   const r=await fetch(`${ctx.url}/rest/v1/rpc/${fn}`,{method:"POST",headers:h,cache:"no-store",body:JSON.stringify(args)});const data=await r.json().catch(()=>null);
   if(!r.ok){const m=typeof data?.message==="string"?data.message:"";return NextResponse.json({error:m.startsWith("Medicine is unavailable")||m.startsWith("Patient not found")?m:"Stock transaction failed. Refresh and verify the item and quantity before retrying."},{status:400});}
   return NextResponse.json(isDispense?{transaction:data}:{item:data});
