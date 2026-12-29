@@ -95,7 +95,7 @@ export default function ClinicDashboard() {
 
         <div className="clinic-sidebar-bottom">
           <div className="clinic-secure-icon"><ShieldCheck size={18} /></div>
-          <div><strong>Patient privacy matters</strong><small>Access controls are part of setup</small></div>
+          <div><strong>Patient privacy matters</strong><small>Access governed by JBCS</small></div>
         </div>
         <ClinicLogoutButton />
       
@@ -110,7 +110,7 @@ export default function ClinicDashboard() {
           <div className="clinic-top-actions">
             <button className="clinic-icon-button" onClick={() => setSearchOpen(v => !v)} aria-label="Toggle search"><Search size={18} /></button>
             <div className="clinic-top-divider" />
-            <div className="clinic-profile"><div className="clinic-profile-avatar">JA</div><div><strong>Clinic administrator</strong><small>Access setup pending</small></div><ChevronDown size={14} /></div>
+            <div className="clinic-profile"><div className="clinic-profile-avatar">JA</div><div><strong>Clinic administrator</strong><small>Clinic workspace</small></div><ChevronDown size={14} /></div>
           </div>
         </header>
 
@@ -168,7 +168,7 @@ export default function ClinicDashboard() {
                 </section>
 
                 <section className="clinic-panel clinic-quick-panel">
-                  <div className="clinic-panel-heading"><div><h2>Clinic modules</h2><p>Core workflows planned for the workspace</p></div><ClipboardList size={19} /></div>
+                  <div className="clinic-panel-heading"><div><h2>Clinic modules</h2><p>Open a module to continue working</p></div><ClipboardList size={19} /></div>
                   <div className="clinic-module-list">
                     {[
                       { label: "Patient registration", detail: "Demographics and patient numbers", icon: Users },
@@ -181,11 +181,11 @@ export default function ClinicDashboard() {
               </div>
 
               <section className="clinic-panel clinic-bottom-panel">
-                <div className="clinic-panel-heading"><div><h2>Next steps</h2><p>Before real patient records can be used</p></div><ShieldCheck size={19} /></div>
+                <div className="clinic-panel-heading"><div><h2>Daily workflow</h2><p>Suggested order for routine clinic operations</p></div><ShieldCheck size={19} /></div>
                 <div className="clinic-checklist">
-                  <div><span className="clinic-check-number">01</span><span><strong>Verify authentication and clinic staff access</strong><small>Confirm role-based access and workspace isolation.</small></span><span className="clinic-check-state">Pending</span></div>
-                  <div><span className="clinic-check-number">02</span><span><strong>Review existing clinic database policies</strong><small>Check row-level security before connecting patient data.</small></span><span className="clinic-check-state">Pending</span></div>
-                  <div><span className="clinic-check-number">03</span><span><strong>Connect patient and appointment workflows</strong><small>Enable read/write operations only after security checks.</small></span><span className="clinic-check-state">Pending</span></div>
+                  <div><span className="clinic-check-number">01</span><span><strong>Review appointments</strong><small>Check scheduled visits and update arrival status.</small></span><button className="clinic-text-button" onClick={() => router.push("/clinic/appointments")}>Open →</button></div>
+                  <div><span className="clinic-check-number">02</span><span><strong>Record consultations and tests</strong><small>Document care and track laboratory orders.</small></span><button className="clinic-text-button" onClick={() => router.push("/clinic/consultations")}>Open →</button></div>
+                  <div><span className="clinic-check-number">03</span><span><strong>Manage pharmacy and billing</strong><small>Track stock movements, charges and receipts.</small></span><button className="clinic-text-button" onClick={() => router.push("/clinic/pharmacy")}>Open →</button></div>
                 </div>
               </section>
             </>
@@ -198,7 +198,7 @@ export default function ClinicDashboard() {
             </section>
           )}
 
-          <footer className="clinic-footer"><span>Johden Clinic Management</span><span>Secure by design · Setup verification in progress</span></footer>
+          <footer className="clinic-footer"><span>Johden Clinic Management</span><span>Clinic operations · Workspace access controlled</span></footer>
         </div>
       </section>
     </main>
