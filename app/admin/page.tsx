@@ -431,14 +431,24 @@ export default function AdminPage() {
         )}
 
         {tab === "settings" && (
-          <section className="cc-panel cc-planned-page">
-            <span className="cc-planned-icon"><Settings size={26} aria-hidden="true" /></span>
-            <span className="cc-section-kicker">PLATFORM CONFIGURATION</span>
-            <h1>System Settings</h1>
-            <p>This area is reserved for central platform settings and application configuration. No settings are changed from this screen yet; we'll connect the controls after the permissions model is finalized.</p>
-            <div className="cc-honest-status"><Clock3 size={17} aria-hidden="true" /><span>Design stage · configuration controls not connected</span></div>
-            <button className="cc-outline-button" type="button" onClick={() => navigate("overview")}>Back to Control Centre <ArrowRight size={15} /></button>
-          </section>
+          <>
+            <header className="cc-page-heading">
+              <div><span className="cc-section-kicker">PLATFORM CONFIGURATION</span><h1>System Settings</h1><p>Review live platform connections and open the controls that manage each part of Johden Business Suite.</p></div>
+              <button className="cc-outline-button" type="button" onClick={() => void load()} disabled={loading}><Activity size={16} /> {loading ? "Checking…" : "Refresh status"}</button>
+            </header>
+            <section className="cc-panel cc-settings-status">
+              <span className={"cc-settings-status-icon " + (accessAvailable ? "connected" : "warning")}><ShieldCheck size={23} /></span>
+              <div className="cc-settings-status-copy"><h2>{accessAvailable ? "Platform access service connected" : "Platform access service needs attention"}</h2><p>{accessAvailable ? "The Control Centre can read the staff directory, application registry and application access assignments." : (accessIssue || "The access service has not confirmed its connection. Refresh status after checking the server configuration.")}</p></div>
+              <span className={"cc-settings-pill " + (accessAvailable ? "connected" : "warning")}>{accessAvailable ? "CONNECTED" : "NEEDS REVIEW"}</span>
+            </section>
+            <div className="cc-settings-grid">
+              <section className="cc-panel cc-settings-card"><span className="cc-settings-card-icon"><AppWindow size={21} /></span><h2>Application configuration</h2><p>Review which products are enabled and whether their readiness checks have been completed.</p><div className="cc-settings-summary"><span>Registered applications</span><strong>{accessAvailable ? applications.length : "—"}</strong></div><div className="cc-settings-summary"><span>Active applications</span><strong>{accessAvailable ? applications.filter(app => app.is_active).length : "—"}</strong></div><div className="cc-settings-summary"><span>Marked ready</span><strong>{accessAvailable ? applications.filter(app => app.is_ready).length : "—"}</strong></div><button type="button" className="cc-outline-button" onClick={() => navigate("applications")}>Manage applications <ArrowRight size={15} /></button></section>
+              <section className="cc-panel cc-settings-card"><span className="cc-settings-card-icon"><Users size={21} /></span><h2>Security &amp; staff access</h2><p>Control who can sign in and assign each staff member only the applications and roles they need.</p><div className="cc-settings-summary"><span>Staff accounts visible</span><strong>{accessAvailable ? users.length : "—"}</strong></div><div className="cc-settings-summary"><span>Active application grants</span><strong>{accessAvailable ? assignments.filter(item => item.is_active).length : "—"}</strong></div><button type="button" className="cc-outline-button" onClick={() => navigate("staff")}>Manage staff &amp; access <ArrowRight size={15} /></button></section>
+              <section className="cc-panel cc-settings-card"><span className="cc-settings-card-icon"><Globe2 size={21} /></span><h2>Website &amp; product settings</h2><p>Manage public website content and software prices through their connected administration screens.</p><div className="cc-settings-actions"><button type="button" onClick={() => navigate("clients")}>Website management <ArrowRight size={15} /></button><button type="button" onClick={() => navigate("pricing")}>Product pricing <ArrowRight size={15} /></button><button type="button" onClick={() => navigate("feedback")}>Content &amp; media <ArrowRight size={15} /></button></div></section>
+              <section className="cc-panel cc-settings-card"><span className="cc-settings-card-icon"><Activity size={21} /></span><h2>Operational status</h2><p>Use the connected application registry as the source of truth. Enabled does not automatically mean production-ready.</p><div className="cc-settings-summary"><span>Readiness checks</span><strong>Required per app</strong></div><div className="cc-settings-summary"><span>Audit history</span><strong>Not connected yet</strong></div><button type="button" className="cc-outline-button" onClick={() => navigate("activity")}>Review activity log <ArrowRight size={15} /></button></section>
+            </div>
+            {accessIssue && <p className="cc-settings-note" role="status">{accessIssue}</p>}
+          </>
         )}
 
         {tab === "activity" && (
