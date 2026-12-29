@@ -32,8 +32,21 @@ const initialMetrics = [
 export default function ClinicDashboard() {
   const router = useRouter();
   const [metrics, setMetrics] = useState(initialMetrics);
+  const [todayAppointments, setTodayAppointments] = useState<Array<{id:string;appointment_at:string;status:string;reason:string|null;patients:{full_name:string;patient_number:string}|null}>>([]);
+  const [appointmentsLoading, setAppointmentsLoading] = useState(true);
+  const [appointmentsError, setAppointmentsError] = useState("");
   useEffect(() => {
     let current = true;
+    const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Kampala", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+    const part = (type: string) => parts.find(item => item.type === type)?.value || "";
+    const today = `${part("year")}-${part("month")}-${part("day")}`;
+    const nextDay = new Date(Date.parse(`${today}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
+    const from = new Date(`${today}T00:00:00+03:00`).toISOString();
+    const to = new Date(`${nextDay}T00:00:00+03:00`).toISOString();
+    fetch(`/api/clinic/appointments?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, { cache: "no-store" })
+      .then(async response => { const data = await response.json(); if (!response.ok) throw new Error(data.error || "Appointments unavailable."); if (current) setTodayAppointments(Array.isArray(data.appointments) ? data.appointments : []); })
+      .catch(error => { if (current) setAppointmentsError(error instanceof Error ? error.message : "Appointments unavailable."); })
+      .finally(() => { if (current) setAppointmentsLoading(false); });
     fetch("/api/clinic/overview", { cache: "no-store" }).then(async response => {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Metrics unavailable.");
@@ -135,12 +148,22 @@ export default function ClinicDashboard() {
               <div className="clinic-dashboard-grid">
                 <section className="clinic-panel clinic-appointments-panel">
                   <div className="clinic-panel-heading"><div><h2>Today’s appointments</h2><p>Scheduled visits and patient flow</p></div><CalendarDays size={19} /></div>
-                  <div className="clinic-empty-state">
-                    <div className="clinic-empty-icon"><CalendarDays size={24} /></div>
-                    <strong>Appointment data not connected</strong>
-                    <p>Once the clinic data layer and permissions are verified, today’s appointments will appear here.</p>
-                    <button className="clinic-text-button" onClick={() => router.push("/clinic/appointments")}>Open appointments <span>→</span></button>
-                  </div>
+                  {appointmentsLoading ? (
+                    <div className="clinic-empty-state"><div className="clinic-empty-icon"><CalendarDays size={24} /></div><strong>Loading today’s appointments…</strong><p>Retrieving appointments for this clinic workspace.</p></div>
+                  ) : appointmentsError ? (
+                    <div className="clinic-empty-state"><div className="clinic-empty-icon"><ShieldCheck size={24} /></div><strong>Appointments could not be loaded</strong><p>{appointmentsError}</p><button className="clinic-text-button" onClick={() => router.push("/clinic/appointments")}>Open appointments <span>→</span></button></div>
+                  ) : todayAppointments.length === 0 ? (
+                    <div className="clinic-empty-state"><div className="clinic-empty-icon"><CalendarDays size={24} /></div><strong>No appointments scheduled today</strong><p>Appointments created for today in this workspace will appear here.</p><button className="clinic-text-button" onClick={() => router.push("/clinic/appointments")}>Schedule appointment <span>→</span></button></div>
+                  ) : (
+                    <div className="clinic-today-appointments-list">
+                      {todayAppointments.slice(0, 5).map(appointment => <div className="clinic-today-appointment" key={appointment.id}>
+                        <div className="clinic-today-appointment-time">{new Date(appointment.appointment_at).toLocaleTimeString("en-UG", {timeZone:"Africa/Kampala",hour:"2-digit",minute:"2-digit"})}</div>
+                        <div className="clinic-today-appointment-detail"><strong>{appointment.patients?.full_name || "Patient record"}</strong><small>{appointment.reason || "General appointment"}{appointment.patients?.patient_number ? " · "+appointment.patients.patient_number : ""}</small></div>
+                        <span className={"clinic-appointment-status status-"+appointment.status}>{appointment.status.replaceAll("_"," ")}</span>
+                      </div>)}
+                      <button className="clinic-text-button" onClick={() => router.push("/clinic/appointments")}>View all appointments <span>→</span></button>
+                    </div>
+                  )}
                 </section>
 
                 <section className="clinic-panel clinic-quick-panel">
