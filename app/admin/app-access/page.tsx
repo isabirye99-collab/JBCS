@@ -29,6 +29,14 @@ const FINANCE_ROLES = [
   ["receptionist", "Receptionist"],
   ["clinician", "Clinician"],
 ] as const;
+const CLINIC_ROLES = [
+  ["admin", "Administrator"],
+  ["finance", "Finance"],
+  ["staff", "Staff"],
+  ["inventory", "Inventory"],
+  ["receptionist", "Receptionist"],
+  ["clinician", "Clinician"],
+] as const;
 const GENERAL_ROLES = [
   ["owner", "Owner"],
   ["admin", "Administrator"],
@@ -129,7 +137,7 @@ export default function ApplicationAccessPage() {
 
   const selectedApp = applications.find((app) => app.slug === appSlug);
   const selectedUser = users.find((user) => user.id === userId);
-  const roleOptions = appSlug === "crm" ? CRM_ROLES : appSlug === "finance" ? FINANCE_ROLES : GENERAL_ROLES;
+  const roleOptions = appSlug === "crm" ? CRM_ROLES : appSlug === "finance" ? FINANCE_ROLES : appSlug === "clinic" ? CLINIC_ROLES : GENERAL_ROLES;
   const userById = useMemo(() => new Map(users.map((user) => [user.id, user])), [users]);
   const accessGrantBlockedReason = !selectedUser
     ? "Select a staff account."
