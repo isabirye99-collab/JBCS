@@ -117,7 +117,7 @@ export default function ClinicLaboratoryPage() {
         <div className="clinic-content">
           <Link href="/clinic" className="clinic-back-link"><ArrowLeft size={15}/> Back to overview</Link>
           <div className="clinic-heading-row"><div><p className="clinic-eyebrow">DIAGNOSTICS</p><h1>Laboratory</h1><p className="clinic-subtitle">Create test orders, track specimens and record laboratory results.</p></div><button className="clinic-primary-button" onClick={() => { setShowForm(v => !v); setError(""); setNotice(""); }}><Plus size={17}/>{showForm ? "Close form" : "New lab order"}</button></div>
-          <div className="clinic-patient-privacy"><ShieldCheck size={19}/><div><strong>Clinical results require review</strong><p>Record only verified results. This module is in preview; do not use for patient care until access controls and migrations are approved and tested.</p></div></div>
+          <div className="clinic-patient-privacy"><ShieldCheck size={19}/><div><strong>Clinical results require review</strong><p>Enter results exactly as reported by the laboratory and ensure an authorised clinician reviews them before they are used in care decisions.</p></div></div>
           {notice && <div className="clinic-patient-notice" role="status">{notice}</div>}
           {error && <div className="clinic-patient-error" role="alert"><strong>Unable to continue</strong><span>{error}</span></div>}
           <div className="clinic-lab-stats"><div><span>Active orders</span><strong>{counts.active}</strong></div><div><span>Urgent pending</span><strong>{counts.urgent}</strong></div><div><span>Completed results</span><strong>{counts.completed}</strong></div></div>
