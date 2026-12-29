@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, useCallback, useEffect, useState } from "react";
+import ClinicBrandLogo from "@/components/clinic/ClinicBrandLogo";
 import Link from "next/link";
 import { Activity, ArrowLeft, CalendarDays, ClipboardList, LoaderCircle, Plus, Search, ShieldCheck, Stethoscope, Users } from "lucide-react";
 import "../clinic.css";
@@ -115,7 +116,7 @@ export default function ClinicConsultationsPage() {
   return (
     <main className="clinic-app clinic-consultations-app">
       <aside className="clinic-sidebar">
-        <Link className="clinic-brand clinic-brand-link" href="/clinic"><img className="clinic-brand-full-logo" src="/johden-logo.svg" alt="Johden Business Consultancy Services" /></Link>
+        <Link className="clinic-brand clinic-brand-link" href="/clinic" aria-label="Johnpaul Medical Center home"><ClinicBrandLogo className="clinic-brand-full-logo" /></Link>
         <div className="clinic-workspace-switch"><div className="clinic-workspace-avatar">JM</div><div className="clinic-workspace-label"><strong>Medical Centre</strong><small>Clinic workspace</small></div></div>
         <p className="clinic-nav-caption">WORKSPACE</p>
         <nav className="clinic-nav" aria-label="Clinic navigation">
