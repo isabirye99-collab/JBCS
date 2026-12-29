@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import ClinicBrandLogo from "@/components/clinic/ClinicBrandLogo";
 import { useRouter } from "next/navigation";
 import {
   Activity, CalendarDays, ChevronDown, ClipboardList, FileBarChart,
@@ -73,7 +74,7 @@ export default function ClinicDashboard() {
     <main className="clinic-app">
       <aside className={`clinic-sidebar ${mobileNavOpen ? "clinic-sidebar-open" : ""}`}>
         <div className="clinic-brand">
-          <a className="clinic-brand-full-logo" href="/clinic" aria-label="Johden Clinic home"><img src="/johden-logo.svg" alt="Johden Business Consultancy Services" /></a>
+          <a className="clinic-brand-full-logo" href="/clinic" aria-label="Johnpaul Medical Center home"><ClinicBrandLogo className="clinic-brand-full-logo" /></a>
           <button className="clinic-icon-button clinic-mobile-close" onClick={() => setMobileNavOpen(false)} aria-label="Close navigation"><X size={18} /></button>
         </div>
 
