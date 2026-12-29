@@ -27,6 +27,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: ctx.error }, { status: ctx.status });
   }
 
+  if (!["owner", "admin", "finance", "staff"].includes(ctx.role)) {
+    return NextResponse.json({ error: "Your clinic role does not allow payment receipt entry." }, { status: 403 });
+  }
   let body: Record<string, unknown>;
   try {
     const value = await request.json();
