@@ -2,7 +2,8 @@
 import {type FormEvent,useCallback,useEffect,useState} from "react";
 import {Activity,ArrowLeft,AlertTriangle,Boxes,LoaderCircle,Plus,RefreshCw,Search,ShieldCheck,Syringe,X} from "lucide-react";
 import Link from "next/link";
-import "../clinic.css";import "./pharmacy.css";
+import "../clinic.css";
+import ClinicLogoutButton from "@/components/clinic/ClinicLogoutButton";import "./pharmacy.css";
 type Item={id:string;item_name:string;sku:string|null;batch_number:string|null;expiry_date:string|null;unit:string;quantity_on_hand:number;reorder_level:number;unit_price:number;currency:string};
 type Patient={id:string;full_name:string;patient_number:string};
 type Tx={id:string;item_id:string;patient_id:string|null;transaction_type:string;quantity:number;reference:string|null;created_at:string;clinic_pharmacy_items?:{item_name:string;unit:string}|null;patients?:{full_name:string;patient_number:string}|null};
@@ -26,7 +27,9 @@ export default function ClinicPharmacyPage(){
           <Link className="clinic-nav-item" href="/clinic/billing"><span className="clinic-nav-glyph" aria-hidden="true">¤</span><span>Billing & Receipts</span></Link>
           <Link className="clinic-nav-item" href="/clinic/reports"><span className="clinic-nav-glyph" aria-hidden="true">▤</span><span>Reports</span></Link>
           <Link className="clinic-nav-item" href="/clinic/settings"><span className="clinic-nav-glyph" aria-hidden="true">⚙</span><span>Settings</span></Link>
-        </nav><div className="clinic-sidebar-bottom"><div className="clinic-secure-icon"><ShieldCheck size={18}/></div><div><strong>Patient privacy matters</strong><small>Access controlled by JBCS</small></div></div></aside>
+        </nav><div className="clinic-sidebar-bottom"><div className="clinic-secure-icon"><ShieldCheck size={18}/></div><div><strong>Patient privacy matters</strong><small>Access controlled by JBCS</small></div></div>
+        <ClinicLogoutButton />
+      </aside>
  <section className="clinic-main"><header className="clinic-topbar"><div className="clinic-breadcrumb"><span>Clinic</span><b>/</b><strong>Pharmacy & Stock</strong></div><div className="clinic-top-actions"><div className="clinic-profile"><div className="clinic-profile-avatar">JM</div><div><strong>Clinic workspace</strong><small>Inventory and dispensing</small></div></div></div></header><div className="clinic-content"><Link href="/clinic" className="clinic-back-link"><ArrowLeft size={15}/> Back to overview</Link>
  <div className="clinic-heading-row"><div><p className="clinic-eyebrow">MEDICINES & INVENTORY</p><h1>Pharmacy & stock</h1><p className="clinic-subtitle">Manage medicine catalogue, stock movements, expiry and patient dispensing.</p></div><div className="pharmacy-actions"><button className="clinic-secondary-button" onClick={()=>void load(q)}><RefreshCw size={15}/> Refresh</button><button className="clinic-primary-button" onClick={()=>setMode(mode==="item"?null:"item")}><Plus size={16}/> Add item</button></div></div>
  <div className="clinic-patient-privacy"><ShieldCheck size={19}/><div><strong>Workspace-scoped inventory and audit trail</strong><p>Stock receipts and dispensing are transaction-logged. This module is preview-only until the staged database migration and access tests are approved.</p></div></div>
