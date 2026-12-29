@@ -1,1 +1,19 @@
 .clinic-reports-app .clinic-report-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:18px 0}.clinic-reports-app .clinic-panel{margin-bottom:18px}.clinic-reports-app .clinic-report-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.clinic-reports-app .clinic-report-links a{display:flex;align-items:center;gap:12px;border:1px solid #ebe7ec;border-radius:10px;padding:14px;color:#403941;text-decoration:none;background:#fff}.clinic-reports-app .clinic-report-links a>svg{color:#d7192d;flex-shrink:0}.clinic-reports-app .clinic-report-links a span{flex:1}.clinic-reports-app .clinic-report-links strong,.clinic-reports-app .clinic-report-links small{display:block}.clinic-reports-app .clinic-report-links strong{font-size:12px}.clinic-reports-app .clinic-report-links small{font-size:10px;color:#827984;margin-top:4px}.clinic-reports-app .clinic-report-links b{color:#d7192d}.clinic-reports-app .clinic-report-updated{font-size:10px;color:#8b838c;margin:14px 0 0}@media(max-width:900px){.clinic-reports-app .clinic-report-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:620px){.clinic-reports-app .clinic-report-grid,.clinic-reports-app .clinic-report-links{grid-template-columns:1fr}.clinic-reports-app .clinic-heading-row{align-items:flex-start;flex-direction:column}}
+.clinic-reports-app .clinic-finance-panel{border-top:3px solid #d7192d}
+.clinic-reports-app .clinic-finance-filters{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:14px 0 20px}
+.clinic-reports-app .clinic-finance-filters .clinic-field{min-width:180px;max-width:230px;flex:1}
+.clinic-reports-app .clinic-finance-filters .clinic-primary-button{min-height:40px}
+.clinic-reports-app .clinic-finance-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0 24px}
+.clinic-reports-app .clinic-finance-cards article{border:1px solid #ebe7ec;background:#fff;border-radius:12px;padding:16px;min-width:0}
+.clinic-reports-app .clinic-finance-cards article>span{display:block;font-size:12px;color:#6f6670;font-weight:600}
+.clinic-reports-app .clinic-finance-cards article>strong{display:block;font-size:clamp(16px,1.5vw,22px);line-height:1.35;margin:10px 0;color:#29242b;overflow-wrap:anywhere}
+.clinic-reports-app .clinic-finance-cards article>small{display:block;font-size:10px;line-height:1.5;color:#817983}
+.clinic-reports-app .clinic-finance-subheading{margin-top:22px;padding-top:16px;border-top:1px solid #eee9ee}
+.clinic-reports-app .clinic-finance-subheading h3{font-size:15px;margin:0}
+.clinic-reports-app .clinic-finance-note{margin-top:16px}
+.clinic-reports-app .clinic-expense-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 24px}
+.clinic-reports-app .clinic-expense-form .clinic-field-wide{grid-column:span 2}
+.clinic-reports-app .clinic-expense-form .clinic-form-actions{grid-column:1/-1;display:flex;justify-content:flex-end}
+.clinic-reports-app .clinic-patient-success{background:#edf8f1;color:#237344;border:1px solid #d3ecdc;border-radius:8px;padding:10px 12px;font-size:12px;margin:12px 0}
+@media(max-width:900px){.clinic-reports-app .clinic-finance-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.clinic-reports-app .clinic-expense-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.clinic-reports-app .clinic-finance-cards,.clinic-reports-app .clinic-expense-form{grid-template-columns:1fr}.clinic-reports-app .clinic-expense-form .clinic-field-wide{grid-column:auto}.clinic-reports-app .clinic-finance-filters{align-items:stretch;flex-direction:column}.clinic-reports-app .clinic-finance-filters .clinic-field{max-width:none}}
