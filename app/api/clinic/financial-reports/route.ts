@@ -12,7 +12,7 @@ export async function GET(request:Request){
   return fetch(u,{headers:h(ctx.serviceKey),cache:"no-store"});
  };
  const specs=[
-  make("clinic_pharmacy_items","id,item_name,unit,quantity_on_hand,unit_price,cost_price,currency,is_active","created_at","item_name.asc","1000"),
+  make("clinic_pharmacy_items","id,item_name,unit,quantity_on_hand,unit_price,cost_price,currency,is_active","","item_name.asc","1000"),
   make("clinic_pharmacy_transactions","id,item_id,patient_id,transaction_type,quantity,unit_price,currency,cost_price_snapshot,payment_method,payment_status,created_at,clinic_pharmacy_items(item_name,unit)","created_at","created_at.desc"),
   make("clinic_expenses","id,expense_date,category,description,amount,currency,payment_method,reference","expense_date","expense_date.desc"),
   make("clinic_charges","id,charge_date,description,quantity,unit_price,currency,status,created_at","charge_date","charge_date.desc"),
