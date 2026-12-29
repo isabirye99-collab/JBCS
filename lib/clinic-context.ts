@@ -138,10 +138,11 @@ export async function getClinicContext() {
     (!subscription.current_period_ends_at ||
       new Date(subscription.current_period_ends_at).getTime() > now);
 
-  // Workspace owners can complete setup without a subscription; feature entitlements
-  // and production-readiness checks must still be enforced separately.
+  // Workspace owners and verified JBCS platform administrators can enter setup mode
+  // without an active subscription. Platform-admin status does not bypass the active
+  // workspace membership check above or replace app-specific data permissions.
   const setupMode = !trialValid && !paidValid;
-  if (setupMode && membership.role !== "owner") {
+  if (setupMode && membership.role !== "owner" && !isPlatformAdmin) {
     return { error: "The clinic workspace subscription is not active. Contact Johden support.", status: 402 as const };
   }
 
