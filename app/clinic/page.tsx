@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import ClinicBrandLogo from "@/components/clinic/ClinicBrandLogo";
 import { useRouter } from "next/navigation";
 import {
   Activity, CalendarDays, ChevronDown, ClipboardList, FileBarChart,
@@ -16,8 +17,8 @@ const navigation = [
   { label: "Appointments", icon: CalendarDays },
   { label: "Consultations", icon: Stethoscope },
   { label: "Laboratory", icon: FlaskConical },
-  { label: "Pharmacy & Stock", icon: Pill },
-  { label: "Billing & Receipts", icon: Wallet },
+  { label: "Pharmacy", icon: Pill },
+  { label: "Finance", icon: Wallet },
   { label: "Reports", icon: FileBarChart },
   { label: "Settings", icon: Settings2 },
 ];
@@ -73,7 +74,7 @@ export default function ClinicDashboard() {
     <main className="clinic-app">
       <aside className={`clinic-sidebar ${mobileNavOpen ? "clinic-sidebar-open" : ""}`}>
         <div className="clinic-brand">
-          <a className="clinic-brand-full-logo" href="/clinic" aria-label="Johden Clinic home"><img src="/johden-logo.svg" alt="Johden Business Consultancy Services" /></a>
+          <a className="clinic-brand clinic-brand-link" href="/clinic" aria-label="Johnpaul Medical Center home"><ClinicBrandLogo className="clinic-brand-full-logo" /></a>
           <button className="clinic-icon-button clinic-mobile-close" onClick={() => setMobileNavOpen(false)} aria-label="Close navigation"><X size={18} /></button>
         </div>
 
@@ -85,12 +86,11 @@ export default function ClinicDashboard() {
 
         <p className="clinic-nav-caption">WORKSPACE</p>
         <nav className="clinic-nav" aria-label="Clinic navigation">
-          {navigation.map(({ label, icon: Icon }) => (
-            <button key={label} className={`clinic-nav-item ${active === label ? "active" : ""}`} onClick={() => { const destinations: Record<string, string> = { Patients: "/clinic/patients", Appointments: "/clinic/appointments", Consultations: "/clinic/consultations", Laboratory: "/clinic/laboratory", "Pharmacy & Stock": "/clinic/pharmacy", "Billing & Receipts": "/clinic/billing", Reports: "/clinic/reports", Settings: "/clinic/settings" }; setMobileNavOpen(false); const destination = destinations[label]; if (destination) { router.push(destination); return; } setActive(label); }}>
-              <Icon size={18} strokeWidth={1.8} /><span>{label}</span>
-              {label === "Appointments" && <span className="clinic-nav-dot" />}
-            </button>
-          ))}
+          {navigation.map(({ label, icon: Icon }) => {
+            if (label === "Pharmacy") return <details className="clinic-nav-group" key={label}><summary className={`clinic-nav-item ${active === label ? "active" : ""}`}><Icon size={18} strokeWidth={1.8}/><span>{label}</span><ChevronDown size={14} className="clinic-nav-chevron"/></summary><div className="clinic-nav-submenu"><a href="/clinic/pharmacy#catalogue" onClick={() => setMobileNavOpen(false)}>Medical Catalogue</a><a href="/clinic/pharmacy#stock" onClick={() => setMobileNavOpen(false)}>Stock Management</a></div></details>;
+            if (label === "Finance") return <details className="clinic-nav-group" key={label}><summary className={`clinic-nav-item ${active === label ? "active" : ""}`}><Icon size={18} strokeWidth={1.8}/><span>{label}</span><ChevronDown size={14} className="clinic-nav-chevron"/></summary><div className="clinic-nav-submenu"><a href="/clinic/billing#patient-charges" onClick={() => setMobileNavOpen(false)}>Patient Charges</a><a href="/clinic/billing#receipt-register" onClick={() => setMobileNavOpen(false)}>Receipt Register</a><a href="/clinic/pharmacy#stock" onClick={() => setMobileNavOpen(false)}>Medicine Stock Receipts</a><a href="/clinic/finance#expenses" onClick={() => setMobileNavOpen(false)}>Expenses</a><a href="/clinic/finance#profit-loss" onClick={() => setMobileNavOpen(false)}>Profit & Loss</a><a href="/clinic/reports" onClick={() => setMobileNavOpen(false)}>Financial Reports</a></div></details>;
+            return <button key={label} className={`clinic-nav-item ${active === label ? "active" : ""}`} onClick={() => { const destinations: Record<string, string> = { Patients: "/clinic/patients", Appointments: "/clinic/appointments", Consultations: "/clinic/consultations", Laboratory: "/clinic/laboratory", Reports: "/clinic/reports", Settings: "/clinic/settings" }; setMobileNavOpen(false); const destination = destinations[label]; if (destination) { router.push(destination); return; } setActive(label); }}><Icon size={18} strokeWidth={1.8}/><span>{label}</span>{label === "Appointments" && <span className="clinic-nav-dot"/>}</button>;
+          })}
         </nav>
 
         <div className="clinic-sidebar-bottom">
@@ -126,13 +126,6 @@ export default function ClinicDashboard() {
             <button className="clinic-primary-button" onClick={() => router.push("/clinic/patients")}><Plus size={17} /> Register patient</button>
           </div>
 
-          <div className="clinic-setup-banner">
-            <div className="clinic-setup-symbol"><ShieldCheck size={21} /></div>
-            <div className="clinic-setup-copy">
-              <strong>Clinic workspace</strong>
-              <p>Use the clinic modules below to manage records. Access is restricted by your clinic role and workspace.</p>
-            </div>
-          </div>
 
           {active === "Overview" ? (
             <>

@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, useCallback, useEffect, useState } from "react";
+import ClinicBrandLogo from "@/components/clinic/ClinicBrandLogo";
 import Link from "next/link";
 import { Activity, ArrowLeft, CalendarDays, ChevronDown, Clock3, LoaderCircle, Plus, Search, ShieldCheck, Stethoscope, Users, X } from "lucide-react";
 import "../clinic.css";
@@ -125,7 +126,7 @@ export default function ClinicAppointmentsPage() {
   return (
     <main className="clinic-app clinic-appointments-app">
       <aside className="clinic-sidebar">
-        <Link className="clinic-brand clinic-brand-link" href="/clinic"><img className="clinic-brand-full-logo" src="/johden-logo.svg" alt="Johden Business Consultancy Services" /></Link>
+        <Link className="clinic-brand clinic-brand-link" href="/clinic" aria-label="Johnpaul Medical Center home"><ClinicBrandLogo className="clinic-brand-full-logo" /></Link>
         <div className="clinic-workspace-switch"><div className="clinic-workspace-avatar">JM</div><div className="clinic-workspace-label"><strong>Medical Centre</strong><small>Clinic workspace</small></div><ChevronDown size={15} /></div>
         <p className="clinic-nav-caption">WORKSPACE</p>
         <nav className="clinic-nav" aria-label="Clinic navigation">
@@ -134,8 +135,8 @@ export default function ClinicAppointmentsPage() {
           <Link className="clinic-nav-item active" href="/clinic/appointments"><span className="clinic-nav-glyph" aria-hidden="true">▦</span><span>Appointments</span></Link>
           <Link className="clinic-nav-item" href="/clinic/consultations"><span className="clinic-nav-glyph" aria-hidden="true">✚</span><span>Consultations</span></Link>
           <Link className="clinic-nav-item" href="/clinic/laboratory"><span className="clinic-nav-glyph" aria-hidden="true">⚗</span><span>Laboratory</span></Link>
-          <Link className="clinic-nav-item" href="/clinic/pharmacy"><span className="clinic-nav-glyph" aria-hidden="true">✚</span><span>Pharmacy & Stock</span></Link>
-          <Link className="clinic-nav-item" href="/clinic/billing"><span className="clinic-nav-glyph" aria-hidden="true">¤</span><span>Billing & Receipts</span></Link>
+          <details className="clinic-nav-group"><summary className="clinic-nav-item"><span className="clinic-nav-glyph" aria-hidden="true">✚</span><span>Pharmacy</span><span className="clinic-nav-chevron">⌄</span></summary><div className="clinic-nav-submenu"><Link href="/clinic/pharmacy#catalogue">Medical Catalogue</Link><Link href="/clinic/pharmacy#stock">Stock Management</Link></div></details>
+          <details className="clinic-nav-group"><summary className="clinic-nav-item"><span className="clinic-nav-glyph" aria-hidden="true">¤</span><span>Finance</span><span className="clinic-nav-chevron">⌄</span></summary><div className="clinic-nav-submenu"><Link href="/clinic/billing#patient-charges">Patient Charges</Link><Link href="/clinic/billing#receipt-register">Receipt Register</Link><Link href="/clinic/pharmacy#stock">Medicine Stock Receipts</Link><Link href="/clinic/finance#expenses">Expenses</Link><Link href="/clinic/finance#profit-loss">Profit & Loss</Link><Link href="/clinic/reports">Financial Reports</Link></div></details>
           <Link className="clinic-nav-item" href="/clinic/reports"><span className="clinic-nav-glyph" aria-hidden="true">▤</span><span>Reports</span></Link>
           <Link className="clinic-nav-item" href="/clinic/settings"><span className="clinic-nav-glyph" aria-hidden="true">⚙</span><span>Settings</span></Link>
         </nav>
@@ -149,7 +150,6 @@ export default function ClinicAppointmentsPage() {
         <div className="clinic-content">
           <Link href="/clinic" className="clinic-back-link"><ArrowLeft size={15} /> Back to overview</Link>
           <div className="clinic-heading-row clinic-appointments-heading"><div><p className="clinic-eyebrow">SCHEDULING & PATIENT FLOW</p><h1>Appointments</h1><p className="clinic-subtitle">Book visits, find upcoming appointments and keep visit status up to date.</p></div><button className="clinic-primary-button" onClick={() => { setShowForm(v => !v); setError(""); setNotice(""); }}><Plus size={17} /> {showForm ? "Close form" : "Book appointment"}</button></div>
-          <div className="clinic-patient-privacy clinic-appointment-privacy"><ShieldCheck size={19} /><div><strong>Clinic workspace restricted</strong><p>Appointments can only be created for patients registered in the authorised clinic workspace.</p></div></div>
           {notice && <div className="clinic-patient-notice" role="status">{notice}</div>}
           {error && <div className="clinic-patient-error" role="alert"><strong>Unable to continue</strong><span>{error}</span></div>}
 
@@ -169,7 +169,7 @@ export default function ClinicAppointmentsPage() {
                appointments.length === 0 ? <tr><td colSpan={4} className="clinic-patient-table-state"><span className="clinic-patient-empty-icon"><CalendarDays size={23} /></span><strong>No appointments found</strong><small>Book an appointment once a patient has been registered.</small></td></tr> :
                appointments.map(item => <tr key={item.id}><td><div className="clinic-patient-name-cell"><span className="clinic-patient-avatar"><Users size={15} /></span><span><strong>{item.patients?.full_name || "Patient record"}</strong><small>{item.patients?.patient_number || "Patient number unavailable"}</small></span></div></td><td><span className="clinic-appointment-time"><Clock3 size={14} />{dateTime(item.appointment_at)}</span></td><td>{item.reason || "General visit"}</td><td><select aria-label={`Status for ${item.patients?.full_name || "appointment"}`} className={`clinic-appointment-status status-${item.status}`} value={item.status} onChange={e => void changeStatus(item.id, e.target.value)}>{statusOptions.map(status => <option key={status} value={status}>{statusLabels[status]}</option>)}</select></td></tr>)}
             </tbody></table></div>
-            <div className="clinic-patient-list-footer"><span>{loading ? "Loading…" : `Showing ${appointments.length} appointment${appointments.length === 1 ? "" : "s"} (up to 200)`}</span><span>Clinic records · Workspace restricted</span></div>
+            <div className="clinic-patient-list-footer"><span>{loading ? "Loading…" : `Showing ${appointments.length} appointment${appointments.length === 1 ? "" : "s"} (up to 200)`}</span><span>Clinic appointment register</span></div>
           </section>
           <footer className="clinic-footer"><span>Johden Clinic Management</span><span>Appointment information is confidential</span></footer>
         </div>
