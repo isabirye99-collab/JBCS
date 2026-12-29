@@ -124,7 +124,7 @@ export default function ClinicAppointmentsPage() {
   return (
     <main className="clinic-app clinic-appointments-app">
       <aside className="clinic-sidebar">
-        <Link className="clinic-brand clinic-brand-link" href="/clinic"><div className="clinic-brand-mark clinic-brand-logo"><img src="/johden-logo.svg" alt="Johden" /></div><div><strong>JOHDEN <span>CLINIC</span></strong><small>CLINIC MANAGEMENT</small></div></Link>
+        <Link className="clinic-brand clinic-brand-link" href="/clinic"><img className="clinic-brand-full-logo" src="/johden-logo.svg" alt="Johden Business Consultancy Services" /></Link>
         <div className="clinic-workspace-switch"><div className="clinic-workspace-avatar">JM</div><div className="clinic-workspace-label"><strong>Medical Centre</strong><small>Clinic workspace</small></div><ChevronDown size={15} /></div>
         <p className="clinic-nav-caption">WORKSPACE</p>
         <nav className="clinic-nav" aria-label="Clinic navigation">
