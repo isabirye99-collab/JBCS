@@ -16,8 +16,8 @@ const navigation = [
   { label: "Appointments", icon: CalendarDays },
   { label: "Consultations", icon: Stethoscope },
   { label: "Laboratory", icon: FlaskConical },
-  { label: "Pharmacy & Stock", icon: Pill },
-  { label: "Billing & Receipts", icon: Wallet },
+  { label: "Pharmacy", icon: Pill },
+  { label: "Finance", icon: Wallet },
   { label: "Reports", icon: FileBarChart },
   { label: "Settings", icon: Settings2 },
 ];
@@ -86,7 +86,7 @@ export default function ClinicDashboard() {
         <p className="clinic-nav-caption">WORKSPACE</p>
         <nav className="clinic-nav" aria-label="Clinic navigation">
           {navigation.map(({ label, icon: Icon }) => (
-            <button key={label} className={`clinic-nav-item ${active === label ? "active" : ""}`} onClick={() => { const destinations: Record<string, string> = { Patients: "/clinic/patients", Appointments: "/clinic/appointments", Consultations: "/clinic/consultations", Laboratory: "/clinic/laboratory", "Pharmacy & Stock": "/clinic/pharmacy", "Billing & Receipts": "/clinic/billing", Reports: "/clinic/reports", Settings: "/clinic/settings" }; setMobileNavOpen(false); const destination = destinations[label]; if (destination) { router.push(destination); return; } setActive(label); }}>
+            <button key={label} className={`clinic-nav-item ${active === label ? "active" : ""}`} onClick={() => { const destinations: Record<string, string> = { Patients: "/clinic/patients", Appointments: "/clinic/appointments", Consultations: "/clinic/consultations", Laboratory: "/clinic/laboratory", Pharmacy: "/clinic/pharmacy", Finance: "/clinic/finance", Reports: "/clinic/reports", Settings: "/clinic/settings" }; setMobileNavOpen(false); const destination = destinations[label]; if (destination) { router.push(destination); return; } setActive(label); }}>
               <Icon size={18} strokeWidth={1.8} /><span>{label}</span>
               {label === "Appointments" && <span className="clinic-nav-dot" />}
             </button>
@@ -126,13 +126,6 @@ export default function ClinicDashboard() {
             <button className="clinic-primary-button" onClick={() => router.push("/clinic/patients")}><Plus size={17} /> Register patient</button>
           </div>
 
-          <div className="clinic-setup-banner">
-            <div className="clinic-setup-symbol"><ShieldCheck size={21} /></div>
-            <div className="clinic-setup-copy">
-              <strong>Clinic workspace</strong>
-              <p>Use the clinic modules below to manage records. Access is restricted by your clinic role and workspace.</p>
-            </div>
-          </div>
 
           {active === "Overview" ? (
             <>
