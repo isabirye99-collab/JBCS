@@ -95,6 +95,10 @@ export async function PATCH(request: Request) {
     body = parsed;
   } catch { return NextResponse.json({ error: "Submit a valid laboratory update." }, { status: 400 }); }
 
+  if (!["owner", "admin", "clinician", "staff"].includes(ctx.role)) {
+    return NextResponse.json({ error: "Your clinic role does not allow laboratory order updates." }, { status: 403 });
+  }
+
   const id = clean(body.id, 50);
   const status = clean(body.status, 20);
   const resultValue = clean(body.result_value, 3000);
