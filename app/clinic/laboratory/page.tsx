@@ -4,6 +4,7 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Activity, ArrowLeft, ClipboardList, FlaskConical, LoaderCircle, Plus, Search, ShieldCheck, Users } from "lucide-react";
 import "../clinic.css";
+import ClinicLogoutButton from "@/components/clinic/ClinicLogoutButton";
 import "./laboratory.css";
 
 type Patient = { id: string; patient_number: string; full_name: string };
@@ -108,6 +109,8 @@ export default function ClinicLaboratoryPage() {
           <Link className="clinic-nav-item" href="/clinic/settings"><span className="clinic-nav-glyph" aria-hidden="true">⚙</span><span>Settings</span></Link>
         </nav>
         <div className="clinic-sidebar-bottom"><div className="clinic-secure-icon"><ShieldCheck size={18}/></div><div><strong>Patient privacy matters</strong><small>Access controlled by JBCS</small></div></div>
+        <ClinicLogoutButton />
+      
       </aside>
       <section className="clinic-main">
         <header className="clinic-topbar"><div className="clinic-breadcrumb"><span>Clinic</span><b>/</b><strong>Laboratory</strong></div><div className="clinic-profile"><div className="clinic-profile-avatar">JM</div><div><strong>Clinic workspace</strong><small>Laboratory services</small></div></div></header>
