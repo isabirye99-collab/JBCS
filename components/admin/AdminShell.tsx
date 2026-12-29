@@ -10,6 +10,7 @@ import {
   BadgeDollarSign,
   ChevronRight,
   CircleHelp,
+  CreditCard,
   FileImage,
   Globe2,
   LayoutDashboard,
@@ -26,6 +27,7 @@ export type AdminSection =
   | "staff"
   | "applications"
   | "pricing"
+  | "subscriptions"
   | "clients"
   | "feedback"
   | "settings"
@@ -47,6 +49,7 @@ const NAV_ITEMS: Array<{
   { section: "staff", label: "Staff & Access", description: "Staff accounts and permissions", icon: Users },
   { section: "applications", label: "Applications", description: "Registered business applications", icon: AppWindow },
   { section: "pricing", label: "Pricing", description: "Public software and service pricing", icon: BadgeDollarSign },
+  { section: "subscriptions", label: "Subscriptions & Payments", description: "Verify payments and activate clinic subscriptions", icon: CreditCard },
   { section: "clients", label: "Website Management", description: "Client directory and website content", icon: Globe2 },
   { section: "feedback", label: "Content & Media", description: "Customer feedback and public content", icon: FileImage },
   { section: "settings", label: "Settings", description: "Platform settings", icon: Settings },
@@ -68,6 +71,10 @@ export default function AdminShell({ activeSection, onNavigate, children }: Admi
   function navigate(section: AdminSection) {
     setQuery("");
     setPopover(null);
+    if (section === "subscriptions") {
+      window.location.assign("/admin/subscriptions");
+      return;
+    }
     onNavigate(section);
   }
 
