@@ -4,6 +4,7 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { Activity, ArrowLeft, CalendarDays, ChevronRight, LoaderCircle, Plus, Search, ShieldCheck, UserRound, Users, X } from "lucide-react";
 import Link from "next/link";
 import "../clinic.css";
+import ClinicLogoutButton from "@/components/clinic/ClinicLogoutButton";
 import "./patients.css";
 
 type Patient = {
@@ -114,6 +115,8 @@ export default function ClinicPatientsPage() {
           <Link className="clinic-nav-item" href="/clinic/settings"><span className="clinic-nav-glyph" aria-hidden="true">⚙</span><span>Settings</span></Link>
         </nav>
         <div className="clinic-sidebar-bottom"><div className="clinic-secure-icon"><ShieldCheck size={18} /></div><div><strong>Patient privacy matters</strong><small>Access controlled by JBCS</small></div></div>
+        <ClinicLogoutButton />
+      
       </aside>
 
       <section className="clinic-main">
