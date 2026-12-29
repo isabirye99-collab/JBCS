@@ -1,5 +1,6 @@
 "use client";
 import {type FormEvent,useCallback,useEffect,useState} from "react";
+import ClinicBrandLogo from "@/components/clinic/ClinicBrandLogo";
 import {Activity,ArrowLeft,FileText,LoaderCircle,Plus,Receipt,RefreshCw,Search,ShieldCheck,Wallet,X} from "lucide-react";
 import Link from "next/link";
 import "../clinic.css";
@@ -18,7 +19,7 @@ export default function ClinicBillingPage(){
  const openCharges=charges.filter(c=>!["paid","void"].includes(c.status));
  const fmt=(v:number,c:string)=>new Intl.NumberFormat("en-UG",{style:"currency",currency:c,maximumFractionDigits:2}).format(Number(v)||0);
  const selectedCharges=charges.filter(c=>c.patient_id===payment.patient_id&&!["paid","void"].includes(c.status));
- return <main className="clinic-app clinic-billing-app"><aside className="clinic-sidebar"><Link className="clinic-brand clinic-brand-link" href="/clinic"><img className="clinic-brand-full-logo" src="/johden-logo.svg" alt="Johden Business Consultancy Services" /></Link><div className="clinic-workspace-switch"><div className="clinic-workspace-avatar">JM</div><div className="clinic-workspace-label"><strong>Medical Centre</strong><small>Clinic workspace</small></div></div><p className="clinic-nav-caption">WORKSPACE</p>
+ return <main className="clinic-app clinic-billing-app"><aside className="clinic-sidebar"><Link className="clinic-brand clinic-brand-link" href="/clinic" aria-label="Johnpaul Medical Center home"><ClinicBrandLogo className="clinic-brand-full-logo" /></Link><div className="clinic-workspace-switch"><div className="clinic-workspace-avatar">JM</div><div className="clinic-workspace-label"><strong>Medical Centre</strong><small>Clinic workspace</small></div></div><p className="clinic-nav-caption">WORKSPACE</p>
         <nav className="clinic-nav" aria-label="Clinic navigation">
           <Link className="clinic-nav-item" href="/clinic"><span className="clinic-nav-glyph" aria-hidden="true">◫</span><span>Overview</span></Link>
           <Link className="clinic-nav-item" href="/clinic/patients"><span className="clinic-nav-glyph" aria-hidden="true">♙</span><span>Patients</span></Link>
