@@ -7,8 +7,15 @@ export async function GET(request:Request){
  const p=new URL(request.url).searchParams,from=p.get("from")||"",to=p.get("to")||"";
  const make=(table:string,select:string,dateColumn:string,order:string,limit="2000")=>{
   const u=new URL(`${ctx.url}/rest/v1/${table}`);u.searchParams.set("workspace_id",`eq.${ctx.workspaceId}`);u.searchParams.set("select",select);u.searchParams.set("order",order);u.searchParams.set("limit",limit);
-  if(/^\d{4}-\d{2}-\d{2}$/.test(from))u.searchParams.set(dateColumn,`gte.${from}`);
-  if(/^\d{4}-\d{2}-\d{2}$/.test(to))u.searchParams.set("and",`(${dateColumn}.lte.${to})`);
+  if(dateColumn && /^\d{4}-\d{2}-\d{2}$/.test(from)){
+   const isTimestamp=dateColumn==="created_at"||dateColumn==="receipt_date";
+   u.searchParams.set(dateColumn,`gte.${isTimestamp?from+"T00:00:00+03:00":from}`);
+  }
+  if(dateColumn && /^\d{4}-\d{2}-\d{2}$/.test(to)){
+   const isTimestamp=dateColumn==="created_at"||dateColumn==="receipt_date";
+   if(isTimestamp){const d=new Date(to+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+1);const next=d.toISOString().slice(0,10);u.searchParams.set("and",`(${dateColumn}.lt.${next}T00:00:00+03:00)`);}
+   else u.searchParams.set("and",`(${dateColumn}.lte.${to})`);
+  }
   return fetch(u,{headers:h(ctx.serviceKey),cache:"no-store"});
  };
  const specs=[
