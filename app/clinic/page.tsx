@@ -112,9 +112,9 @@ export default function ClinicDashboard() {
             <div className="clinic-setup-symbol"><ShieldCheck size={21} /></div>
             <div className="clinic-setup-copy">
               <strong>Initial setup workspace</strong>
-              <p>Patient, appointment, consultation, laboratory, pharmacy and billing workflows are being built on this feature branch. Database migrations and role-based access checks remain staged for review; do not use real patient data until schema review, security tests and end-to-end checks are approved.</p>
+              <p>The Clinic database integrations are installed. Staff access, patient and appointment workflows, workspace isolation and end-to-end security checks still need verification. Do not use real patient data until these checks are completed.</p>
             </div>
-            <span className="clinic-setup-status">PREVIEW ONLY</span>
+            <span className="clinic-setup-status">SETUP IN PROGRESS</span>
           </div>
 
           {active === "Overview" ? (
@@ -171,7 +171,7 @@ export default function ClinicDashboard() {
             </section>
           )}
 
-          <footer className="clinic-footer"><span>Johden Clinic Management</span><span>Secure by design · Preview environment</span></footer>
+          <footer className="clinic-footer"><span>Johden Clinic Management</span><span>Secure by design · Setup verification in progress</span></footer>
         </div>
       </section>
     </main>
