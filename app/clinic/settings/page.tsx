@@ -105,7 +105,7 @@ export default function ClinicSettingsPage() {
           <section className="clinic-panel clinic-logo-settings">
             <div className="clinic-panel-heading"><div><h2>Medical centre branding</h2><p>Upload the Johnpaul Medical Center logo to replace the placeholder across Clinic pages.</p></div><ImagePlus size={20}/></div>
             <div className="clinic-logo-editor">
-              <div className="clinic-logo-preview" aria-label="Logo preview">{logo ? <img src={logo} alt="Uploaded Johnpaul Medical Center logo preview"/> : <span>JM</span>}</div>
+              <div className="clinic-logo-preview-column"><span className="clinic-logo-preview-caption">UPLOAD PREVIEW</span><div className="clinic-logo-preview" aria-label="Logo preview">{logo ? <img src={logo} alt="Uploaded Johnpaul Medical Center logo preview"/> : <span>JM</span>}</div></div>
               <div className="clinic-logo-controls">
                 <strong>{logo ? "Custom logo selected" : "No logo uploaded yet"}</strong>
                 <p>Use a clear PNG, JPG or WebP image, up to 2 MB. A transparent PNG is recommended.</p>
