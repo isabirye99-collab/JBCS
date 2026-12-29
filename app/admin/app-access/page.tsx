@@ -131,6 +131,7 @@ export default function ApplicationAccessPage() {
   const [inviteName, setInviteName] = useState("");
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviting, setInviting] = useState(false);
+  const [resettingUserId, setResettingUserId] = useState<string | null>(null);
   const [activeSection, setActiveSection] = useState<AdminSection>("staff");
   const [readinessChecks, setReadinessChecks] = useState<Record<string, ReadinessChecks>>({});
   const [readinessSavingSlug, setReadinessSavingSlug] = useState<string | null>(null);
@@ -254,6 +255,36 @@ export default function ApplicationAccessPage() {
       setError(e instanceof Error ? e.message : "Could not send the staff invitation.");
     } finally {
       setInviting(false);
+    }
+  }
+
+
+  async function sendPasswordReset(user: StaffUser) {
+    if (!user.email || !user.email_confirmed_at) {
+      setError("This staff account must have a confirmed email address before a password reset can be sent.");
+      return;
+    }
+    if (!window.confirm("Send a secure password-reset link to " + user.email + "? The link will let them choose a new password for their JBCS account.")) return;
+    setError("");
+    setNotice("");
+    setResettingUserId(user.id);
+    try {
+      const response = await fetch("/api/admin/staff/reset-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_id: user.id }),
+      });
+      if (isAdminLoginResponse(response)) {
+        router.replace("/admin/login");
+        return;
+      }
+      const data = await readApiJson(response);
+      if (!response.ok) throw new Error(data.error || "Could not send the password-reset email.");
+      setNotice(data.message || ("A password-reset link was sent to " + user.email + "."));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not send the password-reset email.");
+    } finally {
+      setResettingUserId(null);
     }
   }
 
@@ -439,21 +470,32 @@ export default function ApplicationAccessPage() {
                           </small>
                           <small>Last sign-in: {user.last_sign_in_at ? new Date(user.last_sign_in_at).toLocaleDateString() : "Never"}</small>
                         </div>
-                        {user.is_primary_admin ? (
-                          <span className="admin-status approved" title="The primary administrator is protected as the bootstrap account">Protected</span>
-                        ) : user.is_platform_admin ? (
-                          <button className="danger" type="button" onClick={() => void togglePlatformAdmin(user)}>Remove Super Admin</button>
-                        ) : (
+                        <div className="cc-staff-actions">
                           <button
                             className="secondary"
                             type="button"
-                            disabled={!user.email_confirmed_at}
-                            title={!user.email_confirmed_at ? "The staff member must accept the invitation and confirm their email first." : undefined}
-                            onClick={() => void togglePlatformAdmin(user)}
+                            disabled={!user.email_confirmed_at || resettingUserId === user.id}
+                            title={!user.email_confirmed_at ? "The account must confirm its email before password recovery can be used." : "Send a secure password-reset email to this staff member."}
+                            onClick={() => void sendPasswordReset(user)}
                           >
-                            Make Super Admin
+                            {resettingUserId === user.id ? "Sending link…" : "Reset password"}
                           </button>
-                        )}
+                          {user.is_primary_admin ? (
+                            <span className="admin-status approved" title="The primary administrator is protected as the bootstrap account">Protected</span>
+                          ) : user.is_platform_admin ? (
+                            <button className="danger" type="button" onClick={() => void togglePlatformAdmin(user)}>Remove Super Admin</button>
+                          ) : (
+                            <button
+                              className="secondary"
+                              type="button"
+                              disabled={!user.email_confirmed_at}
+                              title={!user.email_confirmed_at ? "The staff member must accept the invitation and confirm their email first." : undefined}
+                              onClick={() => void togglePlatformAdmin(user)}
+                            >
+                              Make Super Admin
+                            </button>
+                          )}
+                        </div>
                       </article>
                     );
                   })}
