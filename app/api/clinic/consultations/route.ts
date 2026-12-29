@@ -51,6 +51,9 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const ctx = await getClinicContext();
   if ("error" in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status });
+  if (!["owner", "admin", "clinician"].includes(ctx.role)) {
+    return NextResponse.json({ error: "Only clinic owners, administrators or clinicians can create clinical notes." }, { status: 403 });
+  }
 
   let body: Record<string, unknown>;
   try {
@@ -136,6 +139,9 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const ctx = await getClinicContext();
   if ("error" in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status });
+  if (!["owner", "admin", "clinician"].includes(ctx.role)) {
+    return NextResponse.json({ error: "Only clinic owners, administrators or clinicians can update clinical notes." }, { status: 403 });
+  }
 
   let body: Record<string, unknown>;
   try {
