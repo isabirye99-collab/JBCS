@@ -457,9 +457,10 @@ export async function POST(request: NextRequest) {
           : "Multiple active medical-centre workspaces exist. Add and test an explicit workspace selector before granting Clinic access.",
       }, { status: 409 });
     }
-    clinicWorkspaceId = clinicWorkspaces[0].id;
+    const verifiedClinicWorkspaceId = clinicWorkspaces[0].id as string;
+    clinicWorkspaceId = verifiedClinicWorkspaceId;
     const membershipResponse = await fetch(
-      `${url}/rest/v1/workspace_members?workspace_id=eq.${encodeURIComponent(clinicWorkspaceId)}&user_id=eq.${encodeURIComponent(userId)}&select=id,role,is_active&limit=1`,
+      `${url}/rest/v1/workspace_members?workspace_id=eq.${encodeURIComponent(verifiedClinicWorkspaceId)}&user_id=eq.${encodeURIComponent(userId)}&select=id,role,is_active&limit=1`,
       { headers: headers(key), cache: "no-store" },
     );
     if (!membershipResponse.ok) {
