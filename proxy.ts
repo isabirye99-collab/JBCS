@@ -109,10 +109,14 @@ function handleClinicHost(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // The public Clinic hostname must always open the sign-in screen first.
+  // Preserve the intended destination so a successful sign-in returns to the Clinic workspace.
   if (pathname === "/") {
     const url = request.nextUrl.clone();
-    url.pathname = "/clinic";
-    return NextResponse.rewrite(url);
+    url.pathname = "/login";
+    url.search = "";
+    url.searchParams.set("next", "/clinic");
+    return NextResponse.redirect(url, 307);
   }
 
   return NextResponse.json(
