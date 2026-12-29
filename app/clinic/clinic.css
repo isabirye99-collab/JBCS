@@ -8,3 +8,13 @@
 .clinic-app .clinic-data-table tbody tr:last-child td{border-bottom:0}
 .clinic-app .clinic-data-table tbody tr:hover{background:#fdfbfc}
 .clinic-app .clinic-table-empty{padding:26px;text-align:center;color:#8d8590}
+
+
+/* Shared Johden Finance-aligned Clinic shell */
+.clinic-brand-full-logo{display:block;width:100%;max-width:214px;min-width:0;background:#fff;border-radius:8px;padding:5px;margin:0 0 20px;overflow:hidden}
+.clinic-brand-full-logo img{display:block;width:100%;height:auto;object-fit:contain}
+.clinic-brand-link:has(.clinic-brand-full-logo){padding:0 2px 20px;display:block}
+.clinic-nav-glyph{display:inline-grid;place-items:center;width:18px;min-width:18px;font-size:17px;line-height:1;color:currentColor}
+.clinic-nav-item{flex-shrink:0;text-decoration:none}
+.clinic-nav-item span:last-child{min-width:0}
+@media(max-width:1100px){.clinic-sidebar{width:236px;flex-basis:236px}}
