@@ -49,7 +49,7 @@ begin
     create policy "Clinic finance roles update own workspace expenses" on public.clinic_expenses for update to authenticated using (public.has_clinic_workspace_access(workspace_id)) with check (public.has_clinic_workspace_access(workspace_id));
   end if;
 end $$;
-grant select, insert, update on public.clinic_expenses to authenticated;
+revoke all on table public.clinic_expenses from anon, authenticated;
 grant all on public.clinic_expenses to service_role;
 
 create or replace function public.clinic_record_stock_in(
