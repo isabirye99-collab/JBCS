@@ -1,0 +1,48 @@
+"use client";
+
+import Link from "next/link";
+import { ArrowRight, ClipboardList, CreditCard, FileBarChart, Package, ReceiptText, Wallet } from "lucide-react";
+import "../clinic.css";
+import ClinicLogoutButton from "@/components/clinic/ClinicLogoutButton";
+
+const financeItems = [
+  { title: "Patient Charges", description: "Review what each patient has been charged and their outstanding balance.", href: "/clinic/billing", icon: ClipboardList },
+  { title: "Receipt Register", description: "Review payments actually received. Receipts are not counted as additional sales.", href: "/clinic/billing", icon: ReceiptText },
+  { title: "Supplier & Medicine Purchases", description: "Access pharmacy stock and review medicine purchasing workflows.", href: "/clinic/pharmacy", icon: Package },
+  { title: "Expenses", description: "Manage clinic operating costs such as rent, salaries and other expenses.", href: "/clinic/reports", icon: CreditCard },
+  { title: "Profit & Loss", description: "Review available clinic performance and collection reports.", href: "/clinic/reports", icon: FileBarChart },
+  { title: "Financial Reports", description: "Open clinic reports for collections and operational performance.", href: "/clinic/reports", icon: Wallet },
+];
+
+export default function ClinicFinancePage() {
+  return (
+    <div className="clinic-app">
+      <aside className="clinic-sidebar">
+        <div className="clinic-brand"><div className="clinic-brand-mark">J</div><div><strong>JOHDEN <span>CLINIC</span></strong><small>Management workspace</small></div></div>
+        <nav className="clinic-nav" aria-label="Clinic navigation">
+          <Link className="clinic-nav-item" href="/clinic"><span className="clinic-nav-glyph">◫</span><span>Overview</span></Link>
+          <Link className="clinic-nav-item" href="/clinic/patients"><span className="clinic-nav-glyph">♙</span><span>Patients</span></Link>
+          <Link className="clinic-nav-item" href="/clinic/appointments"><span className="clinic-nav-glyph">▦</span><span>Appointments</span></Link>
+          <Link className="clinic-nav-item" href="/clinic/consultations"><span className="clinic-nav-glyph">✚</span><span>Consultations</span></Link>
+          <Link className="clinic-nav-item" href="/clinic/laboratory"><span className="clinic-nav-glyph">⚗</span><span>Laboratory</span></Link>
+          <Link className="clinic-nav-item" href="/clinic/pharmacy"><span className="clinic-nav-glyph">✚</span><span>Pharmacy</span></Link>
+          <Link className="clinic-nav-item active" href="/clinic/finance"><span className="clinic-nav-glyph">¤</span><span>Finance</span></Link>
+          <Link className="clinic-nav-item" href="/clinic/reports"><span className="clinic-nav-glyph">▤</span><span>Reports</span></Link>
+          <Link className="clinic-nav-item" href="/clinic/settings"><span className="clinic-nav-glyph">⚙</span><span>Settings</span></Link>
+        </nav>
+        <div className="clinic-sidebar-bottom"><div className="clinic-secure-icon">✓</div><div><strong>Financial audit trail</strong><small>Clinic workspace only</small></div></div>
+        <ClinicLogoutButton />
+      </aside>
+      <section className="clinic-main">
+        <header className="clinic-topbar"><div className="clinic-breadcrumb"><span>Clinic</span><b>/</b><strong>Finance</strong></div><span className="clinic-status-pill">Finance workspace</span></header>
+        <main className="clinic-content">
+          <div className="clinic-page-heading"><div><p className="clinic-eyebrow">FINANCIAL OPERATIONS</p><h1>Finance</h1><p>Manage patient charges, received payments, purchases, expenses and financial reporting.</p></div></div>
+          <div className="clinic-metric-grid">
+            {financeItems.map(({title,description,href,icon:Icon}) => <Link href={href} key={title} className="clinic-metric-card clinic-finance-link"><div className="clinic-metric-top"><span className="clinic-metric-icon"><Icon size={19}/></span><ArrowRight size={17}/></div><h2>{title}</h2><p>{description}</p></Link>)}
+          </div>
+          <p className="clinic-muted-note">Patient charges and receipts remain separate: a 50,000 charge with a 30,000 receipt leaves 20,000 outstanding. Existing clinic records are not changed by this navigation page.</p>
+        </main>
+      </section>
+    </div>
+  );
+}
