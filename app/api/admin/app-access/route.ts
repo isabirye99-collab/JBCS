@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAdminIdentity, verifyAdmin } from "@/lib/admin-auth";
 
 const FINANCE_ROLES = new Set(["admin", "finance", "staff", "clinician", "receptionist", "inventory"]);
+const CLINIC_ROLES = new Set(["admin", "finance", "staff", "clinician", "receptionist", "inventory"]);
 
 const CRM_ROLES = new Set([
   "super_admin",
@@ -207,6 +208,45 @@ export async function POST(request: NextRequest) {
       if (!crmSchemaCheck.ok) {
         return NextResponse.json({ error: "CRM cannot be marked ready yet because its profile schema is not available through the configured Supabase connection. Connect and verify the CRM identity provider first." }, { status: 409 });
       }
+    } else if (slug === "clinic") {
+      // Clinic requires central app grants plus active membership in a medical-centre workspace.
+      // Check the real schema before enabling staff access; this does not apply migrations.
+      const requiredChecks = [
+        ["workspace membership", `${url}/rest/v1/workspace_members?select=id&limit=1`],
+        ["active medical-centre workspace", `${url}/rest/v1/business_workspaces?workspace_type=eq.medical_center&is_active=eq.true&select=id&limit=1`],
+        ["patient records", `${url}/rest/v1/patients?select=id&limit=1`],
+        ["appointments", `${url}/rest/v1/clinic_appointments?select=id&limit=1`],
+        ["consultations", `${url}/rest/v1/clinic_consultations?select=id&limit=1`],
+        ["laboratory", `${url}/rest/v1/clinic_lab_orders?select=id&limit=1`],
+        ["pharmacy stock", `${url}/rest/v1/clinic_pharmacy_items?select=id&limit=1`],
+        ["pharmacy transactions", `${url}/rest/v1/clinic_pharmacy_transactions?select=id&limit=1`],
+        ["charges", `${url}/rest/v1/clinic_charges?select=id&limit=1`],
+        ["receipts", `${url}/rest/v1/clinic_receipts?select=id&limit=1`],
+        ["central staff-access registry", `${url}/rest/v1/jbcs_user_app_access?select=id&limit=1`],
+      ] as const;
+      const results = await Promise.all(requiredChecks.map(async ([label, endpoint]) => {
+        const response = await fetch(endpoint, { headers: headers(key), cache: "no-store" });
+        return { label, ok: response.ok, status: response.status };
+      }));
+      const missing = results.filter((item) => !item.ok);
+      if (missing.length) {
+        return NextResponse.json({
+          error: `Clinic cannot be marked ready because these database integrations are unavailable: ${missing.map((item) => item.label).join(", ")}. Review and approve the staged Clinic migrations, apply them to the intended database, then retry. This check has not applied any migration.`,
+          missing_integrations: missing.map(({ label, status }) => ({ label, status })),
+        }, { status: 409 });
+      }
+      const workspacesResponse = await fetch(
+        `${url}/rest/v1/business_workspaces?workspace_type=eq.medical_center&is_active=eq.true&select=id&limit=2`,
+        { headers: headers(key), cache: "no-store" },
+      );
+      if (!workspacesResponse.ok) return NextResponse.json({ error: "Could not verify the active Clinic workspace." }, { status: 409 });
+      const workspaces = await workspacesResponse.json();
+      if (!Array.isArray(workspaces) || workspaces.length !== 1) {
+        return NextResponse.json({ error: !Array.isArray(workspaces) || workspaces.length === 0
+          ? "Clinic cannot be marked ready because no active medical-centre workspace exists."
+          : "Clinic cannot be marked ready because multiple active medical-centre workspaces exist. Add and test an explicit workspace selector before enabling multi-clinic access." }, { status: 409 });
+      }
+      // lib/clinic-context.ts enforces the user session, active app grant, and workspace membership.
     } else {
       return NextResponse.json({ error: "This application does not yet have a verified staff-access integration. Implement and test its sign-in and permission checks before marking it ready." }, { status: 409 });
     }
@@ -303,6 +343,9 @@ export async function POST(request: NextRequest) {
   if (slug === "finance" && isActive && !FINANCE_ROLES.has(role)) {
     return NextResponse.json({ error: "Choose a Finance role that is supported by the Finance workspace." }, { status: 400 });
   }
+  if (slug === "clinic" && isActive && !CLINIC_ROLES.has(role)) {
+    return NextResponse.json({ error: "Choose a Clinic role supported by the medical-centre workspace." }, { status: 400 });
+  }
 
   if (isActive) {
     const targetUserResponse = await fetch(
@@ -336,6 +379,9 @@ export async function POST(request: NextRequest) {
   let financeWorkspaceId: string | null = null;
   let previousFinanceMembership: Record<string, unknown> | null = null;
   let financeMembershipChanged = false;
+  let clinicWorkspaceId: string | null = null;
+  let previousClinicMembership: Record<string, unknown> | null = null;
+  let clinicMembershipChanged = false;
   if (slug === "finance") {
     const workspaceResponse = await fetch(
       `${url}/rest/v1/business_workspaces?slug=eq.jbcs&is_active=eq.true&select=id,slug&limit=1`,
@@ -393,6 +439,53 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  // Clinic requires both a central application grant and an active workspace membership.
+  // Never assign across multiple clinics implicitly because this UI has no workspace selector.
+  if (slug === "clinic" && isActive) {
+    const clinicWorkspacesResponse = await fetch(
+      `${url}/rest/v1/business_workspaces?workspace_type=eq.medical_center&is_active=eq.true&select=id,slug&limit=2`,
+      { headers: headers(key), cache: "no-store" },
+    );
+    if (!clinicWorkspacesResponse.ok) {
+      return NextResponse.json({ error: "Could not verify the active Clinic workspace. No staff access was changed." }, { status: 502 });
+    }
+    const clinicWorkspaces = await clinicWorkspacesResponse.json();
+    if (!Array.isArray(clinicWorkspaces) || clinicWorkspaces.length !== 1 || typeof clinicWorkspaces[0]?.id !== "string") {
+      return NextResponse.json({
+        error: !Array.isArray(clinicWorkspaces) || clinicWorkspaces.length === 0
+          ? "No active medical-centre workspace exists. Create and verify the Clinic workspace before granting access."
+          : "Multiple active medical-centre workspaces exist. Add and test an explicit workspace selector before granting Clinic access.",
+      }, { status: 409 });
+    }
+    clinicWorkspaceId = clinicWorkspaces[0].id;
+    const membershipResponse = await fetch(
+      `${url}/rest/v1/workspace_members?workspace_id=eq.${encodeURIComponent(clinicWorkspaceId)}&user_id=eq.${encodeURIComponent(userId)}&select=id,role,is_active&limit=1`,
+      { headers: headers(key), cache: "no-store" },
+    );
+    if (!membershipResponse.ok) {
+      return NextResponse.json({ error: "Could not verify the staff member's Clinic workspace membership. No access was changed." }, { status: 502 });
+    }
+    const membershipRows = await membershipResponse.json();
+    previousClinicMembership = Array.isArray(membershipRows) && membershipRows[0]
+      ? membershipRows[0] as Record<string, unknown>
+      : null;
+    if (previousClinicMembership?.role === "owner") {
+      return NextResponse.json({ error: "The Clinic workspace owner is protected from role changes in the staff-access screen." }, { status: 409 });
+    }
+    const membershipUpsert = await fetch(
+      `${url}/rest/v1/workspace_members?on_conflict=workspace_id,user_id`,
+      {
+        method: "POST",
+        headers: headers(key, { "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=representation" }),
+        body: JSON.stringify({ workspace_id: clinicWorkspaceId, user_id: userId, role, is_active: true }),
+      },
+    );
+    if (!membershipUpsert.ok) {
+      return NextResponse.json({ error: "Could not grant Clinic workspace membership. The central application grant was not changed." }, { status: 502 });
+    }
+    clinicMembershipChanged = true;
+  }
+
   // Revoke the CRM profile first so a failed access-table update cannot leave
   // a previously active CRM profile enabled.
   if (slug === "crm" && !isActive) {
@@ -432,6 +525,22 @@ export async function POST(request: NextRequest) {
     }
     if (slug === "finance" && !isActive && financeMembershipChanged) {
       return NextResponse.json({ error: "Finance workspace access was disabled, but the central access register did not update. Refresh and retry; do not re-enable access until the record is verified." }, { status: 502 });
+    }
+    if (slug === "clinic" && clinicMembershipChanged && clinicWorkspaceId) {
+      const rollbackUrl = `${url}/rest/v1/workspace_members?workspace_id=eq.${encodeURIComponent(clinicWorkspaceId)}&user_id=eq.${encodeURIComponent(userId)}`;
+      const rollbackBody = previousClinicMembership
+        ? { role: previousClinicMembership.role, is_active: previousClinicMembership.is_active === true }
+        : { is_active: false };
+      const rollbackResponse = await fetch(rollbackUrl, {
+        method: "PATCH",
+        headers: headers(key, { "Content-Type": "application/json", Prefer: "return=minimal" }),
+        body: JSON.stringify(rollbackBody),
+      });
+      return NextResponse.json({
+        error: rollbackResponse.ok
+          ? "Could not save the central Clinic access assignment. The workspace membership was restored to its previous state."
+          : "Could not save the central Clinic access assignment, and the workspace membership needs manual verification before retrying.",
+      }, { status: 502 });
     }
     return NextResponse.json({ error: "Could not save the application access assignment." }, { status: 502 });
   }
