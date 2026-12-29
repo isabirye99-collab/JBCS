@@ -18,3 +18,6 @@
 .clinic-nav-item{flex-shrink:0;text-decoration:none}
 .clinic-nav-item span:last-child{min-width:0}
 @media(max-width:1100px){.clinic-sidebar{width:236px;flex-basis:236px}}
+
+/* Clinic workspace sign-out control */
+.clinic-logout-wrap{margin-top:12px;padding-top:12px;border-top:1px solid #49434a}.clinic-logout-button{display:flex;align-items:center;justify-content:flex-start;gap:11px;width:100%;min-height:42px;padding:0 12px;border:1px solid #554e56;border-radius:8px;background:#302c31;color:#f5edf4;font-size:11px;font-weight:750;text-align:left;cursor:pointer;transition:background .15s,border-color .15s}.clinic-logout-button:hover:not(:disabled){background:#44363b;border-color:#8e4c58;color:#fff}.clinic-logout-button:disabled{opacity:.7;cursor:wait}.clinic-logout-spinner{animation:clinic-logout-spin 1s linear infinite}.clinic-logout-error{margin:8px 2px 0;color:#ffb7bd;font-size:10px;line-height:1.5}@keyframes clinic-logout-spin{to{transform:rotate(360deg)}}
