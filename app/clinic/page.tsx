@@ -32,6 +32,7 @@ const initialMetrics = [
 export default function ClinicDashboard() {
   const router = useRouter();
   const [metrics, setMetrics] = useState(initialMetrics);
+  const [workspaceName, setWorkspaceName] = useState("Clinic workspace");
   const [todayAppointments, setTodayAppointments] = useState<Array<{id:string;appointment_at:string;status:string;reason:string|null;patients:{full_name:string;patient_number:string}|null}>>([]);
   const [appointmentsLoading, setAppointmentsLoading] = useState(true);
   const [appointmentsError, setAppointmentsError] = useState("");
@@ -42,7 +43,7 @@ export default function ClinicDashboard() {
     const today = `${part("year")}-${part("month")}-${part("day")}`;
     const nextDay = new Date(Date.parse(`${today}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
     const from = new Date(`${today}T00:00:00+03:00`).toISOString();
-    const to = new Date(`${nextDay}T00:00:00+03:00`).toISOString();
+    const to = new Date(new Date(`${nextDay}T00:00:00+03:00`).getTime() - 1).toISOString();
     fetch(`/api/clinic/appointments?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, { cache: "no-store" })
       .then(async response => { const data = await response.json(); if (!response.ok) throw new Error(data.error || "Appointments unavailable."); if (current) setTodayAppointments(Array.isArray(data.appointments) ? data.appointments : []); })
       .catch(error => { if (current) setAppointmentsError(error instanceof Error ? error.message : "Appointments unavailable."); })
@@ -52,6 +53,7 @@ export default function ClinicDashboard() {
       if (!response.ok) throw new Error(data.error || "Metrics unavailable.");
       if (!current) return;
       const values = data.metrics || {};
+      if (typeof data.workspace === "string" && data.workspace.trim()) setWorkspaceName(data.workspace);
       setMetrics([
         { ...initialMetrics[0], value: String(values.patients ?? "—"), note: "All registered patients in this workspace" },
         { ...initialMetrics[1], value: String(values.appointmentsToday ?? "—"), note: "Appointments scheduled for today" },
@@ -77,7 +79,7 @@ export default function ClinicDashboard() {
 
         <div className="clinic-workspace-switch">
           <div className="clinic-workspace-avatar">JM</div>
-          <div className="clinic-workspace-label"><strong>Medical Centre</strong><small>Clinic workspace</small></div>
+          <div className="clinic-workspace-label"><strong>{workspaceName}</strong><small>Clinic workspace</small></div>
           <ChevronDown size={15} />
         </div>
 
