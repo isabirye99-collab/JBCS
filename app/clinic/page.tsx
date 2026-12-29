@@ -57,7 +57,7 @@ export default function ClinicDashboard() {
     <main className="clinic-app">
       <aside className={`clinic-sidebar ${mobileNavOpen ? "clinic-sidebar-open" : ""}`}>
         <div className="clinic-brand">
-          <div className="clinic-brand-mark"><Activity size={22} strokeWidth={2.5} /></div>
+          <div className="clinic-brand-mark clinic-brand-logo"><img src="/johden-logo.svg" alt="Johden" /></div>
           <div><strong>JOHDEN <span>CLINIC</span></strong><small>CLINIC MANAGEMENT</small></div>
           <button className="clinic-icon-button clinic-mobile-close" onClick={() => setMobileNavOpen(false)} aria-label="Close navigation"><X size={18} /></button>
         </div>
