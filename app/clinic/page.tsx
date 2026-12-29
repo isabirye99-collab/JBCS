@@ -85,12 +85,11 @@ export default function ClinicDashboard() {
 
         <p className="clinic-nav-caption">WORKSPACE</p>
         <nav className="clinic-nav" aria-label="Clinic navigation">
-          {navigation.map(({ label, icon: Icon }) => (
-            <button key={label} className={`clinic-nav-item ${active === label ? "active" : ""}`} onClick={() => { const destinations: Record<string, string> = { Patients: "/clinic/patients", Appointments: "/clinic/appointments", Consultations: "/clinic/consultations", Laboratory: "/clinic/laboratory", Pharmacy: "/clinic/pharmacy", Finance: "/clinic/finance", Reports: "/clinic/reports", Settings: "/clinic/settings" }; setMobileNavOpen(false); const destination = destinations[label]; if (destination) { router.push(destination); return; } setActive(label); }}>
-              <Icon size={18} strokeWidth={1.8} /><span>{label}</span>
-              {label === "Appointments" && <span className="clinic-nav-dot" />}
-            </button>
-          ))}
+          {navigation.map(({ label, icon: Icon }) => {
+            if (label === "Pharmacy") return <details className="clinic-nav-group" key={label}><summary className={`clinic-nav-item ${active === label ? "active" : ""}`}><Icon size={18} strokeWidth={1.8}/><span>{label}</span><ChevronDown size={14} className="clinic-nav-chevron"/></summary><div className="clinic-nav-submenu"><a href="/clinic/pharmacy#catalogue" onClick={() => setMobileNavOpen(false)}>Medical Catalogue</a><a href="/clinic/pharmacy#stock" onClick={() => setMobileNavOpen(false)}>Stock Management</a></div></details>;
+            if (label === "Finance") return <details className="clinic-nav-group" key={label}><summary className={`clinic-nav-item ${active === label ? "active" : ""}`}><Icon size={18} strokeWidth={1.8}/><span>{label}</span><ChevronDown size={14} className="clinic-nav-chevron"/></summary><div className="clinic-nav-submenu"><a href="/clinic/billing#patient-charges" onClick={() => setMobileNavOpen(false)}>Patient Charges</a><a href="/clinic/billing#receipt-register" onClick={() => setMobileNavOpen(false)}>Receipt Register</a><a href="/clinic/pharmacy#stock" onClick={() => setMobileNavOpen(false)}>Supplier & Medicine Purchases</a><a href="/clinic/finance#expenses" onClick={() => setMobileNavOpen(false)}>Expenses</a><a href="/clinic/finance#profit-loss" onClick={() => setMobileNavOpen(false)}>Profit & Loss</a><a href="/clinic/reports" onClick={() => setMobileNavOpen(false)}>Financial Reports</a></div></details>;
+            return <button key={label} className={`clinic-nav-item ${active === label ? "active" : ""}`} onClick={() => { const destinations: Record<string, string> = { Patients: "/clinic/patients", Appointments: "/clinic/appointments", Consultations: "/clinic/consultations", Laboratory: "/clinic/laboratory", Reports: "/clinic/reports", Settings: "/clinic/settings" }; setMobileNavOpen(false); const destination = destinations[label]; if (destination) { router.push(destination); return; } setActive(label); }}><Icon size={18} strokeWidth={1.8}/><span>{label}</span>{label === "Appointments" && <span className="clinic-nav-dot"/>}</button>;
+          })}
         </nav>
 
         <div className="clinic-sidebar-bottom">
