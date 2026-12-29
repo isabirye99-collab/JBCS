@@ -34,7 +34,7 @@ export default function ClinicFinancePage() {
         <ClinicLogoutButton />
       </aside>
       <section className="clinic-main">
-        <header className="clinic-topbar"><div className="clinic-breadcrumb"><span>Clinic</span><b>/</b><strong>Finance</strong></div><span className="clinic-status-pill">Finance workspace</span></header>
+        <header className="clinic-topbar"><div className="clinic-breadcrumb"><span>Clinic</span><b>/</b><strong>Finance</strong></div><div className="clinic-profile"><div className="clinic-profile-avatar">JM</div><div><strong>Johnpaul Medical Center</strong><small>Clinic workspace</small></div></div></header>
         <main className="clinic-content">
           <div className="clinic-page-heading"><div><p className="clinic-eyebrow">FINANCIAL OPERATIONS</p><h1>Finance</h1><p>Manage patient charges, received payments, purchases, expenses and financial reporting.</p></div></div>
           <div className="clinic-metric-grid">
