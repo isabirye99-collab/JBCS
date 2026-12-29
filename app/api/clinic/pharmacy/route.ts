@@ -16,7 +16,7 @@ export async function GET(request:Request){
 export async function POST(request:Request){
  const ctx=await getClinicContext();if("error"in ctx)return NextResponse.json({error:ctx.error},{status:ctx.status});
  let b:Record<string,unknown>;try{const v=await request.json();if(!v||typeof v!=="object"||Array.isArray(v))throw Error();b=v;}catch{return NextResponse.json({error:"Submit valid pharmacy details."},{status:400});}
- if (!["owner", "admin", "clinician", "staff"].includes(ctx.role)) return NextResponse.json({error:"Your clinic role does not allow pharmacy stock or dispensing changes."},{status:403});
+ if (!["owner", "admin", "inventory", "staff", "clinician"].includes(ctx.role)) return NextResponse.json({error:"Your clinic role does not allow pharmacy stock or dispensing changes."},{status:403});
  const h=headers(ctx.serviceKey),action=clean(b.action,20);
  if(action==="create"){
   const item_name=clean(b.item_name,160),sku=clean(b.sku,80),batch_number=clean(b.batch_number,80),unit=clean(b.unit,30)||"unit",expiry_date=clean(b.expiry_date,10),quantity=Number(b.opening_quantity??0),reorder_level=Number(b.reorder_level??0),unit_price=Number(b.unit_price??0),currency=clean(b.currency,3).toUpperCase()||"UGX";
