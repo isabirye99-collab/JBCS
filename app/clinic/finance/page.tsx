@@ -25,8 +25,8 @@ export default function ClinicFinancePage() {
           <Link className="clinic-nav-item" href="/clinic/appointments"><span className="clinic-nav-glyph">▦</span><span>Appointments</span></Link>
           <Link className="clinic-nav-item" href="/clinic/consultations"><span className="clinic-nav-glyph">✚</span><span>Consultations</span></Link>
           <Link className="clinic-nav-item" href="/clinic/laboratory"><span className="clinic-nav-glyph">⚗</span><span>Laboratory</span></Link>
-          <Link className="clinic-nav-item" href="/clinic/pharmacy"><span className="clinic-nav-glyph">✚</span><span>Pharmacy</span></Link>
-          <Link className="clinic-nav-item active" href="/clinic/finance"><span className="clinic-nav-glyph">¤</span><span>Finance</span></Link>
+          <details className="clinic-nav-group"><summary className="clinic-nav-item"><span className="clinic-nav-glyph">✚</span><span>Pharmacy</span><span className="clinic-nav-chevron">⌄</span></summary><div className="clinic-nav-submenu"><Link href="/clinic/pharmacy#catalogue">Medical Catalogue</Link><Link href="/clinic/pharmacy#stock">Stock Management</Link></div></details>
+          <details className="clinic-nav-group" open><summary className="clinic-nav-item active"><span className="clinic-nav-glyph">¤</span><span>Finance</span><span className="clinic-nav-chevron">⌄</span></summary><div className="clinic-nav-submenu"><Link href="/clinic/billing#patient-charges">Patient Charges</Link><Link href="/clinic/billing#receipt-register">Receipt Register</Link><Link href="/clinic/pharmacy#stock">Supplier & Medicine Purchases</Link><Link href="/clinic/finance#expenses">Expenses</Link><Link href="/clinic/finance#profit-loss">Profit & Loss</Link><Link href="/clinic/reports">Financial Reports</Link></div></details>
           <Link className="clinic-nav-item" href="/clinic/reports"><span className="clinic-nav-glyph">▤</span><span>Reports</span></Link>
           <Link className="clinic-nav-item" href="/clinic/settings"><span className="clinic-nav-glyph">⚙</span><span>Settings</span></Link>
         </nav>
