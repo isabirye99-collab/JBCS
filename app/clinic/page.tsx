@@ -8,6 +8,7 @@ import {
   ShieldCheck, Stethoscope, Users, Wallet, X
 } from "lucide-react";
 import "./clinic.css";
+import ClinicLogoutButton from "@/components/clinic/ClinicLogoutButton";
 
 const navigation = [
   { label: "Overview", icon: LayoutDashboard },
@@ -81,6 +82,8 @@ export default function ClinicDashboard() {
           <div className="clinic-secure-icon"><ShieldCheck size={18} /></div>
           <div><strong>Patient privacy matters</strong><small>Access controls are part of setup</small></div>
         </div>
+        <ClinicLogoutButton />
+      
       </aside>
 
       {mobileNavOpen && <button className="clinic-mobile-scrim" aria-label="Close navigation" onClick={() => setMobileNavOpen(false)} />}
