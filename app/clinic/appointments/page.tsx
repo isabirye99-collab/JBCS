@@ -4,6 +4,7 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Activity, ArrowLeft, CalendarDays, ChevronDown, Clock3, LoaderCircle, Plus, Search, ShieldCheck, Stethoscope, Users, X } from "lucide-react";
 import "../clinic.css";
+import ClinicLogoutButton from "@/components/clinic/ClinicLogoutButton";
 import "./appointments.css";
 
 type Patient = { id: string; patient_number: string; full_name: string; phone: string | null };
@@ -139,6 +140,8 @@ export default function ClinicAppointmentsPage() {
           <Link className="clinic-nav-item" href="/clinic/settings"><span className="clinic-nav-glyph" aria-hidden="true">⚙</span><span>Settings</span></Link>
         </nav>
         <div className="clinic-sidebar-bottom"><div className="clinic-secure-icon"><ShieldCheck size={18} /></div><div><strong>Patient privacy matters</strong><small>Access controlled by JBCS</small></div></div>
+        <ClinicLogoutButton />
+      
       </aside>
 
       <section className="clinic-main">
