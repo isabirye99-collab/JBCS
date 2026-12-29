@@ -45,8 +45,7 @@ begin
     'patients',
     'clinic_appointments',
     'clinic_charges',
-    'clinic_receipts',
-    'inventory_items'
+    'clinic_receipts'
   ]
   loop
     execute format('alter table public.%I enable row level security', t);
@@ -145,22 +144,6 @@ with check (
     )
   )
 );
-
-drop policy if exists clinic_inventory_select on public.inventory_items;
-create policy clinic_inventory_select on public.inventory_items
-for select to authenticated
-using (public.has_clinic_workspace_access(workspace_id));
-
-drop policy if exists clinic_inventory_insert on public.inventory_items;
-create policy clinic_inventory_insert on public.inventory_items
-for insert to authenticated
-with check (public.has_clinic_workspace_access(workspace_id));
-
-drop policy if exists clinic_inventory_update on public.inventory_items;
-create policy clinic_inventory_update on public.inventory_items
-for update to authenticated
-using (public.has_clinic_workspace_access(workspace_id))
-with check (public.has_clinic_workspace_access(workspace_id));
 
 
 -- Patient, appointment, charge, receipt and inventory history is retained rather than hard-deleted.
