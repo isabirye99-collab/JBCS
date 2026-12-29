@@ -9,8 +9,8 @@ const financeItems = [
   { title: "Patient Charges", description: "Review what each patient has been charged and their outstanding balance.", href: "/clinic/billing", icon: ClipboardList },
   { title: "Receipt Register", description: "Review payments actually received. Receipts are not counted as additional sales.", href: "/clinic/billing", icon: ReceiptText },
   { title: "Supplier & Medicine Purchases", description: "Access pharmacy stock and review medicine purchasing workflows.", href: "/clinic/pharmacy", icon: Package },
-  { title: "Expenses", description: "Manage clinic operating costs such as rent, salaries and other expenses.", href: "/clinic/reports", icon: CreditCard },
-  { title: "Profit & Loss", description: "Review available clinic performance and collection reports.", href: "/clinic/reports", icon: FileBarChart },
+  { title: "Expenses", description: "Expense-entry screens are pending an approved data model; existing records are untouched.", href: "#expenses", icon: CreditCard },
+  { title: "Profit & Loss", description: "Financial statements will be enabled when verified expense and purchase data is available.", href: "#profit-loss", icon: FileBarChart },
   { title: "Financial Reports", description: "Open clinic reports for collections and operational performance.", href: "/clinic/reports", icon: Wallet },
 ];
 
@@ -38,9 +38,9 @@ export default function ClinicFinancePage() {
         <main className="clinic-content">
           <div className="clinic-page-heading"><div><p className="clinic-eyebrow">FINANCIAL OPERATIONS</p><h1>Finance</h1><p>Manage patient charges, received payments, purchases, expenses and financial reporting.</p></div></div>
           <div className="clinic-metric-grid">
-            {financeItems.map(({title,description,href,icon:Icon}) => <Link href={href} key={title} className="clinic-metric-card clinic-finance-link"><div className="clinic-metric-top"><span className="clinic-metric-icon"><Icon size={19}/></span><ArrowRight size={17}/></div><h2>{title}</h2><p>{description}</p></Link>)}
+            {financeItems.map(({title,description,href,icon:Icon}) => <Link href={href} id={title === "Expenses" ? "expenses" : title === "Profit & Loss" ? "profit-loss" : undefined} key={title} className="clinic-metric-card clinic-finance-link"><div className="clinic-metric-top"><span className="clinic-metric-icon"><Icon size={19}/></span><ArrowRight size={17}/></div><h2>{title}</h2><p>{description}</p></Link>)}
           </div>
-          <p className="clinic-muted-note">Patient charges and receipts remain separate: a 50,000 charge with a 30,000 receipt leaves 20,000 outstanding. Existing clinic records are not changed by this navigation page.</p>
+          <p className="clinic-muted-note">Patient charges and receipts remain separate: a 50,000 charge with a 30,000 receipt leaves 20,000 outstanding. Expense entry and full Profit & Loss are not yet connected to a verified clinic expense ledger; this page does not invent figures or alter existing records.</p>
         </main>
       </section>
     </div>
