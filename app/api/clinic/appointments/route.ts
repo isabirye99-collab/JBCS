@@ -92,6 +92,9 @@ export async function POST(request: Request) {
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error();
     body = parsed;
   } catch { return NextResponse.json({ error: "Submit valid appointment details." }, { status: 400 }); }
+  if (!["owner", "admin", "clinician", "staff", "receptionist"].includes(ctx.role)) {
+    return NextResponse.json({ error: "Your clinic role does not allow appointment creation." }, { status: 403 });
+  }
   const patientId = clean(body.patient_id, 80);
   const appointmentAt = clean(body.appointment_at, 40);
   const timezoneOffset = Number(body.timezone_offset_minutes);
