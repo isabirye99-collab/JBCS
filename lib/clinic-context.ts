@@ -53,11 +53,36 @@ export async function getClinicContext() {
     return { error: "Could not verify Clinic application access.", status: 503 as const };
   }
   const appGrants = await appResponse.json();
+
+  // The configured primary Super Admin and explicitly registered active platform
+  // administrators must be able to enter Clinic for setup and support, even when
+  // a per-application grant has not yet been created. Workspace membership below
+  // is still mandatory, so this does not grant access to arbitrary clinic data.
+  let isPlatformAdmin = false;
   if (!Array.isArray(appGrants) || appGrants.length === 0) {
-    return {
-      error: "Clinic access has not been granted to this account in the JBCS Control Centre.",
-      status: 403 as const,
-    };
+    const primaryAdminEmail = process.env.JBCS_ADMIN_EMAIL?.trim().toLowerCase() || "";
+    const sessionEmail = typeof session.user.email === "string" ? session.user.email.trim().toLowerCase() : "";
+    isPlatformAdmin = Boolean(primaryAdminEmail && sessionEmail && primaryAdminEmail === sessionEmail);
+
+    if (!isPlatformAdmin) {
+      const adminUrl = new URL(`${url}/rest/v1/jbcs_platform_admins`);
+      adminUrl.searchParams.set("user_id", `eq.${session.user.id}`);
+      adminUrl.searchParams.set("is_active", "eq.true");
+      adminUrl.searchParams.set("select", "user_id");
+      adminUrl.searchParams.set("limit", "1");
+      const adminResponse = await fetch(adminUrl, { headers, cache: "no-store" });
+      if (adminResponse.ok) {
+        const admins = await adminResponse.json();
+        isPlatformAdmin = Array.isArray(admins) && admins.length > 0;
+      }
+    }
+
+    if (!isPlatformAdmin) {
+      return {
+        error: "Clinic access has not been granted to this account in the JBCS Control Centre.",
+        status: 403 as const,
+      };
+    }
   }
 
   const membershipUrl = new URL(`${url}/rest/v1/workspace_members`);
