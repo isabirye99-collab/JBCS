@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import ClinicBrandLogo from "@/components/clinic/ClinicBrandLogo";
 import { ArrowRight, ClipboardList, CreditCard, FileBarChart, Package, ReceiptText, Wallet } from "lucide-react";
 import "../clinic.css";
 import ClinicLogoutButton from "@/components/clinic/ClinicLogoutButton";
@@ -18,7 +19,7 @@ export default function ClinicFinancePage() {
   return (
     <div className="clinic-app">
       <aside className="clinic-sidebar">
-        <div className="clinic-brand"><div className="clinic-brand-mark">J</div><div><strong>JOHDEN <span>CLINIC</span></strong><small>Management workspace</small></div></div>
+        <Link className="clinic-brand clinic-brand-link" href="/clinic" aria-label="Johnpaul Medical Center home"><ClinicBrandLogo className="clinic-brand-full-logo" /></Link>
         <nav className="clinic-nav" aria-label="Clinic navigation">
           <Link className="clinic-nav-item" href="/clinic"><span className="clinic-nav-glyph">◫</span><span>Overview</span></Link>
           <Link className="clinic-nav-item" href="/clinic/patients"><span className="clinic-nav-glyph">♙</span><span>Patients</span></Link>
