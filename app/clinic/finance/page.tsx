@@ -7,8 +7,8 @@ import "../clinic.css";
 import ClinicLogoutButton from "@/components/clinic/ClinicLogoutButton";
 
 const financeItems = [
-  { title: "Patient Charges", description: "Review what each patient has been charged and their outstanding balance.", href: "/clinic/billing", icon: ClipboardList },
-  { title: "Receipt Register", description: "Review payments actually received. Receipts are not counted as additional sales.", href: "/clinic/billing", icon: ReceiptText },
+  { title: "Patient Charges", description: "Review what each patient has been charged and their outstanding balance.", href: "/clinic/billing#patient-charges", icon: ClipboardList },
+  { title: "Receipt Register", description: "Review payments actually received. Receipts are not counted as additional sales.", href: "/clinic/billing#receipt-register", icon: ReceiptText },
   { title: "Medicine Stock Receipts", description: "Review inventory stock receipts and movements. Supplier invoices and purchase expenses are not yet recorded in a dedicated finance ledger.", href: "/clinic/pharmacy#stock", icon: Package },
   { title: "Expenses", description: "Expense-entry screens are pending an approved data model; existing records are untouched.", href: "#expenses", icon: CreditCard },
   { title: "Profit & Loss", description: "Financial statements will be enabled when verified expense and purchase data is available.", href: "#profit-loss", icon: FileBarChart },
