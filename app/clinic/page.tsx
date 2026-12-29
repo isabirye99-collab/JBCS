@@ -129,10 +129,9 @@ export default function ClinicDashboard() {
           <div className="clinic-setup-banner">
             <div className="clinic-setup-symbol"><ShieldCheck size={21} /></div>
             <div className="clinic-setup-copy">
-              <strong>Initial setup workspace</strong>
-              <p>The Clinic database integrations are installed. Staff access, patient and appointment workflows, workspace isolation and end-to-end security checks still need verification. Do not use real patient data until these checks are completed.</p>
+              <strong>Clinic workspace</strong>
+              <p>Use the clinic modules below to manage records. Access is restricted by your clinic role and workspace.</p>
             </div>
-            <span className="clinic-setup-status">SETUP IN PROGRESS</span>
           </div>
 
           {active === "Overview" ? (
