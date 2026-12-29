@@ -55,7 +55,7 @@ export async function PATCH(request: Request) {
   } catch {
     return NextResponse.json({ error: "Submit a valid appointment update." }, { status: 400 });
   }
-  if (!["owner", "admin", "clinician", "staff"].includes(ctx.role)) {
+  if (!["owner", "admin", "clinician", "staff", "receptionist"].includes(ctx.role)) {
     return NextResponse.json({ error: "Your clinic role does not allow appointment updates." }, { status: 403 });
   }
   const id = clean(body.id, 50);
