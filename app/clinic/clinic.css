@@ -88,12 +88,12 @@
 .clinic-billing-app:has(#patient-charges:target) .clinic-content > section.clinic-panel:not(:has(#patient-charges)),
 .clinic-billing-app:has(#receipt-register:target) .clinic-content > section.clinic-panel:not(:has(#receipt-register)) { display: none !important; }
 
-.clinic-finance-app:has(#expenses:target) .clinic-page-heading,
-.clinic-finance-app:has(#profit-loss:target) .clinic-page-heading,
-.clinic-finance-app:has(#expenses:target) .clinic-finance-link:not(#expenses),
-.clinic-finance-app:has(#profit-loss:target) .clinic-finance-link:not(#profit-loss) { display: none !important; }
-.clinic-finance-app:has(#expenses:target) .clinic-muted-note,
-.clinic-finance-app:has(#profit-loss:target) .clinic-muted-note { margin-top: 18px; }
+.clinic-app:has(#expenses:target) .clinic-page-heading,
+.clinic-app:has(#profit-loss:target) .clinic-page-heading,
+.clinic-app:has(#expenses:target) .clinic-finance-link:not(#expenses),
+.clinic-app:has(#profit-loss:target) .clinic-finance-link:not(#profit-loss) { display: none !important; }
+.clinic-app:has(#expenses:target) .clinic-muted-note,
+.clinic-app:has(#profit-loss:target) .clinic-muted-note { margin-top: 18px; }
 
 /* Dropdowns should overlay the workspace, remain readable, and indicate their open state. */
 .clinic-nav-group { position: relative; }
