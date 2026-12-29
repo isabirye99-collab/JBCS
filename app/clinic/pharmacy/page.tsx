@@ -1,5 +1,6 @@
 "use client";
 import {type FormEvent,useCallback,useEffect,useState} from "react";
+import ClinicBrandLogo from "@/components/clinic/ClinicBrandLogo";
 import {Activity,ArrowLeft,AlertTriangle,Boxes,LoaderCircle,Plus,RefreshCw,Search,ShieldCheck,Syringe,X} from "lucide-react";
 import Link from "next/link";
 import "../clinic.css";
@@ -16,7 +17,7 @@ export default function ClinicPharmacyPage(){
  async function submit(e:FormEvent<HTMLFormElement>,body:Record<string,unknown>){e.preventDefault();setSaving(true);setError("");setNotice("");try{const r=await fetch("/api/clinic/pharmacy",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}),d=await r.json();if(!r.ok)throw Error(d.error||"Could not save transaction.");setNotice(body.action==="dispense"?"Dispensing recorded and stock updated.":body.action==="stock_in"?"Stock receipt recorded.":body.action==="update_prices"?"Medicine prices updated.":"Catalogue item created.");setMode(null);setForm(empty);setMove({item_id:"",patient_id:"",quantity:"",reference:"",notes:"",payment_method:"cash",payment_status:"paid"});setDispenseForPatient(false);setPriceEditId(null);await load(q);}catch(e){setError(e instanceof Error?e.message:"Could not save transaction.");}finally{setSaving(false);}}
  const low=items.filter(i=>Number(i.quantity_on_hand)<=Number(i.reorder_level)),expired=items.filter(i=>i.expiry_date&&i.expiry_date<new Date().toISOString().slice(0,10));
  const money=(v:number,c:string)=>new Intl.NumberFormat("en-UG",{style:"currency",currency:c,maximumFractionDigits:2}).format(Number(v)||0);
- return <main className="clinic-app clinic-pharmacy-app"><aside className="clinic-sidebar"><Link className="clinic-brand clinic-brand-link" href="/clinic"><img className="clinic-brand-full-logo" src="/johden-logo.svg" alt="Johden Business Consultancy Services" /></Link><div className="clinic-workspace-switch"><div className="clinic-workspace-avatar">JM</div><div className="clinic-workspace-label"><strong>Medical Centre</strong><small>Clinic workspace</small></div></div><p className="clinic-nav-caption">WORKSPACE</p>
+ return <main className="clinic-app clinic-pharmacy-app"><aside className="clinic-sidebar"><Link className="clinic-brand clinic-brand-link" href="/clinic" aria-label="Johnpaul Medical Center home"><ClinicBrandLogo className="clinic-brand-full-logo" /></Link><div className="clinic-workspace-switch"><div className="clinic-workspace-avatar">JM</div><div className="clinic-workspace-label"><strong>Medical Centre</strong><small>Clinic workspace</small></div></div><p className="clinic-nav-caption">WORKSPACE</p>
         <nav className="clinic-nav" aria-label="Clinic navigation">
           <Link className="clinic-nav-item" href="/clinic"><span className="clinic-nav-glyph" aria-hidden="true">◫</span><span>Overview</span></Link>
           <Link className="clinic-nav-item" href="/clinic/patients"><span className="clinic-nav-glyph" aria-hidden="true">♙</span><span>Patients</span></Link>
