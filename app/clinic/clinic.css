@@ -164,32 +164,16 @@
   .clinic-app .clinic-content > .clinic-heading-row .clinic-primary-button { width:100%; }
 }
 
-/* Owner-selectable Clinic brand themes. Scoped to Clinic UI only. */
+/* Owner-selectable Clinic accent themes, aligned to the Finance page-heading structure. */
 html[data-clinic-theme="green"] .clinic-app {
-  --c-red: #168451;
-  --c-red-dark: #10683f;
-  --c-orange: #8bc34a;
+  --c-red:#168451;
+  --c-red-dark:#10683f;
+  --c-orange:#8bc34a;
 }
-html[data-clinic-theme="green"] .clinic-app .clinic-content > .clinic-heading-row {
-  background: linear-gradient(105deg, #168451 0%, #116c42 66%, #0b5734 100%);
-}
-html[data-clinic-theme="green"] .clinic-app .clinic-content > .clinic-heading-row::after {
-  border-right-color: #8bc34a;
-  border-top-color: #8bc34a;
-}
-html[data-clinic-theme="green"] .clinic-app .clinic-content > .clinic-heading-row .clinic-eyebrow { color: #d8f7e5; }
-html[data-clinic-theme="green"] .clinic-app .clinic-content > .clinic-heading-row .clinic-primary-button { color: #116c42; }
+html[data-clinic-theme="green"] .clinic-app .clinic-content > .clinic-heading-row .clinic-eyebrow { color:var(--c-red); }
 html[data-clinic-theme="blue"] .clinic-app {
-  --c-red: #1769aa;
-  --c-red-dark: #0f4f86;
-  --c-orange: #42a5f5;
+  --c-red:#1769aa;
+  --c-red-dark:#0f4f86;
+  --c-orange:#42a5f5;
 }
-html[data-clinic-theme="blue"] .clinic-app .clinic-content > .clinic-heading-row {
-  background: linear-gradient(105deg, #1769aa 0%, #12558e 66%, #0c4170 100%);
-}
-html[data-clinic-theme="blue"] .clinic-app .clinic-content > .clinic-heading-row::after {
-  border-right-color: #42a5f5;
-  border-top-color: #42a5f5;
-}
-html[data-clinic-theme="blue"] .clinic-app .clinic-content > .clinic-heading-row .clinic-eyebrow { color: #d9edff; }
-html[data-clinic-theme="blue"] .clinic-app .clinic-content > .clinic-heading-row .clinic-primary-button { color: #12558e; }
+html[data-clinic-theme="blue"] .clinic-app .clinic-content > .clinic-heading-row .clinic-eyebrow { color:var(--c-red); }
