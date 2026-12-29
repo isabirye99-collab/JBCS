@@ -111,92 +111,58 @@
 }
 
 
-/* Approved Clinic brand guide: the page title row is the single branded header. */
+/* Finance-aligned Clinic shell: shared dark sidebar, white utility bar, clean page heading. */
+.clinic-app { background:#f8f8fa; }
+.clinic-app .clinic-sidebar { width:248px; flex-basis:248px; background:#292629; padding:25px 16px 18px; }
+.clinic-app .clinic-brand { padding:0; margin:0 4px 28px; min-height:60px; }
+.clinic-app .clinic-workspace-switch { border-radius:8px; background:#3a363a; border-color:#4a4549; }
+.clinic-app .clinic-nav-caption { margin:29px 10px 11px; }
+.clinic-app .clinic-nav { gap:5px; }
+.clinic-app .clinic-nav-item { height:auto; min-height:42px; padding:11px 12px; border-radius:7px; }
+.clinic-app .clinic-main { min-width:0; flex:1; }
 .clinic-app .clinic-topbar {
-  background: #fff;
-  color: var(--c-ink);
-  border-bottom: 1px solid var(--c-line);
-  box-shadow: none;
+  height:70px; background:#fff; color:var(--c-ink);
+  border-bottom:1px solid #eeebed; box-shadow:none; padding:0 34px;
 }
-.clinic-app .clinic-breadcrumb,
-.clinic-app .clinic-breadcrumb span { color: #77717a; }
-.clinic-app .clinic-breadcrumb strong { color: #302b31; }
-.clinic-app .clinic-breadcrumb b { color: #d0cbd1; }
-.clinic-app .clinic-profile strong { color: #302b31; }
-.clinic-app .clinic-profile small { color: #77717a; }
-.clinic-app .clinic-topbar .clinic-icon-button {
-  color: #68616a;
-  background: #fff;
-  border-color: #ebe8ed;
-}
-.clinic-app .clinic-topbar .clinic-icon-button:hover { background: #faf7f8; color: var(--c-red); }
+.clinic-app .clinic-breadcrumb { font-size:11px; color:#77727a; }
+.clinic-app .clinic-breadcrumb span { color:#77727a; }
+.clinic-app .clinic-breadcrumb strong { color:#262326; }
+.clinic-app .clinic-breadcrumb b { color:#b9b3b8; }
+.clinic-app .clinic-profile strong { color:#262326; }
+.clinic-app .clinic-profile small { color:#77727a; }
+.clinic-app .clinic-topbar .clinic-icon-button { color:#5e575d; background:#fff; border-color:#eee8ea; }
+.clinic-app .clinic-topbar .clinic-icon-button:hover { background:#faf7f8; color:var(--c-red); }
+.clinic-app .clinic-content { max-width:1450px; padding:32px 34px 22px; }
 .clinic-app .clinic-content > .clinic-heading-row {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  min-height: 112px;
-  padding: 22px 28px 22px 126px;
-  margin-bottom: 24px;
-  border: 0;
-  border-radius: 12px;
-  background: linear-gradient(105deg, #d7192d 0%, #b91527 66%, #9f1021 100%);
-  box-shadow: 0 8px 22px rgba(95, 10, 24, .13);
-  color: #fff;
+  display:flex; justify-content:space-between; align-items:center; gap:20px;
+  min-height:0; padding:0; margin:0 0 27px; overflow:visible; isolation:auto;
+  border:0; border-radius:0; background:transparent; box-shadow:none; color:var(--c-ink);
 }
-.clinic-app .clinic-content > .clinic-heading-row::before {
-  content: "JM";
-  position: absolute;
-  z-index: -1;
-  left: 26px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 72px;
-  height: 72px;
-  display: grid;
-  place-items: center;
-  border: 5px solid #fff;
-  border-left-color: transparent;
-  border-radius: 50%;
-  color: #fff;
-  font: 800 19px 'Manrope', sans-serif;
-  letter-spacing: -.06em;
-  box-shadow: 0 0 0 1px rgba(255,255,255,.15);
+.clinic-app .clinic-content > .clinic-heading-row::before,
+.clinic-app .clinic-content > .clinic-heading-row::after { content:none; display:none; }
+.clinic-app .clinic-content > .clinic-heading-row > div { position:static; z-index:auto; }
+.clinic-app .clinic-content > .clinic-heading-row h1 {
+  color:var(--c-ink); font:800 clamp(25px,3vw,32px)/1.2 'Manrope','DM Sans',Arial,sans-serif; letter-spacing:-.045em; margin:0;
 }
-.clinic-app .clinic-content > .clinic-heading-row::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  right: -24px;
-  top: -50px;
-  width: 190px;
-  height: 220px;
-  border-right: 16px solid #f58220;
-  border-top: 16px solid rgba(245,130,32,.95);
-  border-radius: 48% 0 0 0;
-  transform: rotate(20deg);
-  opacity: .95;
+.clinic-app .clinic-content > .clinic-heading-row .clinic-eyebrow {
+  color:var(--c-red); font-size:9px; font-weight:800; letter-spacing:.15em; margin:0 0 8px;
 }
-.clinic-app .clinic-content > .clinic-heading-row > div { position: relative; z-index: 1; }
-.clinic-app .clinic-content > .clinic-heading-row h1 { color: #fff; }
-.clinic-app .clinic-content > .clinic-heading-row .clinic-eyebrow { color: #ffd9dc; }
-.clinic-app .clinic-content > .clinic-heading-row .clinic-subtitle { color: rgba(255,255,255,.9); }
+.clinic-app .clinic-content > .clinic-heading-row .clinic-subtitle { color:var(--c-muted); font-size:12px; margin:8px 0 0; }
 .clinic-app .clinic-content > .clinic-heading-row .clinic-primary-button {
-  position: relative;
-  z-index: 1;
-  background: #fff;
-  color: #b91527;
-  border-color: #fff;
-  box-shadow: none;
+  position:static; z-index:auto; background:var(--c-red); color:#fff; border-color:var(--c-red);
+  box-shadow:0 5px 13px #d7192d20;
 }
-.clinic-app .clinic-content > .clinic-heading-row .clinic-primary-button:hover { background: #fff1f2; }
-@media (max-width: 760px) {
-  .clinic-app .clinic-content > .clinic-heading-row { padding: 20px 16px 20px 92px; min-height: 100px; }
-  .clinic-app .clinic-content > .clinic-heading-row::before { left: 14px; width: 60px; height: 60px; font-size: 15px; }
-  .clinic-app .clinic-content > .clinic-heading-row::after { right: -95px; opacity: .45; }
+.clinic-app .clinic-content > .clinic-heading-row .clinic-primary-button:hover { background:var(--c-red-dark); }
+@media(max-width:1150px) {
+  .clinic-app .clinic-sidebar { width:220px; flex-basis:220px; }
+  .clinic-app .clinic-content { padding:26px 22px; }
 }
-
+@media(max-width:760px) {
+  .clinic-app .clinic-topbar { height:58px; padding:0 14px; }
+  .clinic-app .clinic-content { padding:23px 13px; }
+  .clinic-app .clinic-content > .clinic-heading-row { align-items:flex-start; flex-direction:column; }
+  .clinic-app .clinic-content > .clinic-heading-row .clinic-primary-button { width:100%; }
+}
 
 /* Owner-selectable Clinic brand themes. Scoped to Clinic UI only. */
 html[data-clinic-theme="green"] .clinic-app {
