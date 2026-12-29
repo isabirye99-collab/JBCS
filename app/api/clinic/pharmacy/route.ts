@@ -29,6 +29,15 @@ export async function POST(request:Request){
   if(quantity>0){const sr=await fetch(`${ctx.url}/rest/v1/rpc/clinic_record_stock_in`,{method:"POST",headers:h,cache:"no-store",body:JSON.stringify({p_workspace_id:ctx.workspaceId,p_item_id:item.id,p_quantity:quantity,p_reference:"Opening stock",p_notes:"Opening stock entered at item creation",p_actor_id:ctx.session.user.id})});if(!sr.ok)return NextResponse.json({error:"Item was created but opening stock was not confirmed. Refresh the list before retrying."},{status:502});}
   return NextResponse.json({item},{status:201});
  }
+ if(action==="update_prices"){
+  if(!["owner","admin","inventory"].includes(ctx.role))return NextResponse.json({error:"Your clinic role cannot edit medicine prices."},{status:403});
+  const item_id=clean(b.item_id,50),unit_price=Number(b.unit_price),cost_price=Number(b.cost_price),currency=clean(b.currency,3).toUpperCase()||"UGX";
+  if(!uuid(item_id)||![unit_price,cost_price].every(Number.isFinite)||unit_price<0||cost_price<0||!currencies.includes(currency))return NextResponse.json({error:"Enter valid cost price, selling price and currency."},{status:400});
+  const r=await fetch(`${ctx.url}/rest/v1/clinic_pharmacy_items?id=eq.${item_id}&workspace_id=eq.${ctx.workspaceId}`,{method:"PATCH",headers:h,cache:"no-store",body:JSON.stringify({unit_price,cost_price,currency,updated_at:new Date().toISOString()})});
+  if(!r.ok)return NextResponse.json({error:"Could not update medicine prices."},{status:502});
+  const rows=await r.json();if(!rows?.length)return NextResponse.json({error:"Medicine not found in this clinic workspace."},{status:404});
+  return NextResponse.json({item:rows[0]});
+ }
  if(action==="stock_in"||action==="dispense"){
   const item_id=clean(b.item_id,50),quantity=Number(b.quantity);if(!uuid(item_id)||!Number.isFinite(quantity)||quantity<=0)return NextResponse.json({error:"Select an item and enter a positive quantity."},{status:400});
   const isDispense=action==="dispense",patient_id=clean(b.patient_id,50),payment_method=clean(b.payment_method,30)||"cash",payment_status=clean(b.payment_status,20)||"paid";if(isDispense&&patient_id&&!uuid(patient_id))return NextResponse.json({error:"Select a valid patient or choose walk-in sale."},{status:400});
