@@ -37,7 +37,7 @@ export default function ClinicReportsPage(){
  const cards=[["Registered patients",s.patients,Users],["Appointments",s.appointments,CalendarDays],["Consultations",s.consultations,Activity],["Laboratory orders",s.lab,FlaskConical],["Charges",s.charges,Wallet],["Receipts",s.receipts,FileBarChart],["Low-stock items",s.lowStock,ShieldCheck]] as const;
  const dispenses=fin.transactions.filter(t=>t.transaction_type==="dispense");
  const paidSales=dispenses.filter(t=>t.payment_status==="paid");
- const missingCost=fin.items.filter(i=>Number(i.cost_price)<=0&&dispenses.some(t=>t.item_id===i.id)).length;
+ const missingCost=new Set([...fin.items.filter(i=>Number(i.cost_price)<=0&&dispenses.some(t=>t.item_id===i.id)).map(i=>i.id),...dispenses.filter(t=>Number(t.cost_price_snapshot)<=0).map(t=>t.item_id)]).size;
  const currencies=Array.from(new Set([...dispenses.map(t=>t.currency||"UGX"),...fin.expenses.map(e=>e.currency||"UGX"),...fin.receipts.map(r=>r.currency||"UGX")])).sort();
  const sales=byCurrency(dispenses,t=>Number(t.quantity)*Number(t.unit_price));
  const collected=currencies.map(cur=>{const n=amountForCurrency(fin.receipts,cur,r=>Number(r.amount))+amountForCurrency(paidSales,cur,t=>Number(t.quantity)*Number(t.unit_price));return n?fmt(n,cur):"";}).filter(Boolean).join(" · ")||"—";
