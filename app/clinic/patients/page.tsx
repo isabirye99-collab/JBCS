@@ -98,15 +98,21 @@ export default function ClinicPatientsPage() {
     <main className="clinic-app clinic-patients-app">
       <aside className="clinic-sidebar">
         <Link className="clinic-brand clinic-brand-link" href="/clinic">
-          <div className="clinic-brand-mark"><Activity size={22} strokeWidth={2.5} /></div>
+          <div className="clinic-brand-mark clinic-brand-logo"><img src="/johden-logo.svg" alt="Johden" /></div>
           <div><strong>JOHDEN <span>CLINIC</span></strong><small>CLINIC MANAGEMENT</small></div>
         </Link>
         <div className="clinic-workspace-switch"><div className="clinic-workspace-avatar">JM</div><div className="clinic-workspace-label"><strong>Medical Centre</strong><small>Clinic workspace</small></div></div>
         <p className="clinic-nav-caption">WORKSPACE</p>
         <nav className="clinic-nav" aria-label="Clinic navigation">
-          <Link className="clinic-nav-item" href="/clinic"><Activity size={18} /><span>Overview</span></Link>
-          <Link className="clinic-nav-item active" href="/clinic/patients"><Users size={18} /><span>Patients</span></Link>
-          <Link className="clinic-nav-item" href="/clinic"><CalendarDays size={18} /><span>Appointments</span></Link>
+          <Link className="clinic-nav-item" href="/clinic"><span className="clinic-nav-glyph" aria-hidden="true">◫</span><span>Overview</span></Link>
+          <Link className="clinic-nav-item active" href="/clinic/patients"><span className="clinic-nav-glyph" aria-hidden="true">♙</span><span>Patients</span></Link>
+          <Link className="clinic-nav-item" href="/clinic/appointments"><span className="clinic-nav-glyph" aria-hidden="true">▦</span><span>Appointments</span></Link>
+          <Link className="clinic-nav-item" href="/clinic/consultations"><span className="clinic-nav-glyph" aria-hidden="true">✚</span><span>Consultations</span></Link>
+          <Link className="clinic-nav-item" href="/clinic/laboratory"><span className="clinic-nav-glyph" aria-hidden="true">⚗</span><span>Laboratory</span></Link>
+          <Link className="clinic-nav-item" href="/clinic/pharmacy"><span className="clinic-nav-glyph" aria-hidden="true">✚</span><span>Pharmacy & Stock</span></Link>
+          <Link className="clinic-nav-item" href="/clinic/billing"><span className="clinic-nav-glyph" aria-hidden="true">¤</span><span>Billing & Receipts</span></Link>
+          <Link className="clinic-nav-item" href="/clinic/reports"><span className="clinic-nav-glyph" aria-hidden="true">▤</span><span>Reports</span></Link>
+          <Link className="clinic-nav-item" href="/clinic/settings"><span className="clinic-nav-glyph" aria-hidden="true">⚙</span><span>Settings</span></Link>
         </nav>
         <div className="clinic-sidebar-bottom"><div className="clinic-secure-icon"><ShieldCheck size={18} /></div><div><strong>Patient privacy matters</strong><small>Access controlled by JBCS</small></div></div>
       </aside>
