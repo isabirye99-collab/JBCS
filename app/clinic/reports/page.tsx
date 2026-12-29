@@ -37,7 +37,6 @@ export default function ClinicReportsPage(){
  const cards=[["Registered patients",s.patients,Users],["Appointments",s.appointments,CalendarDays],["Consultations",s.consultations,Activity],["Laboratory orders",s.lab,FlaskConical],["Charges",s.charges,Wallet],["Receipts",s.receipts,FileBarChart],["Low-stock items",s.lowStock,ShieldCheck]] as const;
  const dispenses=fin.transactions.filter(t=>t.transaction_type==="dispense");
  const paidSales=dispenses.filter(t=>t.payment_status==="paid");
- const cogsKnown=dispenses.filter(t=>Number(t.cost_price_snapshot)>0);
  const missingCost=fin.items.filter(i=>Number(i.cost_price)<=0&&dispenses.some(t=>t.item_id===i.id)).length;
  const currencies=Array.from(new Set([...dispenses.map(t=>t.currency||"UGX"),...fin.expenses.map(e=>e.currency||"UGX"),...fin.receipts.map(r=>r.currency||"UGX")])).sort();
  const sales=byCurrency(dispenses,t=>Number(t.quantity)*Number(t.unit_price));
