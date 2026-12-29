@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowLeft, Database, ImagePlus, LockKeyhole, ShieldCheck, Trash2, Upload, Users } from "lucide-react";
+import { ArrowLeft, Database, ImagePlus, LockKeyhole, Palette, ShieldCheck, Trash2, Upload, Users } from "lucide-react";
 import Link from "next/link";
 import "../clinic.css";
 import ClinicLogoutButton from "@/components/clinic/ClinicLogoutButton";
 import ClinicBrandLogo, { CLINIC_LOGO_STORAGE_KEY } from "@/components/clinic/ClinicBrandLogo";
+import { CLINIC_THEME_STORAGE_KEY } from "@/components/clinic/ClinicThemeBootstrap";
 import "./settings.css";
 
 const items = [
@@ -20,9 +21,14 @@ export default function ClinicSettingsPage() {
   const [logo, setLogo] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [theme, setTheme] = useState("red");
 
   useEffect(() => {
-    try { setLogo(window.localStorage.getItem(CLINIC_LOGO_STORAGE_KEY)); } catch { /* storage may be disabled */ }
+    try {
+      setLogo(window.localStorage.getItem(CLINIC_LOGO_STORAGE_KEY));
+      const savedTheme = window.localStorage.getItem(CLINIC_THEME_STORAGE_KEY);
+      setTheme(savedTheme === "green" || savedTheme === "blue" ? savedTheme : "red");
+    } catch { /* storage may be disabled */ }
   }, []);
 
   function handleLogoChange(event: React.ChangeEvent<HTMLInputElement>) {
@@ -101,6 +107,29 @@ export default function ClinicSettingsPage() {
         <div className="clinic-content">
           <Link href="/clinic" className="clinic-back-link"><ArrowLeft size={15}/> Back to overview</Link>
           <div className="clinic-heading-row"><div><p className="clinic-eyebrow">CONFIGURATION & ACCESS</p><h1>Clinic settings</h1><p className="clinic-subtitle">Manage clinic branding, access and workspace information.</p></div></div>
+
+          <section className="clinic-panel clinic-theme-settings">
+            <div className="clinic-panel-heading"><div><h2>Clinic colour theme</h2><p>Choose the primary brand colour preferred by the clinic owner.</p></div><Palette size={20}/></div>
+            <div className="clinic-theme-options" role="radiogroup" aria-label="Clinic colour theme">
+              {[
+                { id: "red", label: "Johnpaul Red", primary: "#d7192d", secondary: "#f58220" },
+                { id: "green", label: "Medical Green", primary: "#168451", secondary: "#8bc34a" },
+                { id: "blue", label: "Professional Blue", primary: "#1769aa", secondary: "#42a5f5" },
+              ].map(option => <button type="button" key={option.id} role="radio" aria-checked={theme === option.id} className={`clinic-theme-option ${theme === option.id ? "selected" : ""}`} onClick={() => {
+                try {
+                  window.localStorage.setItem(CLINIC_THEME_STORAGE_KEY, option.id);
+                  document.documentElement.dataset.clinicTheme = option.id;
+                  window.dispatchEvent(new Event("clinic-theme-updated"));
+                  setTheme(option.id);
+                  setMessage(`${option.label} theme applied in this browser.`);
+                } catch { setMessage("Could not save the theme in this browser."); }
+              }}>
+                <span className="clinic-theme-swatch"><i style={{ background: option.primary }}/><i style={{ background: option.secondary }}/></span>
+                <strong>{option.label}</strong><span className="clinic-theme-check">{theme === option.id ? "Selected" : "Select"}</span>
+              </button>)}
+            </div>
+            <p className="clinic-theme-storage-note">Theme preference currently saves in this browser only. Shared clinic-wide settings for all staff and devices require a shared settings store.</p>
+          </section>
 
           <section className="clinic-panel clinic-logo-settings">
             <div className="clinic-panel-heading"><div><h2>Medical centre branding</h2><p>Upload the Johnpaul Medical Center logo to replace the placeholder across Clinic pages.</p></div><ImagePlus size={20}/></div>
