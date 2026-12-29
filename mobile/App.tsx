@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StatusBar, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StatusBar, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import Svg, { Path, Text as SvgText } from "react-native-svg";
 
@@ -48,7 +48,10 @@ function err(e: unknown) {
 }
 
 function Logo({ small = false }: { small?: boolean }) {
-  return <View style={[S.logo, small && S.logoSmall]}><Svg width={small ? 163 : 252} height={small ? 55 : 85} viewBox="0 0 620 210">
+  const { width: screenWidth } = useWindowDimensions();
+  const logoWidth = small ? Math.min(220, Math.max(175, screenWidth - 145)) : Math.min(300, screenWidth - 44);
+  const logoHeight = logoWidth * 210 / 620;
+  return <View style={[S.logo, small && S.logoSmall]}><Svg width={logoWidth} height={logoHeight} viewBox="0 0 620 210">
     <Path d="M24 83A78 78 0 0 1 165 55" fill="none" stroke={C.red} strokeWidth="18" strokeLinecap="round" />
     <Path d="M62 60A62 62 0 0 1 153 67" fill="none" stroke={C.red} strokeWidth="10" strokeLinecap="round" />
     <Path d="M24 127A78 78 0 0 0 165 155" fill="none" stroke={C.red} strokeWidth="18" strokeLinecap="round" />
@@ -287,7 +290,7 @@ export default function App() {
   return <View style={S.safe}><StatusBar barStyle="dark-content" />
     <View style={S.topbar}><View style={S.topLogo}><Logo small /></View><Pressable onPress={() => void loadData()} style={S.headerButton}><Text style={S.headerGlyph}>↻</Text></Pressable><Pressable onPress={() => void signOut()} style={S.headerButton}><Text style={S.signout}>⇥</Text></Pressable></View>
     <View style={S.workspaceStrip}><View style={S.dot} /><Text style={S.workspaceText} numberOfLines={1}>{session.workspaces.find((w) => w.workspace_id === session.workspaceId)?.name || "JBCS Finance Workspace"}</Text><Text style={S.curr}>{session.workspaces.find((w) => w.workspace_id === session.workspaceId)?.base_currency || "UGX"}</Text></View>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={S.nav}>{NAV.map((item) => <Pressable key={item.name} onPress={() => { setScreen(item.name); setSearch(""); setKind(null); }} style={[S.navItem, screen === item.name && S.navItemActive]}><Text style={[S.navIcon, screen === item.name && S.navTextActive]}>{item.icon}</Text><Text style={[S.navText, screen === item.name && S.navTextActive]}>{item.name}</Text></Pressable>)}</ScrollView>
+    <ScrollView horizontal style={S.navScroll} showsHorizontalScrollIndicator={false} contentContainerStyle={S.nav}>{NAV.map((item) => <Pressable key={item.name} onPress={() => { setScreen(item.name); setSearch(""); setKind(null); }} style={[S.navItem, screen === item.name && S.navItemActive]}><Text style={[S.navIcon, screen === item.name && S.navTextActive]}>{item.icon}</Text><Text style={[S.navText, screen === item.name && S.navTextActive]}>{item.name}</Text></Pressable>)}</ScrollView>
     <ScrollView style={{ flex: 1 }} contentContainerStyle={S.content} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void loadData()} tintColor={C.red} colors={[C.red]} />}>
       {kind ? formView() : screen === "Overview" ? overview() : <>
         <Text style={S.eyebrow}>JBCS FINANCE</Text><Text style={S.title}>{screen}</Text><Text style={[S.muted, { marginBottom: 13 }]}>{moduleDescription(screen)}</Text>
@@ -306,7 +309,7 @@ export default function App() {
 }
 
 const S = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: C.bg }, boot: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: C.bg, padding: 20 },
+  safe: { flex: 1, backgroundColor: C.bg, paddingTop: Platform.OS === "android" ? StatusBar.currentHeight || 0 : 0 }, boot: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: C.bg, padding: 20 },
   logo: { backgroundColor: C.white, borderRadius: 15, paddingHorizontal: 7, paddingVertical: 5, alignSelf: "center", alignItems: "center", justifyContent: "center" }, logoSmall: { borderRadius: 8, paddingHorizontal: 0, paddingVertical: 0 },
   loginScroll: { flexGrow: 1, padding: 22, paddingTop: 32, paddingBottom: 28, justifyContent: "center" }, eyebrow: { color: C.red, fontSize: 10, letterSpacing: 1.6, fontWeight: "900", marginBottom: 8 },
   loginTitle: { color: C.dark, fontSize: 27, lineHeight: 34, fontWeight: "900", letterSpacing: -0.5, marginBottom: 8 }, title: { color: C.dark, fontSize: 24, lineHeight: 30, fontWeight: "900", letterSpacing: -0.35, marginBottom: 7 },
@@ -315,10 +318,10 @@ const S = StyleSheet.create({
   input: { height: 47, paddingHorizontal: 13, borderRadius: 12, borderWidth: 1, borderColor: C.border, backgroundColor: "#FAFAFB", color: C.dark, fontSize: 13 }, multi: { height: 84, textAlignVertical: "top", paddingTop: 11 },
   button: { minHeight: 48, borderRadius: 13, backgroundColor: C.red, alignItems: "center", justifyContent: "center", paddingHorizontal: 15, marginTop: 8 }, buttonText: { color: C.white, fontWeight: "900", fontSize: 13 },
   disabled: { opacity: 0.5 }, pressed: { opacity: 0.88 }, error: { color: "#B42332", fontSize: 12, lineHeight: 17, marginBottom: 8 }, loginNote: { color: C.muted, fontSize: 10, textAlign: "center", lineHeight: 15, marginTop: 14 }, version: { color: C.muted, textAlign: "center", fontSize: 10, marginTop: 20 },
-  topbar: { height: 64, backgroundColor: C.white, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: "row", alignItems: "center", paddingHorizontal: 12, gap: 7 }, topLogo: { flex: 1, alignItems: "flex-start", overflow: "hidden" },
+  topbar: { height: 80, backgroundColor: C.white, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: "row", alignItems: "center", paddingHorizontal: 12, gap: 7 }, topLogo: { flex: 1, alignItems: "flex-start", overflow: "hidden" },
   headerButton: { width: 40, height: 40, borderRadius: 12, borderWidth: 1, borderColor: C.border, alignItems: "center", justifyContent: "center" }, headerGlyph: { color: C.red, fontSize: 22, fontWeight: "700" }, signout: { color: C.dark, fontSize: 20, fontWeight: "900" },
   workspaceStrip: { height: 33, flexDirection: "row", alignItems: "center", backgroundColor: C.white, paddingHorizontal: 17, borderBottomWidth: 1, borderBottomColor: C.border }, dot: { width: 7, height: 7, borderRadius: 5, backgroundColor: C.green, marginRight: 7 },
-  workspaceText: { color: C.muted, fontSize: 10, fontWeight: "800", flex: 1 }, curr: { color: C.dark, fontSize: 10, fontWeight: "900", marginLeft: 8 }, nav: { paddingHorizontal: 11, paddingTop: 9, paddingBottom: 10, gap: 6, alignItems: "center", backgroundColor: C.white, borderBottomWidth: 1, borderBottomColor: C.border },
+  workspaceText: { color: C.muted, fontSize: 10, fontWeight: "800", flex: 1 }, curr: { color: C.dark, fontSize: 10, fontWeight: "900", marginLeft: 8 }, navScroll: { flexGrow: 0, flexShrink: 0, height: 57 }, nav: { height: 57, paddingHorizontal: 11, paddingTop: 9, paddingBottom: 10, gap: 6, alignItems: "center", backgroundColor: C.white, borderBottomWidth: 1, borderBottomColor: C.border },
   navItem: { height: 38, minHeight: 38, flexShrink: 0, borderRadius: 11, borderWidth: 1, borderColor: C.border, backgroundColor: C.white, paddingHorizontal: 10, alignItems: "center", flexDirection: "row", gap: 5 }, navItemActive: { borderColor: C.red, backgroundColor: "#FFF1F2" }, navIcon: { color: C.muted, fontSize: 13, fontWeight: "900" }, navText: { color: "#5F5C65", fontSize: 10, fontWeight: "800" }, navTextActive: { color: C.red },
   content: { padding: 15, paddingBottom: 30 }, greeting: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 15 }, avatar: { width: 40, height: 40, borderRadius: 14, backgroundColor: C.dark, alignItems: "center", justifyContent: "center" }, avatarText: { color: C.white, fontWeight: "900", fontSize: 17 },
   metrics: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" }, metric: { width: "48.4%", minHeight: 122, borderRadius: 15, backgroundColor: C.white, borderWidth: 1, borderColor: C.border, padding: 12, marginBottom: 10, overflow: "hidden" }, accent: { height: 4, width: 28, borderRadius: 3, marginBottom: 10 },
