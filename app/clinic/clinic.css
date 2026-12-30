@@ -35,3 +35,15 @@
 .clinic-appointment-status.status-completed{background:#e8f7ee;color:#24764a}
 .clinic-today-appointments-list>.clinic-text-button{justify-self:start;margin-top:7px}
 @media(max-width:760px){.clinic-today-appointment{gap:8px}.clinic-today-appointment-time{flex-basis:48px}.clinic-appointment-status{font-size:7px;padding:4px 5px}}
+
+/* Fresh, consistent Johnpaul Medical Center branding and page-header treatment. */
+.clinic-brand-link{display:flex;align-items:center;min-height:58px;padding:4px 5px 18px;text-decoration:none}
+.clinic-brand-full-logo{display:block;width:100%;max-width:214px;max-height:48px;object-fit:contain;background:#fff;border-radius:8px;padding:5px;margin:0 0 18px;overflow:hidden}
+.clinic-brand-logo-fallback{display:flex;align-items:center;gap:10px;max-width:214px;min-height:48px;padding:5px 8px;background:#fff;border-radius:8px;color:#272327;font:800 10px/1.25 'Manrope',sans-serif;letter-spacing:.04em}
+.clinic-brand-logo-mark{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:8px;background:#d7192d;color:#fff;font-size:13px;letter-spacing:0}
+.clinic-brand-logo-name{max-width:145px}
+.clinic-topbar{position:relative;border-bottom:1px solid #e9e7eb;box-shadow:0 2px 10px #27232708}
+.clinic-topbar:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;background:linear-gradient(90deg,#d7192d 0%,#d7192d 68%,#f58220 68%,#f58220 100%)}
+.clinic-heading-row{padding:18px 20px;border:1px solid #f0e4e5;border-left:4px solid #d7192d;border-radius:10px;background:linear-gradient(105deg,#fff 0%,#fff8f8 100%);box-shadow:0 4px 14px #27232706}
+.clinic-heading-row .clinic-eyebrow{color:#b91527}
+@media(max-width:760px){.clinic-brand-link{min-height:50px;padding-bottom:14px}.clinic-brand-full-logo{max-width:195px}.clinic-heading-row{padding:15px 13px}}

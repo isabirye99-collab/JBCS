@@ -1,4 +1,6 @@
 "use client";
+
+import ClinicBrandLogo from "@/components/clinic/ClinicBrandLogo";
 import {ArrowLeft,Database,LockKeyhole,ShieldCheck,Users} from "lucide-react";
 import Link from "next/link";import "../clinic.css";
 import ClinicLogoutButton from "@/components/clinic/ClinicLogoutButton";import "./settings.css";
@@ -9,7 +11,7 @@ const items=[
  ["Database","Clinic consultation, laboratory, pharmacy, billing and patient records use the JBCS database. Use the relevant module to manage records.",Database],
  ["Release status","This page cannot confirm which commit is currently live. Check the deployment status in Vercel before treating a release as production-ready.",ShieldCheck]
 ] as const;
-export default function ClinicSettingsPage(){return <main className="clinic-app clinic-settings-app"><aside className="clinic-sidebar"><Link className="clinic-brand clinic-brand-link" href="/clinic"><img className="clinic-brand-full-logo" src="/johden-logo.svg" alt="Johden Business Consultancy Services" /></Link><div className="clinic-workspace-switch"><div className="clinic-workspace-avatar">JM</div><div className="clinic-workspace-label"><strong>Medical Centre</strong><small>Clinic workspace</small></div></div><p className="clinic-nav-caption">WORKSPACE</p>
+export default function ClinicSettingsPage(){return <main className="clinic-app clinic-settings-app"><aside className="clinic-sidebar"><Link className="clinic-brand clinic-brand-link" href="/clinic"><ClinicBrandLogo className="clinic-brand-full-logo" /></Link><div className="clinic-workspace-switch"><div className="clinic-workspace-avatar">JM</div><div className="clinic-workspace-label"><strong>Medical Centre</strong><small>Clinic workspace</small></div></div><p className="clinic-nav-caption">WORKSPACE</p>
         <nav className="clinic-nav" aria-label="Clinic navigation">
           <Link className="clinic-nav-item" href="/clinic"><span className="clinic-nav-glyph" aria-hidden="true">◫</span><span>Overview</span></Link>
           <Link className="clinic-nav-item" href="/clinic/patients"><span className="clinic-nav-glyph" aria-hidden="true">♙</span><span>Patients</span></Link>
