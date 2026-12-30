@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import PWARegister from "@/components/pwa/PWARegister";
+import ClinicThemeBootstrap from "@/components/clinic/ClinicThemeBootstrap";
 import "./globals.css";
 import "./website-agent.css";
 import WebsiteAgentWidget from "@/components/website-agent-widget";
@@ -48,6 +49,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en">
       <body>
         <PWARegister />
+        <ClinicThemeBootstrap />
         {children}
         <WebsiteAgentWidget />
       </body>

@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, useCallback, useEffect, useState } from "react";
+import ClinicBrandLogo from "@/components/clinic/ClinicBrandLogo";
 import Link from "next/link";
 import { Activity, ArrowLeft, CalendarDays, ClipboardList, LoaderCircle, Plus, Search, ShieldCheck, Stethoscope, Users } from "lucide-react";
 import "../clinic.css";
@@ -115,7 +116,7 @@ export default function ClinicConsultationsPage() {
   return (
     <main className="clinic-app clinic-consultations-app">
       <aside className="clinic-sidebar">
-        <Link className="clinic-brand clinic-brand-link" href="/clinic"><img className="clinic-brand-full-logo" src="/johden-logo.svg" alt="Johden Business Consultancy Services" /></Link>
+        <Link className="clinic-brand clinic-brand-link" href="/clinic" aria-label="Johnpaul Medical Center home"><ClinicBrandLogo className="clinic-brand-full-logo" /></Link>
         <div className="clinic-workspace-switch"><div className="clinic-workspace-avatar">JM</div><div className="clinic-workspace-label"><strong>Medical Centre</strong><small>Clinic workspace</small></div></div>
         <p className="clinic-nav-caption">WORKSPACE</p>
         <nav className="clinic-nav" aria-label="Clinic navigation">
@@ -124,8 +125,8 @@ export default function ClinicConsultationsPage() {
           <Link className="clinic-nav-item" href="/clinic/appointments"><span className="clinic-nav-glyph" aria-hidden="true">▦</span><span>Appointments</span></Link>
           <Link className="clinic-nav-item active" href="/clinic/consultations"><span className="clinic-nav-glyph" aria-hidden="true">✚</span><span>Consultations</span></Link>
           <Link className="clinic-nav-item" href="/clinic/laboratory"><span className="clinic-nav-glyph" aria-hidden="true">⚗</span><span>Laboratory</span></Link>
-          <Link className="clinic-nav-item" href="/clinic/pharmacy"><span className="clinic-nav-glyph" aria-hidden="true">✚</span><span>Pharmacy & Stock</span></Link>
-          <Link className="clinic-nav-item" href="/clinic/billing"><span className="clinic-nav-glyph" aria-hidden="true">¤</span><span>Billing & Receipts</span></Link>
+          <details className="clinic-nav-group"><summary className="clinic-nav-item"><span className="clinic-nav-glyph" aria-hidden="true">✚</span><span>Pharmacy</span><span className="clinic-nav-chevron">⌄</span></summary><div className="clinic-nav-submenu"><Link href="/clinic/pharmacy#catalogue">Medical Catalogue</Link><Link href="/clinic/pharmacy#stock">Stock Management</Link></div></details>
+          <details className="clinic-nav-group"><summary className="clinic-nav-item"><span className="clinic-nav-glyph" aria-hidden="true">¤</span><span>Finance</span><span className="clinic-nav-chevron">⌄</span></summary><div className="clinic-nav-submenu"><Link href="/clinic/billing#patient-charges">Patient Charges</Link><Link href="/clinic/billing#receipt-register">Receipt Register</Link><Link href="/clinic/pharmacy#stock">Medicine Stock Receipts</Link><Link href="/clinic/finance#expenses">Expenses</Link><Link href="/clinic/finance#profit-loss">Profit & Loss</Link><Link href="/clinic/reports">Financial Reports</Link></div></details>
           <Link className="clinic-nav-item" href="/clinic/reports"><span className="clinic-nav-glyph" aria-hidden="true">▤</span><span>Reports</span></Link>
           <Link className="clinic-nav-item" href="/clinic/settings"><span className="clinic-nav-glyph" aria-hidden="true">⚙</span><span>Settings</span></Link>
         </nav>
@@ -157,7 +158,7 @@ export default function ClinicConsultationsPage() {
           </section>}
           <section className="clinic-panel clinic-consult-list-panel">
             <div className="clinic-consult-list-header"><div className="clinic-panel-heading"><div><h2>Consultation register</h2><p>Recent clinical notes for this clinic workspace</p></div></div><form className="clinic-patient-search" onSubmit={e => { e.preventDefault(); void load(query); }}><Search size={17}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search patient or diagnosis" aria-label="Search consultations"/></form></div>
-            {loading ? <div className="clinic-loading-state"><LoaderCircle className="clinic-spin" size={21}/> Loading consultation records…</div> : consultations.length === 0 ? <div className="clinic-empty-state"><div className="clinic-empty-icon"><ClipboardList size={24}/></div><strong>No consultation records found</strong><p>Register a patient and create a consultation to start the clinical record.</p></div> : <div className="clinic-consult-list">{consultations.map(c => <article className="clinic-consult-card" key={c.id}><div className="clinic-consult-card-top"><div><strong>{c.patients?.full_name || "Patient"}</strong><small>{c.patients?.patient_number || ""} · {formatDate(c.consultation_at)}</small></div><span className={`clinic-consult-status ${c.status}`}>{c.status === "finalized" ? "Finalized" : "Draft"}</span></div><p><b>Complaint:</b> {c.chief_complaint}</p>{c.diagnosis && <p><b>Assessment:</b> {c.diagnosis}</p>}{c.treatment_plan && <p><b>Care plan:</b> {c.treatment_plan}</p>}{c.follow_up_date && <small className="clinic-consult-followup">Follow-up: {c.follow_up_date}</small>}</article>)}</div>}
+            {loading ? <div className="clinic-loading-state"><LoaderCircle className="clinic-spin" size={21}/> Loading consultation records…</div> : consultations.length === 0 ? <div className="clinic-empty-state"><div className="clinic-empty-icon"><ClipboardList size={24}/></div><strong>No consultation records found</strong><p>Register a patient and create a consultation to start the clinical record.</p></div> : <div className="clinic-table-wrap"><table className="clinic-data-table"><thead><tr><th>Patient</th><th>Date</th><th>Chief complaint</th><th>Assessment / diagnosis</th><th>Follow-up</th><th>Status</th></tr></thead><tbody>{consultations.map(c => <tr key={c.id}><td><strong>{c.patients?.full_name || "Patient"}</strong><small className="clinic-table-subtext">{c.patients?.patient_number || "—"}</small></td><td>{formatDate(c.consultation_at)}</td><td className="clinic-table-longtext">{c.chief_complaint || "—"}</td><td className="clinic-table-longtext">{c.diagnosis || "—"}</td><td>{c.follow_up_date ? formatDate(c.follow_up_date) : "—"}</td><td><span className={`clinic-consult-status ${c.status}`}>{c.status === "finalized" ? "Finalized" : "Draft"}</span></td></tr>)}</tbody></table></div>}
           </section>
         </div>
       </section>

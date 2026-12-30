@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, useCallback, useEffect, useState } from "react";
+import ClinicBrandLogo from "@/components/clinic/ClinicBrandLogo";
 import { Activity, ArrowLeft, CalendarDays, ChevronRight, LoaderCircle, Plus, Search, ShieldCheck, UserRound, Users, X } from "lucide-react";
 import Link from "next/link";
 import "../clinic.css";
@@ -99,7 +100,7 @@ export default function ClinicPatientsPage() {
     <main className="clinic-app clinic-patients-app">
       <aside className="clinic-sidebar">
         <Link className="clinic-brand clinic-brand-link" href="/clinic">
-          <img className="clinic-brand-full-logo" src="/johden-logo.svg" alt="Johden Business Consultancy Services" />
+          <ClinicBrandLogo className="clinic-brand-full-logo" />
         </Link>
         <div className="clinic-workspace-switch"><div className="clinic-workspace-avatar">JM</div><div className="clinic-workspace-label"><strong>Medical Centre</strong><small>Clinic workspace</small></div></div>
         <p className="clinic-nav-caption">WORKSPACE</p>
@@ -109,8 +110,8 @@ export default function ClinicPatientsPage() {
           <Link className="clinic-nav-item" href="/clinic/appointments"><span className="clinic-nav-glyph" aria-hidden="true">▦</span><span>Appointments</span></Link>
           <Link className="clinic-nav-item" href="/clinic/consultations"><span className="clinic-nav-glyph" aria-hidden="true">✚</span><span>Consultations</span></Link>
           <Link className="clinic-nav-item" href="/clinic/laboratory"><span className="clinic-nav-glyph" aria-hidden="true">⚗</span><span>Laboratory</span></Link>
-          <Link className="clinic-nav-item" href="/clinic/pharmacy"><span className="clinic-nav-glyph" aria-hidden="true">✚</span><span>Pharmacy & Stock</span></Link>
-          <Link className="clinic-nav-item" href="/clinic/billing"><span className="clinic-nav-glyph" aria-hidden="true">¤</span><span>Billing & Receipts</span></Link>
+          <details className="clinic-nav-group"><summary className="clinic-nav-item"><span className="clinic-nav-glyph" aria-hidden="true">✚</span><span>Pharmacy</span><span className="clinic-nav-chevron">⌄</span></summary><div className="clinic-nav-submenu"><Link href="/clinic/pharmacy#catalogue">Medical Catalogue</Link><Link href="/clinic/pharmacy#stock">Stock Management</Link></div></details>
+          <details className="clinic-nav-group"><summary className="clinic-nav-item"><span className="clinic-nav-glyph" aria-hidden="true">¤</span><span>Finance</span><span className="clinic-nav-chevron">⌄</span></summary><div className="clinic-nav-submenu"><Link href="/clinic/billing#patient-charges">Patient Charges</Link><Link href="/clinic/billing#receipt-register">Receipt Register</Link><Link href="/clinic/pharmacy#stock">Medicine Stock Receipts</Link><Link href="/clinic/finance#expenses">Expenses</Link><Link href="/clinic/finance#profit-loss">Profit & Loss</Link><Link href="/clinic/reports">Financial Reports</Link></div></details>
           <Link className="clinic-nav-item" href="/clinic/reports"><span className="clinic-nav-glyph" aria-hidden="true">▤</span><span>Reports</span></Link>
           <Link className="clinic-nav-item" href="/clinic/settings"><span className="clinic-nav-glyph" aria-hidden="true">⚙</span><span>Settings</span></Link>
         </nav>
