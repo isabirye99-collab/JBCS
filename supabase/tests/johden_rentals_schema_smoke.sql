@@ -38,7 +38,8 @@ begin
   if not exists (
     select 1 from pg_constraint
     where conrelid = 'public.rentals_payments'::regclass
-      and conname = 'rentals_payments_organization_id_receipt_number_key'
+      and contype = 'u'
+      and pg_get_constraintdef(oid) = 'UNIQUE (organization_id, receipt_number)'
   ) then
     raise exception 'Per-organisation receipt uniqueness constraint is missing';
   end if;
@@ -46,7 +47,8 @@ begin
   if not exists (
     select 1 from pg_constraint
     where conrelid = 'public.rentals_charges'::regclass
-      and conname = 'rentals_charges_lease_id_charge_type_period_start_period_end_key'
+      and contype = 'u'
+      and pg_get_constraintdef(oid) = 'UNIQUE (lease_id, charge_type, period_start, period_end)'
   ) then
     raise exception 'Charge-period duplicate protection constraint is missing';
   end if;
