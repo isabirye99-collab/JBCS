@@ -127,7 +127,7 @@ export default function ClinicAppointmentsPage() {
     <main className="clinic-app clinic-appointments-app">
       <aside className="clinic-sidebar">
         <Link className="clinic-brand clinic-brand-link" href="/clinic" aria-label="Johnpaul Medical Center home"><ClinicBrandLogo className="clinic-brand-full-logo" /></Link>
-        <div className="clinic-workspace-switch"><div className="clinic-workspace-avatar">JM</div><div className="clinic-workspace-label"><strong>Medical Centre</strong><small>Clinic workspace</small></div><ChevronDown size={15} /></div>
+        
         <p className="clinic-nav-caption">WORKSPACE</p>
         <nav className="clinic-nav" aria-label="Clinic navigation">
           <Link className="clinic-nav-item" href="/clinic"><span className="clinic-nav-glyph" aria-hidden="true">◫</span><span>Overview</span></Link>
@@ -146,7 +146,7 @@ export default function ClinicAppointmentsPage() {
       </aside>
 
       <section className="clinic-main">
-        <header className="clinic-topbar"><div className="clinic-breadcrumb"><span>Clinic</span><b>/</b><strong>Appointments</strong></div><div className="clinic-top-actions"><div className="clinic-profile"><div className="clinic-profile-avatar">JM</div><div><strong>Clinic workspace</strong><small>Appointment scheduling</small></div></div></div></header>
+        <header className="clinic-topbar"><div className="clinic-breadcrumb"><span>Clinic</span><b>/</b><strong>Appointments</strong></div><div className="clinic-top-actions"><div className="clinic-profile"><div><strong>Johnpaul Medical Center</strong><small>Appointment scheduling</small></div></div></div></header>
         <div className="clinic-content">
           <Link href="/clinic" className="clinic-back-link"><ArrowLeft size={15} /> Back to overview</Link>
           <div className="clinic-heading-row clinic-appointments-heading"><div><p className="clinic-eyebrow">SCHEDULING & PATIENT FLOW</p><h1>Appointments</h1><p className="clinic-subtitle">Book visits, find upcoming appointments and keep visit status up to date.</p></div><button className="clinic-primary-button" onClick={() => { setShowForm(v => !v); setError(""); setNotice(""); }}><Plus size={17} /> {showForm ? "Close form" : "Book appointment"}</button></div>

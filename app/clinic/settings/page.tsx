@@ -86,7 +86,7 @@ export default function ClinicSettingsPage() {
         <Link className="clinic-brand clinic-brand-link" href="/clinic" aria-label="Johnpaul Medical Center home">
           <ClinicBrandLogo className="clinic-brand-full-logo" />
         </Link>
-        <div className="clinic-workspace-switch"><div className="clinic-workspace-avatar">JM</div><div className="clinic-workspace-label"><strong>Johnpaul Medical Center</strong><small>Clinic workspace</small></div></div>
+        
         <p className="clinic-nav-caption">WORKSPACE</p>
         <nav className="clinic-nav" aria-label="Clinic navigation">
           <Link className="clinic-nav-item" href="/clinic"><span className="clinic-nav-glyph" aria-hidden="true">◫</span><span>Overview</span></Link>
@@ -103,7 +103,7 @@ export default function ClinicSettingsPage() {
         <ClinicLogoutButton />
       </aside>
       <section className="clinic-main">
-        <header className="clinic-topbar"><div className="clinic-breadcrumb"><span>Clinic</span><b>/</b><strong>Settings</strong></div><div className="clinic-profile"><div className="clinic-profile-avatar">JM</div><div><strong>Johnpaul Medical Center</strong><small>Clinic workspace</small></div></div></header>
+        <header className="clinic-topbar"><div className="clinic-breadcrumb"><span>Clinic</span><b>/</b><strong>Settings</strong></div><div className="clinic-profile"><div><strong>Johnpaul Medical Center</strong><small>Clinic configuration</small></div></div></header>
         <div className="clinic-content">
           <Link href="/clinic" className="clinic-back-link"><ArrowLeft size={15}/> Back to overview</Link>
           <div className="clinic-heading-row"><div><p className="clinic-eyebrow">CONFIGURATION & ACCESS</p><h1>Clinic settings</h1><p className="clinic-subtitle">Manage clinic branding, access and workspace information.</p></div></div>
