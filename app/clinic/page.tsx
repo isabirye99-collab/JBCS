@@ -78,11 +78,7 @@ export default function ClinicDashboard() {
           <button className="clinic-icon-button clinic-mobile-close" onClick={() => setMobileNavOpen(false)} aria-label="Close navigation"><X size={18} /></button>
         </div>
 
-        <div className="clinic-workspace-switch">
-          <div className="clinic-workspace-avatar">JM</div>
-          <div className="clinic-workspace-label"><strong>{workspaceName}</strong><small>Clinic workspace</small></div>
-          <ChevronDown size={15} />
-        </div>
+        
 
         <p className="clinic-nav-caption">WORKSPACE</p>
         <nav className="clinic-nav" aria-label="Clinic navigation">
@@ -110,7 +106,7 @@ export default function ClinicDashboard() {
           <div className="clinic-top-actions">
             <button className="clinic-icon-button" onClick={() => setSearchOpen(v => !v)} aria-label="Toggle search"><Search size={18} /></button>
             <div className="clinic-top-divider" />
-            <div className="clinic-profile"><div className="clinic-profile-avatar">JA</div><div><strong>Clinic administrator</strong><small>Clinic workspace</small></div><ChevronDown size={14} /></div>
+            <div className="clinic-profile"><div><strong>Clinic administrator</strong><small>Administration</small></div><ChevronDown size={14} /></div>
           </div>
         </header>
 

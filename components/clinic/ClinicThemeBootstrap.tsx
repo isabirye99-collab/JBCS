@@ -14,10 +14,22 @@ export default function ClinicThemeBootstrap() {
         document.documentElement.dataset.clinicTheme = "red";
       }
     };
+    const closeOtherClinicMenus = (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement)) return;
+      const summary = target.closest("details.clinic-nav-group > summary");
+      if (!summary) return;
+      const current = summary.parentElement;
+      document.querySelectorAll<HTMLDetailsElement>("details.clinic-nav-group[open]").forEach((menu) => {
+        if (menu !== current) menu.open = false;
+      });
+    };
     apply();
+    document.addEventListener("click", closeOtherClinicMenus);
     window.addEventListener("clinic-theme-updated", apply);
     window.addEventListener("storage", apply);
     return () => {
+      document.removeEventListener("click", closeOtherClinicMenus);
       window.removeEventListener("clinic-theme-updated", apply);
       window.removeEventListener("storage", apply);
     };
