@@ -30,8 +30,9 @@ export default function ClinicFinancePage(){
    const [er,rr]=await Promise.all([fetch("/api/clinic/expenses?"+p,{cache:"no-store"}),fetch("/api/clinic/financial-reports?"+p,{cache:"no-store"})]);
    const e=await er.json().catch(()=>({})),r=await rr.json().catch(()=>({}));
    if(!er.ok)throw Error(e.error||"Could not load expenses.");
+   setExpenses(Array.isArray(e.expenses)?e.expenses:[]);
    if(!rr.ok)throw Error(r.error||"Could not load financial report data.");
-   setExpenses(Array.isArray(e.expenses)?e.expenses:[]);setCharges(Array.isArray(r.charges)?r.charges:[]);
+   setCharges(Array.isArray(r.charges)?r.charges:[]);
    setReceipts(Array.isArray(r.receipts)?r.receipts:[]);setTx(Array.isArray(r.transactions)?r.transactions:[]);
   }catch(e){setError(e instanceof Error?e.message:"Financial records could not be loaded.");}finally{setLoading(false)}
  },[from,to]);
