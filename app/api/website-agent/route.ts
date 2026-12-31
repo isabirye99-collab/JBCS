@@ -29,7 +29,14 @@ RESPONSE RULES
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
 export async function POST(request: NextRequest) {
-  let body: { action?: string; messages?: ChatMessage[]; name?: string; email?: string; phone?: string; message?: string;  };
+  let body: {
+    action?: string;
+    messages?: ChatMessage[];
+    name?: string;
+    email?: string;
+    phone?: string;
+    message?: string;
+  };
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Please send a valid request." }, { status: 400 }); }
 
   if (body.action === "inquiry") {
@@ -37,7 +44,18 @@ export async function POST(request: NextRequest) {
     const email = String(body.email ?? "").trim().slice(0, 200);
     const phone = String(body.phone ?? "").trim().slice(0, 60);
     const message = String(body.message ?? "").trim().slice(0, 4000);
-    if (!name || (!email && !phone) || message.length < 5) return NextResponse.json({ error: "Please provide your name, an email or phone number, and a short message." }, { status: 400 });
+    if (!name || (!email && !phone) || message.length < 5) {
+      return NextResponse.json(
+        { error: "Please provide your name, an email or phone number, and a short message." },
+        { status: 400 }
+      );
+    }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return NextResponse.json(
+        { error: "Please provide a valid email address." },
+        { status: 400 }
+      );
+    }
 
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -84,10 +102,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ reply: "I can collect your details and request here in this chat and submit it for the team to follow up. What is your full name? You can also message Johden on WhatsApp at https://wa.me/256702846597." });
   }
   if (/\b(business plan|startup plan|plan for my startup)\b/.test(normalizedQuestion)) {
-    const isMultipleChoice = /\bwhat will you do\b|\banswer\s*:/i.test(latestUserMessage) && /\b(invite the visitor to leave an inquiry|leave an inquiry)\b/i.test(latestUserMessage);
-    return NextResponse.json({ reply: isMultipleChoice
-      ? "B) Invite the visitor to leave an inquiry. Johden can help develop a business plan tailored to the startup, but the assistant should not promise a delivery time, invent a price, or claim an inquiry was submitted. Invite the visitor to continue in chat so their details and request can be collected there."
-      : "Johden can help develop a business plan tailored to your startup, including its market, products or services, operations, and financial projections. I can’t create a verified, project-specific plan without learning about your business, and I can’t promise a price or delivery time. Tell me briefly what your startup will do, and I can collect your contact details here in the chat so the team can discuss your requirements."
+    return NextResponse.json({
+      reply: "Johden can help develop a business plan tailored to your startup, including its market, products or services, operations, and financial projections. Tell me briefly what your startup will do, and I can help you identify the next step with the team.",
     });
   }
   if (/\b(template|company profile|company profile copy|business strategy template)\b/.test(normalizedQuestion)) {
@@ -96,7 +112,7 @@ export async function POST(request: NextRequest) {
 
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
   const apiToken = process.env.CLOUDFLARE_API_TOKEN;
-  if (!accountId || !apiToken) return NextResponse.json({ error: "The AI reply service is not configured yet. Please add the Cloudflare Workers AI Account ID and API token to the Production environment. You can still leave an inquiry for the Johden team.", code: "AI_NOT_CONFIGURED" }, { status: 503 });
+  if (!accountId || !apiToken) return NextResponse.json({ error: "The AI reply service is not configured yet. Please check the Cloudflare Workers AI Account ID and API token in the deployment environment. You can still leave an inquiry for the Johden team.", code: "AI_NOT_CONFIGURED" }, { status: 503 });
 
   try {
     const model = process.env.CLOUDFLARE_AI_MODEL || "@cf/google/gemma-4-26b-a4b-it";
@@ -116,7 +132,7 @@ export async function POST(request: NextRequest) {
     if (!response.ok || data?.success === false) {
       console.error("Website agent Cloudflare AI request failed:", response.status, JSON.stringify(data).slice(0, 500));
       if (response.status === 401 || response.status === 403) {
-        return NextResponse.json({ error: "Johden's Cloudflare AI connection was rejected. Check the Cloudflare API token permissions and the Account ID saved in the Preview environment." }, { status: 502 });
+        return NextResponse.json({ error: "Johden's Cloudflare AI connection was rejected. Check the Cloudflare API token permissions and Account ID configured for this deployment." }, { status: 502 });
       }
       if (response.status === 429) {
         return NextResponse.json({ error: "Johden's AI service has reached a Cloudflare usage or rate limit. Please try again later." }, { status: 502 });
