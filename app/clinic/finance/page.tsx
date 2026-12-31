@@ -37,6 +37,17 @@ export default function ClinicFinancePage(){
   }catch(e){setError(e instanceof Error?e.message:"Financial records could not be loaded.");}finally{setLoading(false)}
  },[from,to]);
  useEffect(()=>{void load()},[load]);
+ useEffect(()=>{
+  const syncViewFromHash=()=>{
+   const hash=window.location.hash;
+   if(hash==="#expenses")setView("expenses");
+   else if(hash==="#profit-loss")setView("profit-loss");
+   else if(hash==="#overview")setView("overview");
+  };
+  syncViewFromHash();
+  window.addEventListener("hashchange",syncViewFromHash);
+  return ()=>window.removeEventListener("hashchange",syncViewFromHash);
+ },[]);
  const totals=useMemo(()=>{
   const ugx=(rows:Array<{currency?:string}>,fn:(x:any)=>number)=>rows.filter(x=>(x.currency||"UGX")==="UGX").reduce((s,x)=>s+fn(x),0);
   const revenue=ugx(charges.filter(x=>!["cancelled","void","reversed"].includes(String(x.status||"").toLowerCase())),x=>num(x.quantity)*num(x.unit_price));
