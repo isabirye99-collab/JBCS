@@ -107,6 +107,11 @@ export default function AdminPage() {
   const [website, setWebsite] = useState("");
   const [description, setDescription] = useState("");
   const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [platformSettings, setPlatformSettings] = useState({ platform_name: "Johden Business Consultancy Services", support_email: "", support_phone: "", default_currency: "UGX" });
+  const [settingsLoading, setSettingsLoading] = useState(false);
+  const [settingsSaving, setSettingsSaving] = useState(false);
+  const [activityEvents, setActivityEvents] = useState<Array<{id:string;actor_email:string;action:string;entity_type:string;entity_id:string|null;summary:string;details:Record<string,unknown>;created_at:string}>>([]);
+  const [activityLoading, setActivityLoading] = useState(false);
 
   async function load() {
     setLoading(true);
@@ -152,12 +157,51 @@ export default function AdminPage() {
     }
   }
 
+  async function loadPlatformSettings() {
+    setSettingsLoading(true);
+    try {
+      const response = await fetch("/api/admin/platform-settings", { cache: "no-store" });
+      if (response.status === 401) { router.replace("/admin/login"); return; }
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not load system settings.");
+      setPlatformSettings({ ...platformSettings, ...(data.settings || {}) });
+      setError("");
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not load system settings."); }
+    finally { setSettingsLoading(false); }
+  }
+
+  async function savePlatformSettings(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setSettingsSaving(true); setError(""); setNotice("");
+    try {
+      const response = await fetch("/api/admin/platform-settings", { method:"PATCH", headers:{"Content-Type":"application/json"}, body:JSON.stringify(platformSettings) });
+      if (response.status === 401) { router.replace("/admin/login"); return; }
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not save system settings.");
+      setNotice("System settings saved."); await loadPlatformSettings();
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not save system settings."); }
+    finally { setSettingsSaving(false); }
+  }
+
+  async function loadActivityLog() {
+    setActivityLoading(true);
+    try {
+      const response = await fetch("/api/admin/activity-log", { cache: "no-store" });
+      if (response.status === 401) { router.replace("/admin/login"); return; }
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not load the activity log.");
+      setActivityEvents(data.events || []); setError("");
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not load the activity log."); }
+    finally { setActivityLoading(false); }
+  }
+
   useEffect(() => {
     const requestedTab = new URLSearchParams(window.location.search).get("tab");
     if (requestedTab === "clients" || requestedTab === "feedback" || requestedTab === "settings" || requestedTab === "activity") {
       setTab(requestedTab);
     }
     void load();
+    if (requestedTab === "settings") void loadPlatformSettings();
+    if (requestedTab === "activity") void loadActivityLog();
   }, []);
 
   function navigate(section: AdminSection) {
@@ -173,6 +217,8 @@ export default function AdminPage() {
     }
     setTab(section);
     router.replace(section === "overview" ? "/admin" : "/admin?tab=" + section, { scroll: false });
+    if (section === "settings") void loadPlatformSettings();
+    if (section === "activity") void loadActivityLog();
   }
 
 
@@ -429,25 +475,28 @@ export default function AdminPage() {
         )}
 
         {tab === "settings" && (
-          <section className="cc-panel cc-planned-page">
-            <span className="cc-planned-icon"><Settings size={26} aria-hidden="true" /></span>
-            <span className="cc-section-kicker">PLATFORM CONFIGURATION</span>
-            <h1>System Settings</h1>
-            <p>This area is reserved for central platform settings and application configuration. No settings are changed from this screen yet; we'll connect the controls after the permissions model is finalized.</p>
-            <div className="cc-honest-status"><Clock3 size={17} aria-hidden="true" /><span>Design stage · configuration controls not connected</span></div>
-            <button className="cc-outline-button" type="button" onClick={() => navigate("overview")}>Back to Control Centre <ArrowRight size={15} /></button>
-          </section>
+          <>
+            <header className="cc-page-heading"><div><span className="cc-section-kicker">PLATFORM CONFIGURATION</span><h1>System Settings</h1><p>Manage the central platform name and support details used by the Control Centre.</p></div><button className="cc-outline-button" type="button" onClick={() => void loadPlatformSettings()} disabled={settingsLoading}><RefreshCw size={15}/> Refresh</button></header>
+            <form className="admin-panel admin-client-form cc-platform-settings-form" onSubmit={savePlatformSettings}>
+              <h2><Settings size={19}/> General settings</h2>
+              <p>These settings are stored centrally in the JBCS Website Supabase project. They do not change subscription access or application security rules.</p>
+              <label>Platform name<input required maxLength={120} value={platformSettings.platform_name} onChange={e=>setPlatformSettings({...platformSettings,platform_name:e.target.value})}/></label>
+              <label>Support email<input type="email" value={platformSettings.support_email} onChange={e=>setPlatformSettings({...platformSettings,support_email:e.target.value})} placeholder="support@example.com"/></label>
+              <label>Support phone<input maxLength={40} value={platformSettings.support_phone} onChange={e=>setPlatformSettings({...platformSettings,support_phone:e.target.value})} placeholder="+256…"/></label>
+              <label>Default currency<select value={platformSettings.default_currency} onChange={e=>setPlatformSettings({...platformSettings,default_currency:e.target.value})}><option value="UGX">UGX · Uganda Shilling</option><option value="USD">USD · US Dollar</option><option value="KES">KES · Kenya Shilling</option><option value="TZS">TZS · Tanzania Shilling</option><option value="RWF">RWF · Rwanda Franc</option><option value="GBP">GBP · Pound Sterling</option><option value="EUR">EUR · Euro</option></select></label>
+              <div className="cc-form-actions"><button className="cc-primary-button" disabled={settingsSaving||settingsLoading}>{settingsSaving?"Saving settings…":"Save system settings"}</button></div>
+              {settingsLoading && <p className="cc-empty">Loading settings…</p>}
+            </form>
+          </>
         )}
 
         {tab === "activity" && (
-          <section className="cc-panel cc-planned-page">
-            <span className="cc-planned-icon"><Activity size={26} aria-hidden="true" /></span>
-            <span className="cc-section-kicker">ADMINISTRATIVE AUDIT</span>
-            <h1>Activity Log</h1>
-            <p>The audit timeline will show staff invitations, application-access changes and website administration events after the audit-event store is implemented. We are not displaying synthetic activity.</p>
-            <div className="cc-honest-status"><Clock3 size={17} aria-hidden="true" /><span>Design stage · audit history not connected</span></div>
-            <button className="cc-outline-button" type="button" onClick={() => navigate("overview")}>Back to Control Centre <ArrowRight size={15} /></button>
-          </section>
+          <>
+            <header className="cc-page-heading"><div><span className="cc-section-kicker">ADMINISTRATIVE AUDIT</span><h1>Activity Log</h1><p>Review recent recorded Control Centre changes, including subscription and settings actions.</p></div><button className="cc-outline-button" type="button" onClick={() => void loadActivityLog()} disabled={activityLoading}><RefreshCw size={15}/> Refresh log</button></header>
+            <section className="admin-panel cc-activity-panel"><div className="cc-card-heading"><h2>Recent activity</h2><span>Latest 100 events</span></div>
+              {activityLoading ? <p className="cc-empty">Loading activity…</p> : activityEvents.length===0 ? <div className="cc-empty-state">No recorded activity yet. New supported administrative actions will appear here after the audit migration is applied.</div> : <div className="admin-list">{activityEvents.map(event=><article className="admin-list-item" key={event.id}><span className="cc-platform-mark"><Activity size={18}/></span><div className="admin-list-copy"><strong>{event.summary}</strong><span>{event.actor_email} · {event.entity_type} · {event.action}</span><small>{new Date(event.created_at).toLocaleString()}{event.entity_id?" · ID "+event.entity_id:""}</small></div></article>)}</div>}
+            </section>
+          </>
         )}
       </div>
     </AdminShell>
