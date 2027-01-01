@@ -29,7 +29,7 @@ async function request(url: string, init: RequestInit = {}) {
 }
 async function tableCheck(url: string, key: string, table: string): Promise<Check> {
   try {
-    const res = await request(`${url}/rest/v1/${table}?select=id&limit=0`, { headers: headers(key) });
+    const res = await request(`${url}/rest/v1/${table}?select=*&limit=0`, { headers: headers(key) });
     return { key: "db:" + table, label: "Database · " + table, status: res.ok ? "pass" : "fail",
       detail: res.ok ? "Table is reachable through the Supabase REST API." : `HTTP ${res.status}; verify the migration, table and API schema exposure.` };
   } catch {
