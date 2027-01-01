@@ -127,10 +127,9 @@ export default function ApplicationAccessPage() {
 
   useEffect(() => {
     setRole(appSlug === "crm" ? "viewer" : "staff");
-    setPreviewUrl(selectedApp?.app_url || "");
     setReadinessResult(null);
     setReadinessError("");
-  }, [appSlug, selectedApp?.app_url]);
+  }, [appSlug]);
 
   async function runReadinessChecks() {
     setReadinessLoading(true);
@@ -297,7 +296,7 @@ export default function ApplicationAccessPage() {
           <div id="application-availability" className="admin-panel cc-availability-panel">
             <div className="cc-card-title-icon"><AppWindow size={19} aria-hidden="true" /><h2>Application availability</h2></div>
             <p>Enable a registered application only after its deployment, authentication and data permissions are verified.</p>
-            {selectedApp?.slug === "rentals" && activeSection === "applications" && <section className="admin-panel cc-readiness-panel" aria-label="Rentals readiness verification">
+            {activeSection === "applications" && <section className="admin-panel cc-readiness-panel" aria-label="Rentals readiness verification">
               <div className="cc-card-title-icon"><ShieldCheck size={19} aria-hidden="true" /><h2>Rentals readiness verification</h2></div>
               <p>Run safe diagnostics against the preview. This tool does not change the application URL, readiness status or active status.</p>
               <label>Vercel preview URL
