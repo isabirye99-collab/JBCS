@@ -11,6 +11,21 @@ async function parse(response: Response) {
   const text = await response.text();
   try { return text ? JSON.parse(text) : null; } catch { return null; }
 }
+async function writeAudit(action: string, entityType: string, entityId: string | null, summary: string, details: Record<string, unknown> = {}) {
+  const { url, key } = config();
+  if (!url || !key) return;
+  const actor = process.env.JBCS_ADMIN_EMAIL?.trim().toLowerCase() || "super-admin";
+  try {
+    await fetch(`${url}/rest/v1/jbcs_admin_audit_log`, {
+      method: "POST",
+      headers: headers(key, { "Content-Type": "application/json", Prefer: "return=minimal" }),
+      body: JSON.stringify({ actor_email: actor, action, entity_type: entityType, entity_id: entityId, summary, details }),
+      cache: "no-store",
+    });
+  } catch {
+    // Audit persistence is best-effort until the audit migration is installed in the target preview.
+  }
+}
 
 export async function GET() {
   if (!await verifyAdmin()) return NextResponse.json({ error: "Unauthorised" }, { status: 401 });
@@ -59,7 +74,7 @@ export async function POST(request: NextRequest) {
       status: "pending",
     });
     const data = await parse(response);
-    return response.ok ? NextResponse.json({ organisation: data?.[0] }, { status: 201 }) : NextResponse.json({ error: "Could not create organisation. Confirm the migration is applied." }, { status: 502 });
+    if (response.ok) { await writeAudit("organisation.created", "organisation", data?.[0]?.id || null, "Created a pending customer organisation", { name, email: email || null }); return NextResponse.json({ organisation: data?.[0] }, { status: 201 }); } return NextResponse.json({ error: "Could not create organisation. Confirm the migration is applied." }, { status: 502 });
   }
 
   if (action === "review_organisation") {
@@ -68,7 +83,7 @@ export async function POST(request: NextRequest) {
     if (!id || !["approved", "rejected", "suspended", "pending"].includes(String(status))) return NextResponse.json({ error: "Valid organisation and status are required." }, { status: 400 });
     const response = await patch("jbcs_organisations", id, { status, review_notes: typeof body.review_notes === "string" ? body.review_notes.trim().slice(0, 1000) || null : null, reviewed_at: new Date().toISOString() });
     const data = await parse(response);
-    return response.ok ? NextResponse.json({ organisation: data?.[0] }) : NextResponse.json({ error: "Could not update organisation status." }, { status: 502 });
+    if (response.ok) { await writeAudit("organisation.reviewed", "organisation", id, "Updated customer organisation review status", { status }); return NextResponse.json({ organisation: data?.[0] }); } return NextResponse.json({ error: "Could not update organisation status." }, { status: 502 });
   }
 
   if (action === "create_subscription") {
@@ -87,7 +102,7 @@ export async function POST(request: NextRequest) {
       status: "pending", next_due_date: due, current_period_end: due,
     });
     const data = await parse(response);
-    return response.ok ? NextResponse.json({ subscription: data?.[0] }, { status: 201 }) : NextResponse.json({ error: "Could not create subscription. Check that the organisation does not already have a subscription for this application." }, { status: 502 });
+    if (response.ok) { await writeAudit("subscription.created", "subscription", data?.[0]?.id || null, "Created a pending application subscription", { organisation_id, application_id, billing_cycle, amount, currency: typeof body.currency === "string" ? body.currency : "UGX" }); return NextResponse.json({ subscription: data?.[0] }, { status: 201 }); } return NextResponse.json({ error: "Could not create subscription. Check that the organisation does not already have a subscription for this application." }, { status: 502 });
   }
 
   if (action === "create_payment") {
@@ -104,7 +119,7 @@ export async function POST(request: NextRequest) {
       paid_at: typeof body.paid_at === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(body.paid_at) ? body.paid_at : null,
     });
     const data = await parse(response);
-    return response.ok ? NextResponse.json({ payment: data?.[0] }, { status: 201 }) : NextResponse.json({ error: "Could not record payment. Confirm the migration is applied." }, { status: 502 });
+    if (response.ok) { await writeAudit("subscription_payment.recorded", "subscription_payment", data?.[0]?.id || null, "Recorded a subscription payment awaiting verification", { subscription_id, amount, method: typeof body.method === "string" ? body.method : "manual", reference: typeof body.reference === "string" ? body.reference : null }); return NextResponse.json({ payment: data?.[0] }, { status: 201 }); } return NextResponse.json({ error: "Could not record payment. Confirm the migration is applied." }, { status: 502 });
   }
 
   if (action === "review_payment") {
@@ -117,6 +132,7 @@ export async function POST(request: NextRequest) {
     if (status === "verified" && data?.[0]?.subscription_id) {
       await patch("jbcs_organisation_subscriptions", data[0].subscription_id, { status: "active" });
     }
+    await writeAudit(status === "verified" ? "subscription_payment.verified" : status === "rejected" ? "subscription_payment.rejected" : "subscription_payment.reset_pending", "subscription_payment", id, status === "verified" ? "Verified a subscription payment" : status === "rejected" ? "Rejected a subscription payment" : "Returned a subscription payment to pending review", { subscription_id: data?.[0]?.subscription_id || null, status, amount: data?.[0]?.amount, reference: data?.[0]?.reference });
     return NextResponse.json({ payment: data?.[0] });
   }
 
