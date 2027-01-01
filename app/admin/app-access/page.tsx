@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ShieldCheck, Users, AppWindow } from "lucide-react";
+import { ShieldCheck, Users, AppWindow, CheckCircle2, XCircle, AlertCircle, RefreshCw } from "lucide-react";
 import AdminShell, { type AdminSection } from "@/components/admin/AdminShell";
 
 type StaffUser = { id: string; email: string; full_name?: string; created_at?: string | null; last_sign_in_at?: string | null; banned_until?: string | null };
@@ -29,6 +29,9 @@ const GENERAL_ROLES = [
   ["receptionist", "Receptionist"],
   ["viewer", "View only"],
 ] as const;
+
+type ReadinessCheck = { key: string; label: string; status: "pass" | "fail" | "manual"; detail: string };
+type ReadinessResult = { checks: ReadinessCheck[]; canMarkReady: boolean; testedAt: string };
 
 type ApiPayload = {
   error?: string;
@@ -82,6 +85,10 @@ export default function ApplicationAccessPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [activeSection, setActiveSection] = useState<AdminSection>("staff");
+  const [previewUrl, setPreviewUrl] = useState("");
+  const [readinessResult, setReadinessResult] = useState<ReadinessResult | null>(null);
+  const [readinessLoading, setReadinessLoading] = useState(false);
+  const [readinessError, setReadinessError] = useState("");
 
   const selectedApp = applications.find((app) => app.slug === appSlug);
   const roleOptions = appSlug === "crm" ? CRM_ROLES : GENERAL_ROLES;
@@ -122,6 +129,18 @@ export default function ApplicationAccessPage() {
   useEffect(() => {
     setRole(appSlug === "crm" ? "viewer" : "staff");
   }, [appSlug]);
+
+  async function runReadinessChecks() {
+    setReadinessLoading(true); setReadinessError(""); setReadinessResult(null);
+    try {
+      const response = await fetch("/api/admin/app-readiness", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ application_slug: "rentals", preview_url: previewUrl.trim() }), cache: "no-store" });
+      if (isAdminLoginResponse(response)) { router.replace("/admin/login"); return; }
+      const data = await readApiJson(response);
+      if (!response.ok) throw new Error(data.error || "Could not run Rentals readiness checks.");
+      setReadinessResult(data as ReadinessResult);
+    } catch (e) { setReadinessError(e instanceof Error ? e.message : "Could not run Rentals readiness checks."); }
+    finally { setReadinessLoading(false); }
+  }
 
   function navigate(section: AdminSection) {
     setError("");
@@ -266,6 +285,16 @@ export default function ApplicationAccessPage() {
           <div id="application-availability" className="admin-panel cc-availability-panel">
             <div className="cc-card-title-icon"><AppWindow size={19} aria-hidden="true" /><h2>Application availability</h2></div>
             <p>Enable a registered application only after its deployment, authentication and data permissions are verified.</p>
+            {activeSection === "applications" && <section className="admin-panel cc-readiness-panel" aria-label="Rentals readiness verification">
+              <div className="cc-card-title-icon"><ShieldCheck size={19} aria-hidden="true" /><h2>Rentals readiness verification</h2></div>
+              <p>Run diagnostics against the Rentals preview. This does not change application readiness or active status.</p>
+              <label>Vercel preview URL<input type="url" value={previewUrl} onChange={event => setPreviewUrl(event.target.value)} placeholder="https://your-rentals-preview.vercel.app" required /></label>
+              <button className="secondary" type="button" onClick={() => void runReadinessChecks()} disabled={readinessLoading || !previewUrl.trim()}><RefreshCw size={15} aria-hidden="true" /> {readinessLoading ? "Running checks…" : "Run readiness checks"}</button>
+              {readinessError && <p className="admin-error admin-notice" role="alert">{readinessError}</p>}
+              {readinessResult && <div className="admin-list" aria-live="polite"><p className="admin-field-help">Tested {new Date(readinessResult.testedAt).toLocaleString()} · Manual sign-in and permission tests remain required.</p>
+                {readinessResult.checks.map(check => <article className="admin-list-item" key={check.key}><div className="admin-list-copy"><strong>{check.label}</strong><span>{check.detail}</span></div><span className={"admin-status " + (check.status === "pass" ? "approved" : check.status === "fail" ? "rejected" : "pending")}>{check.status === "pass" ? <CheckCircle2 size={13} /> : check.status === "fail" ? <XCircle size={13} /> : <AlertCircle size={13} />} {check.status === "pass" ? "Passed" : check.status === "fail" ? "Failed" : "Manual test"}</span></article>)}
+              </div>}
+            </section>}
             {!dataAvailable ? <div className="cc-empty-state">Application records could not be verified. See the message above and retry after the registry connection is restored.</div> : applications.length === 0 ? <div className="cc-empty-state">No application records are available in the registry.</div> : <div className="admin-list">
               {applications.map((app) => (
                 <article className="admin-list-item" key={app.id}>
