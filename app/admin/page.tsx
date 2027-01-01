@@ -167,6 +167,10 @@ export default function AdminPage() {
       router.push("/admin/app-access?view=" + section);
       return;
     }
+    if (section === "subscriptions") {
+      router.push("/admin/subscriptions");
+      return;
+    }
     setTab(section);
     router.replace(section === "overview" ? "/admin" : "/admin?tab=" + section, { scroll: false });
   }

@@ -25,6 +25,7 @@ export type AdminSection =
   | "staff"
   | "applications"
   | "clients"
+  | "subscriptions"
   | "feedback"
   | "settings"
   | "activity";
@@ -45,6 +46,7 @@ const NAV_ITEMS: Array<{
   { section: "staff", label: "Staff & Access", description: "Staff accounts and permissions", icon: Users },
   { section: "applications", label: "Applications", description: "Registered business applications", icon: AppWindow },
   { section: "clients", label: "Website Management", description: "Client directory and website content", icon: Globe2 },
+  { section: "subscriptions", label: "Organisations & Subscriptions", description: "Customer approvals, plans and renewals", icon: Building2 },
   { section: "feedback", label: "Content & Media", description: "Customer feedback and public content", icon: FileImage },
   { section: "settings", label: "Settings", description: "Platform settings", icon: Settings },
   { section: "activity", label: "Activity Log", description: "Administrative activity", icon: Activity },
