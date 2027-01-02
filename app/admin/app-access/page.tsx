@@ -135,11 +135,20 @@ export default function ApplicationAccessPage() {
   const [activeSection, setActiveSection] = useState<AdminSection>("staff");
   const [readinessChecks, setReadinessChecks] = useState<Record<string, ReadinessChecks>>({});
   const [readinessSavingSlug, setReadinessSavingSlug] = useState<string | null>(null);
+  const [staffSearch, setStaffSearch] = useState("");
+  const [assignmentSearch, setAssignmentSearch] = useState("");
 
   const selectedApp = applications.find((app) => app.slug === appSlug);
   const selectedUser = users.find((user) => user.id === userId);
   const roleOptions = appSlug === "crm" ? CRM_ROLES : appSlug === "finance" ? FINANCE_ROLES : appSlug === "clinic" ? CLINIC_ROLES : GENERAL_ROLES;
   const userById = useMemo(() => new Map(users.map((user) => [user.id, user])), [users]);
+  const visibleStaff = useMemo(() => users.filter((user) => [user.full_name, user.email, staffAccountStatus(user).label].some((value) => String(value || "").toLowerCase().includes(staffSearch.trim().toLowerCase()))), [users, staffSearch]);
+  const visibleAssignments = useMemo(() => assignments.filter((item) => {
+    const user = users.find((candidate) => candidate.id === item.user_id);
+    const app = item.application || applications.find((candidate) => candidate.id === item.application_id);
+    const haystack = [user?.email, user?.full_name, app?.name, item.role, item.is_active ? "active granted" : "revoked inactive"].join(" ").toLowerCase();
+    return haystack.includes(assignmentSearch.trim().toLowerCase());
+  }), [assignments, users, applications, assignmentSearch]);
   const accessGrantBlockedReason = !selectedUser
     ? "Select a staff account."
     : selectedUser.banned_until && Date.parse(selectedUser.banned_until) > Date.now()
@@ -450,14 +459,14 @@ export default function ApplicationAccessPage() {
 
             <section id="staff-directory" className="admin-panel cc-availability-panel cc-staff-directory">
               <div className="cc-card-title-icon"><Users size={19} aria-hidden="true" /><h2>Staff directory</h2></div>
-              <p>Review account setup and last sign-in. Invitations do not automatically grant access to any software.</p>
+              <p>Review account setup and last sign-in. Invitations do not automatically grant access to any software.</p>\n              <label style={{display:"block",margin:"12px 0 16px",maxWidth:420}}>Search staff<input aria-label="Search staff accounts" placeholder="Search by name, email or account status…" value={staffSearch} onChange={event => setStaffSearch(event.target.value)} style={{marginTop:7,width:"100%"}} /></label>
               {!dataAvailable ? (
                 <div className="cc-empty-state">The staff directory could not be verified. Restore the service connection before managing accounts.</div>
               ) : users.length === 0 ? (
                 <div className="cc-empty-state"><Mail size={22} aria-hidden="true" /><strong>No staff accounts found</strong><p>Send an invitation to start the staff directory.</p></div>
               ) : (
                 <div className="admin-list">
-                  {users.map((user) => {
+                  {visibleStaff.map((user) => {
                     const status = staffAccountStatus(user);
                     return (
                       <article className="admin-list-item" key={user.id}>
@@ -596,9 +605,9 @@ export default function ApplicationAccessPage() {
         {activeSection === "staff" && (
         <section id="access-assignments" className="admin-panel cc-assignments-panel">
           <div className="cc-card-title-icon"><ShieldCheck size={19} aria-hidden="true" /><h2>Staff application assignments</h2></div>
-          <p>Keep access limited to the applications each person needs for their role.</p>
+          <p>Keep access limited to the applications each person needs for their role. Search across staff, application and role, then revoke or restore a specific assignment.</p>\n          <label style={{display:"block",margin:"12px 0 16px",maxWidth:460}}>Find an assignment<input aria-label="Search access assignments" placeholder="Search staff, application, role or status…" value={assignmentSearch} onChange={event => setAssignmentSearch(event.target.value)} style={{marginTop:7,width:"100%"}} /></label>
           {!dataAvailable ? <div className="cc-empty-state">Access assignments could not be verified. Restore the application registry connection before making access changes.</div> : assignments.length === 0 ? <div className="cc-empty-state">No application access assignments have been recorded yet.</div> : <div className="admin-list">
-            {assignments.map((item) => {
+            {visibleAssignments.map((item) => {
               const user = userById.get(item.user_id);
               const app = item.application || applications.find((candidate) => candidate.id === item.application_id);
               return (
