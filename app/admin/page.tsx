@@ -168,6 +168,10 @@ export default function AdminPage() {
       router.push("/admin/pricing");
       return;
     }
+    if (section === "subscriptions") {
+      router.push("/admin/organisation-subscriptions");
+      return;
+    }
     if (section === "staff" || section === "applications") {
       router.push("/admin/app-access?view=" + section);
       return;
