@@ -27,6 +27,115 @@ async function writeAudit(action: string, entityType: string, entityId: string |
   }
 }
 
+function todayInUganda() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Kampala", year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(new Date());
+  const part = (type: string) => parts.find(item => item.type === type)?.value || "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
+async function syncSubscriptionInvoice(subscriptionId: string) {
+  const { url, key } = config();
+  const endpoint = process.env.JOHDEN_FINANCE_INTEGRATION_URL?.trim();
+  const secret = process.env.JBCS_CONTROL_CENTRE_INTEGRATION_SECRET;
+  if (!url || !key) {
+    return { ok: false, error: "Control Centre database access is not configured." };
+  }
+  if (!endpoint || !secret) {
+    await fetch(`${url}/rest/v1/jbcs_organisation_subscriptions?id=eq.${encodeURIComponent(subscriptionId)}`, {
+      method: "PATCH",
+      headers: headers(key, { "Content-Type": "application/json", Prefer: "return=minimal" }),
+      body: JSON.stringify({
+        finance_invoice_sync_status: "not_configured",
+        finance_invoice_sync_error: "Add the Finance preview endpoint and shared integration secret to the Control Centre preview environment.",
+      }),
+      cache: "no-store",
+    }).catch(() => undefined);
+    return { ok: false, error: "Finance invoice sync is not configured for this preview." };
+  }
+
+  const lookup = await fetch(
+    `${url}/rest/v1/jbcs_organisation_subscriptions?id=eq.${encodeURIComponent(subscriptionId)}&select=*,organisation:jbcs_organisations(name,email,phone),application:jbcs_applications(name,slug)&limit=1`,
+    { headers: headers(key), cache: "no-store" },
+  );
+  const rows = await parse(lookup);
+  const subscription = Array.isArray(rows) ? rows[0] : null;
+  if (!lookup.ok || !subscription?.id || !subscription.organisation || !subscription.application) {
+    return { ok: false, error: "Could not load the subscription, organisation and application for invoice sync." };
+  }
+
+  const issueDate = todayInUganda();
+  const due = typeof subscription.next_due_date === "string" ? subscription.next_due_date : "";
+  const dueDate = /^\d{4}-\d{2}-\d{2}$/.test(due) && due >= issueDate ? due : "";
+  const periodStart = typeof subscription.starts_at === "string" ? subscription.starts_at : issueDate;
+  const periodEnd = typeof subscription.current_period_end === "string"
+    ? subscription.current_period_end
+    : (dueDate || issueDate);
+  const externalKey = `${subscription.id}:${periodStart}:${periodEnd}`;
+
+  let financeResponse: Response;
+  try {
+    financeResponse = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${secret}` },
+      body: JSON.stringify({
+        subscription_id: subscription.id,
+        external_key: externalKey,
+        period_start: periodStart,
+        period_end: periodEnd,
+        organisation_name: subscription.organisation.name,
+        email: subscription.organisation.email || "",
+        phone: subscription.organisation.phone || "",
+        plan_name: subscription.plan_name || "Standard",
+        application_name: subscription.application.name || subscription.application.slug,
+        billing_cycle: subscription.billing_cycle,
+        amount: Number(subscription.amount),
+        currency: subscription.currency || "UGX",
+        issue_date: issueDate,
+        due_date: dueDate,
+        notes: `Control Centre subscription ${subscription.id}; application ${subscription.application.slug}.`,
+      }),
+      cache: "no-store",
+    });
+  } catch {
+    financeResponse = new Response(null, { status: 502 });
+  }
+
+  let financeResult: any = null;
+  try { financeResult = await financeResponse.json(); } catch { /* use safe error below */ }
+  if (!financeResponse.ok || financeResult?.ok !== true || !financeResult?.invoice_id || !financeResult?.invoice_number) {
+    const error = typeof financeResult?.error === "string"
+      ? financeResult.error.slice(0, 500)
+      : "Johden Finance did not confirm invoice creation.";
+    await fetch(`${url}/rest/v1/jbcs_organisation_subscriptions?id=eq.${encodeURIComponent(subscription.id)}`, {
+      method: "PATCH",
+      headers: headers(key, { "Content-Type": "application/json", Prefer: "return=minimal" }),
+      body: JSON.stringify({ finance_invoice_sync_status: "failed", finance_invoice_sync_error: error }),
+      cache: "no-store",
+    }).catch(() => undefined);
+    return { ok: false, error };
+  }
+
+  const save = await fetch(`${url}/rest/v1/jbcs_organisation_subscriptions?id=eq.${encodeURIComponent(subscription.id)}`, {
+    method: "PATCH",
+    headers: headers(key, { "Content-Type": "application/json", Prefer: "return=representation" }),
+    body: JSON.stringify({
+      finance_invoice_id: financeResult.invoice_id,
+      finance_invoice_number: financeResult.invoice_number,
+      finance_invoice_sync_status: "synced",
+      finance_invoice_synced_at: new Date().toISOString(),
+      finance_invoice_sync_error: null,
+    }),
+    cache: "no-store",
+  });
+  if (!save.ok) {
+    return { ok: false, error: "Finance created the invoice, but Control Centre could not save the invoice reference. Retry safely; duplicate invoices are prevented." };
+  }
+  return { ok: true, invoice_id: financeResult.invoice_id, invoice_number: financeResult.invoice_number };
+}
+
+
 export async function GET() {
   if (!await verifyAdmin()) return NextResponse.json({ error: "Unauthorised" }, { status: 401 });
   const { url, key } = config();
@@ -102,37 +211,124 @@ export async function POST(request: NextRequest) {
       status: "pending", next_due_date: due, current_period_end: due,
     });
     const data = await parse(response);
-    if (response.ok) { await writeAudit("subscription.created", "subscription", data?.[0]?.id || null, "Created a pending application subscription", { organisation_id, application_id, billing_cycle, amount, currency: typeof body.currency === "string" ? body.currency : "UGX" }); return NextResponse.json({ subscription: data?.[0] }, { status: 201 }); } return NextResponse.json({ error: "Could not create subscription. Check that the organisation does not already have a subscription for this application." }, { status: 502 });
+    if (!response.ok || !Array.isArray(data) || !data[0]?.id) {
+      return NextResponse.json({ error: "Could not create subscription. Check that the organisation does not already have a subscription for this application." }, { status: 502 });
+    }
+    const subscription = data[0];
+    const invoiceSync = await syncSubscriptionInvoice(String(subscription.id));
+    await writeAudit(
+      "subscription.created",
+      "subscription",
+      subscription.id,
+      "Created an application subscription",
+      { organisation_id, application_id, billing_cycle, amount, currency: typeof body.currency === "string" ? body.currency : "UGX", invoice_sync: invoiceSync.ok ? "synced" : "failed", invoice_number: invoiceSync.ok ? invoiceSync.invoice_number : null },
+    );
+    return NextResponse.json({
+      subscription: {
+        ...subscription,
+        finance_invoice_sync_status: invoiceSync.ok ? "synced" : "failed",
+        ...(invoiceSync.ok ? { finance_invoice_id: invoiceSync.invoice_id, finance_invoice_number: invoiceSync.invoice_number } : { finance_invoice_sync_error: invoiceSync.error }),
+      },
+      invoice_sync: invoiceSync,
+    }, { status: 201 });
   }
 
   if (action === "create_payment") {
-    const subscription_id = typeof body.subscription_id === "string" ? body.subscription_id : "";
-    const amount = Number(body.amount);
-    if (!subscription_id || !Number.isFinite(amount) || amount <= 0) return NextResponse.json({ error: "Choose a subscription and enter a payment amount greater than zero." }, { status: 400 });
-    const response = await insert("jbcs_subscription_payments", {
-      subscription_id, amount,
-      currency: typeof body.currency === "string" ? body.currency.trim().slice(0, 3).toUpperCase() : "UGX",
-      method: typeof body.method === "string" && ["manual","mobile_money","bank_transfer","card","other"].includes(body.method) ? body.method : "manual",
-      reference: typeof body.reference === "string" ? body.reference.trim().slice(0, 160) || null : null,
-      notes: typeof body.notes === "string" ? body.notes.trim().slice(0, 1000) || null : null,
-      status: "pending",
-      paid_at: typeof body.paid_at === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.paid_at) ? body.paid_at : null,
+    return NextResponse.json({
+      error: "Record and confirm subscription payments in Johden Finance. Control Centre only checks the linked Finance invoice status.",
+      code: "FINANCE_PAYMENT_REQUIRED",
+    }, { status: 409 });
+  }
+
+  if (action === "sync_finance_payment_status") {
+    const subscriptionId = typeof body.subscription_id === "string" ? body.subscription_id.trim() : "";
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(subscriptionId)) {
+      return NextResponse.json({ error: "Choose a valid subscription." }, { status: 400 });
+    }
+    const endpoint = process.env.JOHDEN_FINANCE_INTEGRATION_URL?.trim();
+    const secret = process.env.JBCS_CONTROL_CENTRE_INTEGRATION_SECRET;
+    if (!endpoint || !secret) {
+      return NextResponse.json({ error: "Finance payment verification is not configured for this Control Centre preview." }, { status: 503 });
+    }
+    const paymentStatusUrl = new URL(endpoint);
+    if (!paymentStatusUrl.pathname.replace(/\/+$/, "").endsWith("/subscription-invoice")) {
+      return NextResponse.json({ error: "The configured Finance invoice endpoint URL is not in the expected format." }, { status: 503 });
+    }
+    paymentStatusUrl.pathname = paymentStatusUrl.pathname.replace(/\/+$/, "").replace(/\/subscription-invoice$/, "/subscription-payment-status");
+
+    const subResponse = await fetch(
+      `${url}/rest/v1/jbcs_organisation_subscriptions?id=eq.${encodeURIComponent(subscriptionId)}&select=id,status,amount,currency,starts_at,finance_invoice_id,finance_invoice_number,organisation:jbcs_organisations(status),application:jbcs_applications(is_active,is_ready)&limit=1`,
+      { headers: headers(key), cache: "no-store" },
+    );
+    const subs = await parse(subResponse);
+    const subscription = Array.isArray(subs) ? subs[0] : null;
+    if (!subResponse.ok || !subscription?.id) {
+      return NextResponse.json({ error: "Could not load the subscription for Finance payment verification. Confirm the reviewed invoice-sync migration is installed in this preview database." }, { status: 503 });
+    }
+    if (!subscription.finance_invoice_id) {
+      return NextResponse.json({ error: "This subscription does not have a linked Johden Finance invoice yet." }, { status: 409 });
+    }
+
+    let financeResponse: Response;
+    try {
+      financeResponse = await fetch(paymentStatusUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${secret}` },
+        body: JSON.stringify({ invoice_id: subscription.finance_invoice_id, subscription_id: subscription.id }),
+        cache: "no-store",
+      });
+    } catch {
+      financeResponse = new Response(null, { status: 502 });
+    }
+    const finance = await parse(financeResponse);
+    if (!financeResponse.ok || finance?.ok !== true) {
+      return NextResponse.json({ error: typeof finance?.error === "string" ? finance.error : "Johden Finance could not verify this invoice's payment status." }, { status: 502 });
+    }
+
+    const subscriptionAmount = Number(subscription.amount);
+    const invoiceTotal = Number(finance.total);
+    const currencyMatches = String(subscription.currency || "UGX").toUpperCase() === String(finance.currency || "").toUpperCase();
+    const amountMatches = Number.isFinite(subscriptionAmount) && Number.isFinite(invoiceTotal) && Math.abs(subscriptionAmount - invoiceTotal) < 0.01;
+    if (!currencyMatches || !amountMatches) {
+      return NextResponse.json({ error: "The Finance invoice amount or currency does not match this subscription. Resolve the discrepancy before granting access." }, { status: 409 });
+    }
+    if (finance.fully_paid !== true) {
+      await writeAudit("subscription_payment.finance_check_not_paid", "subscription", subscription.id, "Checked Finance invoice; payment is not fully confirmed", { invoice_number: finance.invoice_number, invoice_status: finance.invoice_status, amount_paid: finance.amount_paid, total: finance.total });
+      return NextResponse.json({ paid: false, invoice_status: finance.invoice_status, amount_paid: finance.amount_paid, total: finance.total, message: "Payment is not fully confirmed in Johden Finance. Subscription access remains inactive." });
+    }
+    if (subscription.organisation?.status !== "approved" || subscription.application?.is_active !== true || subscription.application?.is_ready !== true) {
+      return NextResponse.json({ error: "Payment is confirmed, but access remains blocked until the organisation is approved and the application is active and verified as ready." }, { status: 409 });
+    }
+
+    const activation = await patch("jbcs_organisation_subscriptions", subscription.id, {
+      status: "active",
+      starts_at: subscription.starts_at || todayInUganda(),
+      updated_at: new Date().toISOString(),
     });
-    const data = await parse(response);
-    if (response.ok) { await writeAudit("subscription_payment.recorded", "subscription_payment", data?.[0]?.id || null, "Recorded a subscription payment awaiting verification", { subscription_id, amount, method: typeof body.method === "string" ? body.method : "manual", reference: typeof body.reference === "string" ? body.reference : null }); return NextResponse.json({ payment: data?.[0] }, { status: 201 }); } return NextResponse.json({ error: "Could not record payment. Confirm the migration is applied." }, { status: 502 });
+    const activationRows = await parse(activation);
+    if (!activation.ok || !Array.isArray(activationRows) || !activationRows[0]) {
+      return NextResponse.json({ error: "Finance confirms payment, but the subscription could not be activated. Access remains unchanged; retry after checking the database." }, { status: 502 });
+    }
+    await writeAudit("subscription.activated_after_finance_payment", "subscription", subscription.id, "Activated subscription after confirming full payment in Johden Finance", { invoice_id: finance.invoice_id, invoice_number: finance.invoice_number, amount_paid: finance.amount_paid, total: finance.total, currency: finance.currency });
+    return NextResponse.json({ paid: true, subscription: activationRows[0], invoice_number: finance.invoice_number, currency: finance.currency, amount_paid: finance.amount_paid, total: finance.total });
   }
 
   if (action === "review_payment") {
     const id = typeof body.id === "string" ? body.id : "";
     const status = body.status;
-    if (!id || !["verified", "rejected", "pending"].includes(String(status))) return NextResponse.json({ error: "Valid payment and status are required." }, { status: 400 });
-    const response = await patch("jbcs_subscription_payments", id, { status, verified_at: status === "verified" ? new Date().toISOString() : null });
-    const data = await parse(response);
-    if (!response.ok) return NextResponse.json({ error: "Could not update payment verification." }, { status: 502 });
-    if (status === "verified" && data?.[0]?.subscription_id) {
-      await patch("jbcs_organisation_subscriptions", data[0].subscription_id, { status: "active" });
+    if (!id || !["verified", "rejected", "pending"].includes(String(status))) {
+      return NextResponse.json({ error: "Valid payment and status are required." }, { status: 400 });
     }
-    await writeAudit(status === "verified" ? "subscription_payment.verified" : status === "rejected" ? "subscription_payment.rejected" : "subscription_payment.reset_pending", "subscription_payment", id, status === "verified" ? "Verified a subscription payment" : status === "rejected" ? "Rejected a subscription payment" : "Returned a subscription payment to pending review", { subscription_id: data?.[0]?.subscription_id || null, status, amount: data?.[0]?.amount, reference: data?.[0]?.reference });
+    if (status === "verified") {
+      return NextResponse.json({
+        error: "Payment must be confirmed in Johden Finance first. Control Centre cannot independently verify payment or activate subscription access.",
+        code: "FINANCE_CONFIRMATION_REQUIRED",
+      }, { status: 409 });
+    }
+    const response = await patch("jbcs_subscription_payments", id, { status, verified_at: null });
+    const data = await parse(response);
+    if (!response.ok) return NextResponse.json({ error: "Could not update payment review status." }, { status: 502 });
+    await writeAudit(status === "rejected" ? "subscription_payment.rejected" : "subscription_payment.reset_pending", "subscription_payment", id, status === "rejected" ? "Rejected a subscription payment record" : "Returned a subscription payment record to pending review", { subscription_id: data?.[0]?.subscription_id || null, status, amount: data?.[0]?.amount, reference: data?.[0]?.reference });
     return NextResponse.json({ payment: data?.[0] });
   }
 
