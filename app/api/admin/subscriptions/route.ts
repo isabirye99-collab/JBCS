@@ -310,7 +310,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Finance confirms payment, but the subscription could not be activated. Access remains unchanged; retry after checking the database." }, { status: 502 });
     }
     await writeAudit("subscription.activated_after_finance_payment", "subscription", subscription.id, "Activated subscription after confirming full payment in Johden Finance", { invoice_id: finance.invoice_id, invoice_number: finance.invoice_number, amount_paid: finance.amount_paid, total: finance.total, currency: finance.currency });
-    return NextResponse.json({ paid: true, subscription: activationRows[0], invoice_number: finance.invoice_number, amount_paid: finance.amount_paid, total: finance.total });
+    return NextResponse.json({ paid: true, subscription: activationRows[0], invoice_number: finance.invoice_number, currency: finance.currency, amount_paid: finance.amount_paid, total: finance.total });
   }
 
   if (action === "create_payment") {
