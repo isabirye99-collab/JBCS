@@ -314,20 +314,10 @@ export async function POST(request: NextRequest) {
   }
 
   if (action === "create_payment") {
-    const subscription_id = typeof body.subscription_id === "string" ? body.subscription_id : "";
-    const amount = Number(body.amount);
-    if (!subscription_id || !Number.isFinite(amount) || amount <= 0) return NextResponse.json({ error: "Choose a subscription and enter a payment amount greater than zero." }, { status: 400 });
-    const response = await insert("jbcs_subscription_payments", {
-      subscription_id, amount,
-      currency: typeof body.currency === "string" ? body.currency.trim().slice(0, 3).toUpperCase() : "UGX",
-      method: typeof body.method === "string" && ["manual","mobile_money","bank_transfer","card","other"].includes(body.method) ? body.method : "manual",
-      reference: typeof body.reference === "string" ? body.reference.trim().slice(0, 160) || null : null,
-      notes: typeof body.notes === "string" ? body.notes.trim().slice(0, 1000) || null : null,
-      status: "pending",
-      paid_at: typeof body.paid_at === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.paid_at) ? body.paid_at : null,
-    });
-    const data = await parse(response);
-    if (response.ok) { await writeAudit("subscription_payment.recorded", "subscription_payment", data?.[0]?.id || null, "Recorded a subscription payment awaiting verification", { subscription_id, amount, method: typeof body.method === "string" ? body.method : "manual", reference: typeof body.reference === "string" ? body.reference : null }); return NextResponse.json({ payment: data?.[0] }, { status: 201 }); } return NextResponse.json({ error: "Could not record payment. Confirm the migration is applied." }, { status: 502 });
+    return NextResponse.json({
+      error: "Record and confirm subscription payments in Johden Finance. Control Centre only checks the linked Finance invoice status.",
+      code: "FINANCE_PAYMENT_REQUIRED",
+    }, { status: 409 });
   }
 
   if (action === "review_payment") {
