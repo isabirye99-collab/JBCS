@@ -52,7 +52,11 @@ export default function SubscriptionsPage() {
       const response = await fetch("/api/admin/subscriptions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "The change could not be saved.");
-      setNotice("Changes saved."); await load();
+      setNotice(payload.action === "sync_finance_payment_status"
+        ? (data.paid === true
+            ? `Finance confirms payment of ${money(Number(data.amount_paid), String(data.currency || "UGX"))} for invoice ${data.invoice_number || ""}. Subscription access is active.`
+            : (data.message || "Finance has not confirmed full payment. Subscription access remains inactive."))
+        : "Changes saved."); await load();
       return true;
     } catch (e) { setError(e instanceof Error ? e.message : "The change could not be saved."); return false; }
     finally { setSaving(false); }
@@ -70,7 +74,7 @@ export default function SubscriptionsPage() {
 
   return <AdminShell activeSection="subscriptions" onNavigate={navigate}>
     <main className="cc-page">
-      <div className="cc-page-heading"><div><p className="cc-eyebrow">CUSTOMER OPERATIONS</p><h1>Organisations &amp; Subscriptions</h1><p>Review customer organisations, manage application subscriptions and verify subscription payments.</p></div><button className="cc-primary-button" onClick={() => { setShowOrgForm(v => !v); setShowSubForm(false); }}><Plus size={16}/> Add organisation</button></div>
+      <div className="cc-page-heading"><div><p className="cc-eyebrow">CUSTOMER OPERATIONS</p><h1>Organisations &amp; Subscriptions</h1><p>Review customer organisations and subscriptions. Record and confirm payments in Johden Finance, then refresh Finance payment status here before access is activated.</p></div><button className="cc-primary-button" onClick={() => { setShowOrgForm(v => !v); setShowSubForm(false); }}><Plus size={16}/> Add organisation</button></div>
       {error && <div className="cc-alert cc-alert-error" role="alert">{error}</div>}
       {notice && <div className="cc-alert" role="status">{notice}</div>}
       <div className="cc-stat-grid">
