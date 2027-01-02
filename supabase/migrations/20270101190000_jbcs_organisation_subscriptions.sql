@@ -37,6 +37,11 @@ create table if not exists public.jbcs_organisation_subscriptions (
   current_period_end date,
   next_due_date date,
   auto_renew boolean not null default false,
+  finance_invoice_id uuid,
+  finance_invoice_number text,
+  finance_invoice_sync_status text not null default 'not_synced',
+  finance_invoice_synced_at timestamptz,
+  finance_invoice_sync_error text,
   created_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -85,3 +90,12 @@ create policy jbcs_subscription_payments_admin_all on public.jbcs_subscription_p
 
 revoke all on public.jbcs_organisations, public.jbcs_organisation_subscriptions, public.jbcs_subscription_payments from anon;
 grant select, insert, update, delete on public.jbcs_organisations, public.jbcs_organisation_subscriptions, public.jbcs_subscription_payments to authenticated, service_role;
+
+
+-- Safe additive upgrades for previews where the subscription table already exists.
+alter table public.jbcs_organisation_subscriptions
+  add column if not exists finance_invoice_id uuid,
+  add column if not exists finance_invoice_number text,
+  add column if not exists finance_invoice_sync_status text not null default 'not_synced',
+  add column if not exists finance_invoice_synced_at timestamptz,
+  add column if not exists finance_invoice_sync_error text;
