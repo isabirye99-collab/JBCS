@@ -72,7 +72,7 @@ export default function AdminShell({ activeSection, onNavigate, children }: Admi
     setQuery("");
     setPopover(null);
     if (section === "subscriptions") {
-      window.location.assign("/admin/subscriptions");
+      window.location.assign("/admin/organisation-subscriptions");
       return;
     }
     onNavigate(section);

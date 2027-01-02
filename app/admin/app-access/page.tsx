@@ -9,7 +9,8 @@ type StaffUser = { id: string; email: string; full_name?: string; created_at?: s
 type App = { id: string; slug: string; name: string; app_url: string | null; description: string | null; is_active: boolean; is_ready: boolean; sort_order: number };
 type ReadinessKey = "deployment" | "authentication" | "database" | "permissions";
 type ReadinessChecks = Record<ReadinessKey, boolean>;
-type Assignment = { id: string; user_id: string; application_id: string; role: string; is_active: boolean; granted_at: string; application?: { slug: string; name: string } | null };
+type Organisation = { id: string; name: string; status: string };
+type Assignment = { id: string; user_id: string; application_id: string; organisation_id?: string | null; role: string; is_active: boolean; granted_at: string; application?: { slug: string; name: string } | null; organisation?: Organisation | null };
 
 const CRM_ROLES = [
   ["super_admin", "Super Admin"],
@@ -67,6 +68,7 @@ type ApiPayload = {
   users?: StaffUser[];
   applications?: App[];
   access?: Assignment[];
+  organisations?: Organisation[];
   [key: string]: unknown;
 };
 
@@ -120,8 +122,10 @@ export default function ApplicationAccessPage() {
   const [users, setUsers] = useState<StaffUser[]>([]);
   const [applications, setApplications] = useState<App[]>([]);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
+  const [organisations, setOrganisations] = useState<Organisation[]>([]);
   const [userId, setUserId] = useState("");
   const [appSlug, setAppSlug] = useState("crm");
+  const [organisationId, setOrganisationId] = useState("");
   const [role, setRole] = useState("viewer");
   const [loading, setLoading] = useState(true);
   const [dataAvailable, setDataAvailable] = useState(false);
@@ -135,22 +139,36 @@ export default function ApplicationAccessPage() {
   const [activeSection, setActiveSection] = useState<AdminSection>("staff");
   const [readinessChecks, setReadinessChecks] = useState<Record<string, ReadinessChecks>>({});
   const [readinessSavingSlug, setReadinessSavingSlug] = useState<string | null>(null);
+  const [staffSearch, setStaffSearch] = useState("");
+  const [assignmentSearch, setAssignmentSearch] = useState("");
 
   const selectedApp = applications.find((app) => app.slug === appSlug);
   const selectedUser = users.find((user) => user.id === userId);
+  const selectedOrganisation = organisations.find((organisation) => organisation.id === organisationId);
   const roleOptions = appSlug === "crm" ? CRM_ROLES : appSlug === "finance" ? FINANCE_ROLES : appSlug === "clinic" ? CLINIC_ROLES : GENERAL_ROLES;
   const userById = useMemo(() => new Map(users.map((user) => [user.id, user])), [users]);
+  const visibleStaff = useMemo(() => users.filter((user) => [user.full_name, user.email, staffAccountStatus(user).label].some((value) => String(value || "").toLowerCase().includes(staffSearch.trim().toLowerCase()))), [users, staffSearch]);
+  const visibleAssignments = useMemo(() => assignments.filter((item) => {
+    const user = users.find((candidate) => candidate.id === item.user_id);
+    const app = item.application || applications.find((candidate) => candidate.id === item.application_id);
+    const haystack = [user?.email, user?.full_name, app?.name, item.organisation?.name, item.organisation?.status, item.role, item.is_active ? "active granted" : "revoked inactive"].join(" ").toLowerCase();
+    return haystack.includes(assignmentSearch.trim().toLowerCase());
+  }), [assignments, users, applications, assignmentSearch]);
   const accessGrantBlockedReason = !selectedUser
     ? "Select a staff account."
     : selectedUser.banned_until && Date.parse(selectedUser.banned_until) > Date.now()
       ? "Restore this suspended staff account first."
       : !selectedUser.email_confirmed_at
         ? "The staff member must accept the invitation and confirm their email first."
-        : !selectedApp?.is_ready
-          ? "Verify the application's readiness first."
-          : !selectedApp.is_active
-            ? "Enable the application before granting access."
-            : "";
+        : ["clinic", "rentals", "ai"].includes(appSlug) && !selectedOrganisation
+          ? "Select a customer organisation for this paid application."
+          : ["clinic", "rentals", "ai"].includes(appSlug) && selectedOrganisation?.status !== "approved"
+            ? "The selected organisation must be approved first."
+            : !selectedApp?.is_ready
+              ? "Verify the application's readiness first."
+              : !selectedApp.is_active
+                ? "Enable the application before granting access."
+                : "";
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -168,6 +186,7 @@ export default function ApplicationAccessPage() {
       setUsers(data.users || []);
       setApplications(data.applications || []);
       setAssignments(data.access || []);
+      setOrganisations(data.organisations || []);
       if (!userId && data.users?.length) setUserId(data.users[0].id);
       if (!data.applications?.some((app: App) => app.slug === appSlug) && data.applications?.length) setAppSlug(data.applications[0].slug);
     } catch (e) {
@@ -297,7 +316,7 @@ export default function ApplicationAccessPage() {
       const response = await fetch("/api/admin/app-access", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ user_id: userId, application_slug: appSlug, role, is_active: true }),
+        body: JSON.stringify({ user_id: userId, application_slug: appSlug, role, is_active: true, ...( ["clinic", "rentals", "ai"].includes(appSlug) ? { organisation_id: organisationId } : {}) }),
       });
       if (isAdminLoginResponse(response)) {
         router.replace("/admin/login");
@@ -321,7 +340,7 @@ export default function ApplicationAccessPage() {
       const response = await fetch("/api/admin/app-access", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ user_id: item.user_id, application_slug: item.application?.slug, role: item.role, is_active: isActive }),
+        body: JSON.stringify({ user_id: item.user_id, application_slug: item.application?.slug, role: item.role, is_active: isActive, organisation_id: item.organisation_id || null }),
       });
       if (isAdminLoginResponse(response)) {
         router.replace("/admin/login");
@@ -450,14 +469,14 @@ export default function ApplicationAccessPage() {
 
             <section id="staff-directory" className="admin-panel cc-availability-panel cc-staff-directory">
               <div className="cc-card-title-icon"><Users size={19} aria-hidden="true" /><h2>Staff directory</h2></div>
-              <p>Review account setup and last sign-in. Invitations do not automatically grant access to any software.</p>
+              <p>Review account setup and last sign-in. Invitations do not automatically grant access to any software.</p>\n              <label style={{display:"block",margin:"12px 0 16px",maxWidth:420}}>Search staff<input aria-label="Search staff accounts" placeholder="Search by name, email or account status…" value={staffSearch} onChange={event => setStaffSearch(event.target.value)} style={{marginTop:7,width:"100%"}} /></label>
               {!dataAvailable ? (
                 <div className="cc-empty-state">The staff directory could not be verified. Restore the service connection before managing accounts.</div>
               ) : users.length === 0 ? (
                 <div className="cc-empty-state"><Mail size={22} aria-hidden="true" /><strong>No staff accounts found</strong><p>Send an invitation to start the staff directory.</p></div>
               ) : (
                 <div className="admin-list">
-                  {users.map((user) => {
+                  {visibleStaff.map((user) => {
                     const status = staffAccountStatus(user);
                     return (
                       <article className="admin-list-item" key={user.id}>
@@ -499,6 +518,7 @@ export default function ApplicationAccessPage() {
                       </article>
                     );
                   })}
+                  {!visibleStaff.length && <div className="cc-empty-state"><strong>No matching staff accounts</strong><p>Try another name, email or account status, or clear the search field.</p></div>}
                 </div>
               )}
             </section>
@@ -520,6 +540,15 @@ export default function ApplicationAccessPage() {
                 {applications.map((app) => <option key={app.id} value={app.slug}>{app.name}{app.is_active ? "" : " · disabled"}</option>)}
               </select>
             </label>
+            {["clinic", "rentals", "ai"].includes(appSlug) && (
+              <label>Customer organisation
+                <select value={organisationId} onChange={(event) => setOrganisationId(event.target.value)} required>
+                  <option value="">Choose approved organisation</option>
+                  {organisations.map((organisation) => <option key={organisation.id} value={organisation.id} disabled={organisation.status !== "approved"}>{organisation.name}{organisation.status !== "approved" ? " · " + organisation.status : ""}</option>)}
+                </select>
+                <small className="admin-field-help">Paid application access is tied to one approved organisation and a current subscription.</small>
+              </label>
+            )}
             <label>Application role
               <select value={role} onChange={(event) => setRole(event.target.value)} required>
                 {roleOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -596,19 +625,20 @@ export default function ApplicationAccessPage() {
         {activeSection === "staff" && (
         <section id="access-assignments" className="admin-panel cc-assignments-panel">
           <div className="cc-card-title-icon"><ShieldCheck size={19} aria-hidden="true" /><h2>Staff application assignments</h2></div>
-          <p>Keep access limited to the applications each person needs for their role.</p>
+          <p>Keep access limited to the applications each person needs for their role. Search across staff, application and role, then revoke or restore a specific assignment.</p>\n          <label style={{display:"block",margin:"12px 0 16px",maxWidth:460}}>Find an assignment<input aria-label="Search access assignments" placeholder="Search staff, application, role or status…" value={assignmentSearch} onChange={event => setAssignmentSearch(event.target.value)} style={{marginTop:7,width:"100%"}} /></label>
           {!dataAvailable ? <div className="cc-empty-state">Access assignments could not be verified. Restore the application registry connection before making access changes.</div> : assignments.length === 0 ? <div className="cc-empty-state">No application access assignments have been recorded yet.</div> : <div className="admin-list">
-            {assignments.map((item) => {
+            {visibleAssignments.map((item) => {
               const user = userById.get(item.user_id);
               const app = item.application || applications.find((candidate) => candidate.id === item.application_id);
               return (
                 <article className="admin-list-item" key={item.id}>
                   <div className="cc-assignment-avatar"><Users size={19} aria-hidden="true" /></div>
-                  <div className="admin-list-copy"><strong>{user?.email || item.user_id}</strong><span>{app?.name || "Application"} · {item.role.replaceAll("_", " ")}</span><small className={item.is_active ? "admin-status approved" : "admin-status rejected"}>{item.is_active ? "Access granted" : "Access revoked"}</small></div>
+                  <div className="admin-list-copy"><strong>{user?.email || item.user_id}</strong><span>{app?.name || "Application"} · {item.role.replaceAll("_", " ")}{item.organisation?.name ? " · " + item.organisation.name : ""}</span><small className={item.is_active ? "admin-status approved" : "admin-status rejected"}>{item.is_active ? "Access granted" : "Access revoked"}</small></div>
                   <button className={item.is_active ? "danger" : "secondary"} type="button" onClick={() => void changeAssignment(item, !item.is_active)}>{item.is_active ? "Revoke access" : "Restore access"}</button>
                 </article>
               );
             })}
+            {!visibleAssignments.length && <div className="cc-empty-state"><strong>No matching access assignments</strong><p>Try another search term or clear the search field. Restore access only when the person still requires it.</p></div>}
           </div>}
         </section>
         )}

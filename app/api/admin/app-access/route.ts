@@ -26,6 +26,19 @@ function headers(key: string, extra: Record<string, string> = {}) {
   return { apikey: key, Authorization: `Bearer ${key}`, ...extra };
 }
 
+async function writeAudit(url: string, key: string, actorEmail: string, action: string, entityType: string, entityId: string | null, summary: string, details: Record<string, unknown> = {}) {
+  try {
+    await fetch(`${url}/rest/v1/jbcs_admin_audit_log`, {
+      method: "POST",
+      headers: headers(key, { "Content-Type": "application/json", Prefer: "return=minimal" }),
+      body: JSON.stringify({ actor_email: actorEmail || "super-admin", action, entity_type: entityType, entity_id: entityId, summary, details }),
+      cache: "no-store",
+    });
+  } catch (error) {
+    console.error("[admin/app-access] Audit write failed", error);
+  }
+}
+
 async function jsonOrError(response: Response) {
   const text = await response.text();
   try { return text ? JSON.parse(text) : null; } catch {
@@ -43,15 +56,16 @@ export async function GET() {
   const { url, key } = config();
   if (!url || !key) return NextResponse.json({ error: "Staff and application access management requires SUPABASE_URL and a server-only SUPABASE_SERVICE_ROLE_KEY in this preview environment. Do not use a NEXT_PUBLIC_ variable for this key." }, { status: 503, headers: { "Cache-Control": "no-store" } });
 
-  const [usersResponse, appsResponse, accessResponse, platformAdminsResponse] = await Promise.all([
+  const [usersResponse, appsResponse, accessResponse, platformAdminsResponse, organisationsResponse] = await Promise.all([
     fetch(`${url}/auth/v1/admin/users?page=1&per_page=200`, { headers: headers(key), cache: "no-store" }),
     fetch(`${url}/rest/v1/jbcs_applications?select=id,slug,name,app_url,description,is_active,is_ready,sort_order&order=sort_order.asc`, { headers: headers(key), cache: "no-store" }),
-    fetch(`${url}/rest/v1/jbcs_user_app_access?select=id,user_id,application_id,role,permissions,is_active,granted_at,application:jbcs_applications(slug,name)&order=granted_at.desc`, { headers: headers(key), cache: "no-store" }),
+    fetch(`${url}/rest/v1/jbcs_user_app_access?select=id,user_id,application_id,organisation_id,role,permissions,is_active,granted_at,application:jbcs_applications(slug,name),organisation:jbcs_organisations(id,name,status)&order=granted_at.desc`, { headers: headers(key), cache: "no-store" }),
     fetch(`${url}/rest/v1/jbcs_platform_admins?select=user_id,is_active,granted_by,created_at&order=created_at.asc`, { headers: headers(key), cache: "no-store" }),
+    fetch(`${url}/rest/v1/jbcs_organisations?select=id,name,status&order=name.asc`, { headers: headers(key), cache: "no-store" }),
   ]);
 
-  if (!usersResponse.ok || !appsResponse.ok || !accessResponse.ok || !platformAdminsResponse.ok) {
-    const failed = !appsResponse.ok ? "application registry" : !accessResponse.ok ? "application access records" : !platformAdminsResponse.ok ? "platform administrator directory" : "staff directory";
+  if (!usersResponse.ok || !appsResponse.ok || !accessResponse.ok || !platformAdminsResponse.ok || !organisationsResponse.ok) {
+    const failed = !appsResponse.ok ? "application registry" : !accessResponse.ok ? "organisation-scoped application access records" : !organisationsResponse.ok ? "organisation directory" : !platformAdminsResponse.ok ? "platform administrator directory" : "staff directory";
     return NextResponse.json({ error: `Unable to load ${failed}. Apply the reviewed JBCS platform-access migration first if this is a new setup.` }, { status: 502 });
   }
 
@@ -59,7 +73,8 @@ export async function GET() {
   const applications = await jsonOrError(appsResponse);
   const access = await jsonOrError(accessResponse);
   const platformAdmins = await jsonOrError(platformAdminsResponse);
-  if (!Array.isArray(applications) || !Array.isArray(access)) {
+  const organisations = await jsonOrError(organisationsResponse);
+  if (!Array.isArray(applications) || !Array.isArray(access) || !Array.isArray(organisations)) {
     return NextResponse.json({ error: "The application registry returned an unexpected response. Verify the database API settings and registry schema." }, { status: 502 });
   }
   if (!Array.isArray(usersData?.users) || !Array.isArray(platformAdmins)) {
@@ -87,7 +102,7 @@ export async function GET() {
     };
   });
 
-  return NextResponse.json({ users, applications, access, platform_admins: platformAdmins });
+  return NextResponse.json({ users, applications, access, organisations, platform_admins: platformAdmins }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("[admin/app-access] GET failed", error);
     return NextResponse.json({ error: "The application access service could not complete its database request. Check the Supabase connection and server configuration." }, { status: 502 });
@@ -145,6 +160,7 @@ export async function POST(request: NextRequest) {
       });
       const grantData = await jsonOrError(grantResponse);
       if (!grantResponse.ok) return NextResponse.json({ error: "Could not grant Super Admin access." }, { status: 502 });
+      await writeAudit(url, key, actor.email || process.env.JBCS_ADMIN_EMAIL || "", "platform_admin.granted", "platform_admin", targetUserId, "Granted Super Admin access", { target_email: targetEmail });
       return NextResponse.json({ success: true, platform_admin: Array.isArray(grantData) ? grantData[0] : grantData });
     }
 
@@ -158,6 +174,7 @@ export async function POST(request: NextRequest) {
     if (!Array.isArray(revokeData) || revokeData.length === 0) {
       return NextResponse.json({ error: "No active Super Admin assignment was found for this account." }, { status: 404 });
     }
+    await writeAudit(url, key, actor.email || process.env.JBCS_ADMIN_EMAIL || "", "platform_admin.revoked", "platform_admin", targetUserId, "Revoked Super Admin access", { target_email: targetEmail });
     return NextResponse.json({ success: true, platform_admin: revokeData[0] });
   }
 
@@ -264,6 +281,7 @@ export async function POST(request: NextRequest) {
     );
     const readyData = await jsonOrError(readyResponse);
     if (!readyResponse.ok) return NextResponse.json({ error: "Could not save the application readiness status." }, { status: 502 });
+    await writeAudit(url, key, actor.email || process.env.JBCS_ADMIN_EMAIL || "", "application.readiness_confirmed", "application", String(currentApp.id), "Confirmed application readiness", { slug, is_active: currentApp.is_active });
     return NextResponse.json({
       success: true,
       application: Array.isArray(readyData) ? readyData[0] : readyData,
@@ -315,6 +333,7 @@ export async function POST(request: NextRequest) {
     });
     const data = await jsonOrError(response);
     if (!response.ok) return NextResponse.json({ error: "Could not update application availability." }, { status: 502 });
+    await writeAudit(url, key, actor.email || process.env.JBCS_ADMIN_EMAIL || "", body.is_active ? "application.enabled" : "application.disabled", "application", Array.isArray(data) && data[0]?.id ? String(data[0].id) : null, body.is_active ? "Enabled application" : "Disabled application", { slug, is_active: body.is_active });
     return NextResponse.json({ application: Array.isArray(data) ? data[0] : data });
   }
 
@@ -336,6 +355,34 @@ export async function POST(request: NextRequest) {
   }
   if (isActive && app.is_active !== true) {
     return NextResponse.json({ error: "Enable this application after its readiness checks pass, then grant staff access." }, { status: 409 });
+  }
+
+  const paidApp = ["clinic", "rentals", "ai"].includes(slug);
+  const organisationId = typeof body.organisation_id === "string" ? body.organisation_id.trim() : "";
+  if (isActive && paidApp) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(organisationId)) {
+      return NextResponse.json({ error: "Select an approved customer organisation before granting access to this paid application." }, { status: 400 });
+    }
+    const orgResponse = await fetch(
+      `${url}/rest/v1/jbcs_organisations?id=eq.${encodeURIComponent(organisationId)}&select=id,status&limit=1`,
+      { headers: headers(key), cache: "no-store" },
+    );
+    const orgRows = await jsonOrError(orgResponse);
+    const organisation = Array.isArray(orgRows) ? orgRows[0] : null;
+    if (!orgResponse.ok || !organisation) return NextResponse.json({ error: "Could not verify the selected organisation." }, { status: 502 });
+    if (organisation.status !== "approved") return NextResponse.json({ error: "Only approved organisations can receive paid application access." }, { status: 409 });
+
+    const subscriptionResponse = await fetch(
+      `${url}/rest/v1/jbcs_organisation_subscriptions?organisation_id=eq.${encodeURIComponent(organisationId)}&application_id=eq.${encodeURIComponent(String(app.id))}&status=eq.active&select=id,starts_at,current_period_end&limit=1`,
+      { headers: headers(key), cache: "no-store" },
+    );
+    const subscriptionRows = await jsonOrError(subscriptionResponse);
+    const subscription = Array.isArray(subscriptionRows) ? subscriptionRows[0] : null;
+    const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Africa/Kampala" }).format(new Date());
+    if (!subscriptionResponse.ok) return NextResponse.json({ error: "Could not verify the organisation's subscription status." }, { status: 502 });
+    if (!subscription || typeof subscription.starts_at !== "string" || typeof subscription.current_period_end !== "string" || subscription.starts_at > today || subscription.current_period_end < today) {
+      return NextResponse.json({ error: "This organisation needs an active subscription covering today before paid application access can be granted." }, { status: 409 });
+    }
   }
   if (slug === "crm" && !CRM_ROLES.has(role)) {
     return NextResponse.json({ error: "Choose a valid CRM role." }, { status: 400 });
@@ -501,7 +548,7 @@ export async function POST(request: NextRequest) {
   const accessResponse = await fetch(`${url}/rest/v1/jbcs_user_app_access?on_conflict=user_id,application_id`, {
     method: "POST",
     headers: headers(key, { "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=representation" }),
-    body: JSON.stringify({ user_id: userId, application_id: app.id, role, is_active: isActive, granted_by: actor.id, updated_at: new Date().toISOString() }),
+    body: JSON.stringify({ user_id: userId, application_id: app.id, role, is_active: isActive, granted_by: actor.id, updated_at: new Date().toISOString(), ...(paidApp || Object.prototype.hasOwnProperty.call(body, "organisation_id") ? { organisation_id: isActive && paidApp ? organisationId : (typeof body.organisation_id === "string" ? body.organisation_id : null) } : {}) }),
   });
   const accessData = await jsonOrError(accessResponse);
   if (!accessResponse.ok) {
@@ -568,5 +615,6 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  await writeAudit(url, key, actor.email || process.env.JBCS_ADMIN_EMAIL || "", isActive ? "application_access.granted" : "application_access.revoked", "application_access", Array.isArray(accessData) && accessData[0]?.id ? String(accessData[0].id) : null, isActive ? "Granted application access" : "Revoked application access", { user_id: userId, application_id: app.id, application_slug: slug, role });
   return NextResponse.json({ success: true, access: Array.isArray(accessData) ? accessData[0] : accessData });
 }

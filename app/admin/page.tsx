@@ -69,6 +69,8 @@ type Assignment = {
   granted_at: string;
   application?: { slug: string; name: string } | null;
 };
+type PlatformSettings = { platform_name: string; support_email: string; support_phone: string; default_currency: string };
+type AuditEvent = { id: string; actor_email: string; action: string; entity_type: string; entity_id: string | null; summary: string; details?: Record<string, unknown> | null; created_at: string };
 type AdminTab = Exclude<AdminSection, "staff" | "applications" | "pricing">;
 
 const PLANNED_MODULES = [
@@ -103,6 +105,13 @@ export default function AdminPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(true);
+  const [platformSettings, setPlatformSettings] = useState<PlatformSettings>({ platform_name: "Johden Business Consultancy Services", support_email: "", support_phone: "", default_currency: "UGX" });
+  const [settingsBusy, setSettingsBusy] = useState(false);
+  const [settingsLoading, setSettingsLoading] = useState(false);
+  const [settingsIssue, setSettingsIssue] = useState("");
+  const [auditEvents, setAuditEvents] = useState<AuditEvent[]>([]);
+  const [auditLoading, setAuditLoading] = useState(false);
+  const [auditIssue, setAuditIssue] = useState("");
   const [name, setName] = useState("");
   const [logo, setLogo] = useState("");
   const [website, setWebsite] = useState("");
@@ -161,11 +170,75 @@ export default function AdminPage() {
     void load();
   }, []);
 
+  useEffect(() => {
+    if (tab === "settings") {
+      setSettingsLoading(true);
+      setSettingsIssue("");
+      fetch("/api/admin/platform-settings", { cache: "no-store" })
+        .then(async (response) => {
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || "Could not load platform settings.");
+          const s = data.settings || {};
+          setPlatformSettings({
+            platform_name: String(s.platform_name ?? "Johden Business Consultancy Services"),
+            support_email: String(s.support_email ?? ""),
+            support_phone: String(s.support_phone ?? ""),
+            default_currency: String(s.default_currency ?? "UGX"),
+          });
+        })
+        .catch((error) => setSettingsIssue(error instanceof Error ? error.message : "Could not load platform settings."))
+        .finally(() => setSettingsLoading(false));
+    }
+    if (tab === "activity") {
+      setAuditLoading(true);
+      setAuditIssue("");
+      fetch("/api/admin/activity-log", { cache: "no-store" })
+        .then(async (response) => {
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || "Could not load the activity log.");
+          setAuditEvents(Array.isArray(data.events) ? data.events : []);
+        })
+        .catch((error) => setAuditIssue(error instanceof Error ? error.message : "Could not load the activity log."))
+        .finally(() => setAuditLoading(false));
+    }
+  }, [tab]);
+
+  async function savePlatformSettings(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSettingsBusy(true);
+    setSettingsIssue("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/admin/platform-settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(platformSettings),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not save platform settings.");
+      setPlatformSettings({
+        platform_name: String(data.settings?.platform_name ?? platformSettings.platform_name),
+        support_email: String(data.settings?.support_email ?? platformSettings.support_email),
+        support_phone: String(data.settings?.support_phone ?? platformSettings.support_phone),
+        default_currency: String(data.settings?.default_currency ?? platformSettings.default_currency),
+      });
+      setNotice("System settings saved successfully.");
+    } catch (error) {
+      setSettingsIssue(error instanceof Error ? error.message : "Could not save platform settings.");
+    } finally {
+      setSettingsBusy(false);
+    }
+  }
+
   function navigate(section: AdminSection) {
     setError("");
     setNotice("");
     if (section === "pricing") {
       router.push("/admin/pricing");
+      return;
+    }
+    if (section === "subscriptions") {
+      router.push("/admin/organisation-subscriptions");
       return;
     }
     if (section === "staff" || section === "applications") {
@@ -433,9 +506,21 @@ export default function AdminPage() {
         {tab === "settings" && (
           <>
             <header className="cc-page-heading">
-              <div><span className="cc-section-kicker">PLATFORM CONFIGURATION</span><h1>System Settings</h1><p>Review live platform connections and open the controls that manage each part of Johden Business Suite.</p></div>
-              <button className="cc-outline-button" type="button" onClick={() => void load()} disabled={loading}><Activity size={16} /> {loading ? "Checking…" : "Refresh status"}</button>
+              <div><span className="cc-section-kicker">PLATFORM CONFIGURATION</span><h1>System Settings</h1><p>Manage the central platform identity and support contact details.</p></div>
+              <button className="cc-outline-button" type="button" onClick={() => { setSettingsIssue(""); setSettingsLoading(true); fetch("/api/admin/platform-settings", { cache: "no-store" }).then(async response => { const data = await response.json(); if (!response.ok) throw new Error(data.error || "Could not load settings."); const s = data.settings || {}; setPlatformSettings({ platform_name: String(s.platform_name ?? "Johden Business Consultancy Services"), support_email: String(s.support_email ?? ""), support_phone: String(s.support_phone ?? ""), default_currency: String(s.default_currency ?? "UGX") }); }).catch(error => setSettingsIssue(error instanceof Error ? error.message : "Could not load settings.")).finally(() => setSettingsLoading(false)); }} disabled={settingsLoading}><Activity size={16} /> {settingsLoading ? "Loading…" : "Refresh settings"}</button>
             </header>
+            {settingsIssue && <p className="admin-error admin-notice" role="alert">{settingsIssue}</p>}
+            <form className="cc-form-card" onSubmit={savePlatformSettings}>
+              <h2>Platform details</h2>
+              <p>These values are stored centrally and read by the Control Centre. They do not alter Finance or Clinic records.</p>
+              <div className="cc-form-grid">
+                <label>Platform name<input value={platformSettings.platform_name} onChange={event => setPlatformSettings({ ...platformSettings, platform_name: event.target.value })} required maxLength={120} /></label>
+                <label>Support email<input type="email" value={platformSettings.support_email} onChange={event => setPlatformSettings({ ...platformSettings, support_email: event.target.value })} maxLength={254} /></label>
+                <label>Support phone<input value={platformSettings.support_phone} onChange={event => setPlatformSettings({ ...platformSettings, support_phone: event.target.value })} maxLength={40} /></label>
+                <label>Default currency<select value={platformSettings.default_currency} onChange={event => setPlatformSettings({ ...platformSettings, default_currency: event.target.value })}><option value="UGX">UGX — Ugandan Shilling</option><option value="USD">USD — US Dollar</option><option value="KES">KES — Kenyan Shilling</option><option value="TZS">TZS — Tanzanian Shilling</option><option value="RWF">RWF — Rwandan Franc</option><option value="GBP">GBP — Pound Sterling</option><option value="EUR">EUR — Euro</option></select></label>
+              </div>
+              <div className="cc-form-actions"><button className="cc-primary-button" disabled={settingsBusy || settingsLoading}>{settingsBusy ? "Saving…" : "Save system settings"}</button></div>
+            </form>
             <section className="cc-panel cc-settings-status">
               <span className={"cc-settings-status-icon " + (accessAvailable ? "connected" : "warning")}><ShieldCheck size={23} /></span>
               <div className="cc-settings-status-copy"><h2>{accessAvailable ? "Platform access service connected" : "Platform access service needs attention"}</h2><p>{accessAvailable ? "The Control Centre can read the staff directory, application registry and application access assignments." : (accessIssue || "The access service has not confirmed its connection. Refresh status after checking the server configuration.")}</p></div>
@@ -444,22 +529,19 @@ export default function AdminPage() {
             <div className="cc-settings-grid">
               <section className="cc-panel cc-settings-card"><span className="cc-settings-card-icon"><AppWindow size={21} /></span><h2>Application configuration</h2><p>Review which products are enabled and whether their readiness checks have been completed.</p><div className="cc-settings-summary"><span>Registered applications</span><strong>{accessAvailable ? applications.length : "—"}</strong></div><div className="cc-settings-summary"><span>Active applications</span><strong>{accessAvailable ? applications.filter(app => app.is_active).length : "—"}</strong></div><div className="cc-settings-summary"><span>Marked ready</span><strong>{accessAvailable ? applications.filter(app => app.is_ready).length : "—"}</strong></div><button type="button" className="cc-outline-button" onClick={() => navigate("applications")}>Manage applications <ArrowRight size={15} /></button></section>
               <section className="cc-panel cc-settings-card"><span className="cc-settings-card-icon"><Users size={21} /></span><h2>Security &amp; staff access</h2><p>Control who can sign in and assign each staff member only the applications and roles they need.</p><div className="cc-settings-summary"><span>Staff accounts visible</span><strong>{accessAvailable ? users.length : "—"}</strong></div><div className="cc-settings-summary"><span>Active application grants</span><strong>{accessAvailable ? assignments.filter(item => item.is_active).length : "—"}</strong></div><button type="button" className="cc-outline-button" onClick={() => navigate("staff")}>Manage staff &amp; access <ArrowRight size={15} /></button></section>
-              <section className="cc-panel cc-settings-card"><span className="cc-settings-card-icon"><Globe2 size={21} /></span><h2>Website &amp; product settings</h2><p>Manage public website content and software prices through their connected administration screens.</p><div className="cc-settings-actions"><button type="button" onClick={() => navigate("clients")}>Website management <ArrowRight size={15} /></button><button type="button" onClick={() => navigate("pricing")}>Product pricing <ArrowRight size={15} /></button><button type="button" onClick={() => navigate("feedback")}>Content &amp; media <ArrowRight size={15} /></button></div></section>
-              <section className="cc-panel cc-settings-card"><span className="cc-settings-card-icon"><Activity size={21} /></span><h2>Operational status</h2><p>Use the connected application registry as the source of truth. Enabled does not automatically mean production-ready.</p><div className="cc-settings-summary"><span>Readiness checks</span><strong>Required per app</strong></div><div className="cc-settings-summary"><span>Audit history</span><strong>Not connected yet</strong></div><button type="button" className="cc-outline-button" onClick={() => navigate("activity")}>Review activity log <ArrowRight size={15} /></button></section>
             </div>
-            {accessIssue && <p className="cc-settings-note" role="status">{accessIssue}</p>}
           </>
         )}
 
         {tab === "activity" && (
-          <section className="cc-panel cc-planned-page">
-            <span className="cc-planned-icon"><Activity size={26} aria-hidden="true" /></span>
-            <span className="cc-section-kicker">ADMINISTRATIVE AUDIT</span>
-            <h1>Activity Log</h1>
-            <p>The audit timeline will show staff invitations, application-access changes and website administration events after the audit-event store is implemented. We are not displaying synthetic activity.</p>
-            <div className="cc-honest-status"><Clock3 size={17} aria-hidden="true" /><span>Design stage · audit history not connected</span></div>
-            <button className="cc-outline-button" type="button" onClick={() => navigate("overview")}>Back to Control Centre <ArrowRight size={15} /></button>
-          </section>
+          <>
+            <header className="cc-page-heading"><div><span className="cc-section-kicker">ADMINISTRATIVE AUDIT</span><h1>Activity Log</h1><p>Recent recorded administrative actions. Entries appear as connected workflows write audit events.</p></div><button className="cc-outline-button" type="button" onClick={() => { setAuditLoading(true); setAuditIssue(""); fetch("/api/admin/activity-log", { cache: "no-store" }).then(async response => { const data = await response.json(); if (!response.ok) throw new Error(data.error || "Could not refresh the activity log."); setAuditEvents(Array.isArray(data.events) ? data.events : []); }).catch(error => setAuditIssue(error instanceof Error ? error.message : "Could not refresh the activity log.")).finally(() => setAuditLoading(false)); }} disabled={auditLoading}><Activity size={16} /> {auditLoading ? "Refreshing…" : "Refresh log"}</button></header>
+            {auditIssue && <p className="admin-error admin-notice" role="alert">{auditIssue}</p>}
+            <section className="cc-table-card"><div className="cc-card-heading"><h2>Recent events</h2><span>{auditEvents.length} records · latest 100</span></div>
+              {auditLoading ? <p className="cc-empty">Loading activity log…</p> : auditEvents.length === 0 ? <div className="cc-empty-state">No audit events are recorded yet.</div> : <div className="cc-table-scroll"><table><thead><tr><th>Time</th><th>Action</th><th>Summary</th><th>Entity</th><th>Actor</th></tr></thead><tbody>{auditEvents.map(item => <tr key={item.id}><td>{new Date(item.created_at).toLocaleString("en-UG")}</td><td><code>{item.action}</code></td><td>{item.summary}</td><td>{item.entity_type}{item.entity_id ? <small>{item.entity_id}</small> : null}</td><td>{item.actor_email}</td></tr>)}</tbody></table></div>}
+            </section>
+            <p className="cc-footnote">The log displays recorded events only; it does not fabricate historical activity. Ensure the audit migration is installed before relying on it for compliance evidence.</p>
+          </>
         )}
       </div>
     </AdminShell>
