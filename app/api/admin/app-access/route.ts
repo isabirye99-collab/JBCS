@@ -120,7 +120,7 @@ export async function POST(request: NextRequest) {
     });
     const data = await jsonOrError(response);
     if (!response.ok) return NextResponse.json({ error: "Could not update application availability." }, { status: 502 });
-    await writeAudit(body.is_active ? "application.enabled" : "application.disabled", "application", Array.isArray(data) ? data[0]?.id || null : data?.id || null, `${slug} application ${body.is_active ? "enabled" : "disabled"}`, { slug, is_active: body.is_active });
+    await writeAudit(url, key, body.is_active ? "application.enabled" : "application.disabled", "application", Array.isArray(data) ? data[0]?.id || null : data?.id || null, `${slug} application ${body.is_active ? "enabled" : "disabled"}`, { slug, is_active: body.is_active });
     return NextResponse.json({ application: Array.isArray(data) ? data[0] : data });
   }
 
@@ -189,6 +189,6 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  await writeAudit(isActive ? "application_access.granted" : "application_access.revoked", "application_access", Array.isArray(accessData) ? accessData[0]?.id || null : accessData?.id || null, `${isActive ? "Granted" : "Revoked"} ${slug} application access`, { user_id: userId, application_slug: slug, role, is_active: isActive });
+  await writeAudit(url, key, isActive ? "application_access.granted" : "application_access.revoked", "application_access", Array.isArray(accessData) ? accessData[0]?.id || null : accessData?.id || null, `${isActive ? "Granted" : "Revoked"} ${slug} application access`, { user_id: userId, application_slug: slug, role, is_active: isActive });
   return NextResponse.json({ success: true, access: Array.isArray(accessData) ? accessData[0] : accessData });
 }
