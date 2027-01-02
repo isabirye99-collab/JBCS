@@ -251,10 +251,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Finance payment verification is not configured for this Control Centre preview." }, { status: 503 });
     }
     const paymentStatusUrl = new URL(endpoint);
-    if (!paymentStatusUrl.pathname.replace(/\\/+$/, "").endsWith("/subscription-invoice")) {
+    if (!paymentStatusUrl.pathname.replace(/\/+$/, "").endsWith("/subscription-invoice")) {
       return NextResponse.json({ error: "The configured Finance invoice endpoint URL is not in the expected format." }, { status: 503 });
     }
-    paymentStatusUrl.pathname = paymentStatusUrl.pathname.replace(/\\/+$/, "").replace(/\\/subscription-invoice$/, "/subscription-payment-status");
+    paymentStatusUrl.pathname = paymentStatusUrl.pathname.replace(/\/+$/, "").replace(/\/subscription-invoice$/, "/subscription-payment-status");
 
     const subResponse = await fetch(
       `${url}/rest/v1/jbcs_organisation_subscriptions?id=eq.${encodeURIComponent(subscriptionId)}&select=id,status,amount,currency,starts_at,finance_invoice_id,finance_invoice_number,organisation:jbcs_organisations(status),application:jbcs_applications(is_active,is_ready)&limit=1`,
