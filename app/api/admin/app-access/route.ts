@@ -136,6 +136,13 @@ export async function POST(request: NextRequest) {
   const appRows = await appResponse.json();
   const app = Array.isArray(appRows) ? appRows[0] : null;
   if (!app) return NextResponse.json({ error: "The selected application was not found." }, { status: 404 });
+  if (isActive && app.is_ready !== true) {
+    return NextResponse.json({
+      error: "Access cannot be granted until this application's sign-in, server-side permission checks and subscription enforcement have been verified.",
+      application_slug: slug,
+      is_ready: false,
+    }, { status: 409 });
+  }
 
   if (slug === "crm" && !CRM_ROLES.has(role)) {
     return NextResponse.json({ error: "Choose a valid CRM role." }, { status: 400 });
