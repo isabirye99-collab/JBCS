@@ -46,21 +46,23 @@ export async function GET() {
   const { url, key } = config();
   if (!url || !key) return NextResponse.json({ error: "Admin database access is not configured." }, { status: 503 });
 
-  const [usersResponse, appsResponse, accessResponse] = await Promise.all([
+  const [usersResponse, appsResponse, accessResponse, organisationsResponse] = await Promise.all([
     fetch(`${url}/auth/v1/admin/users?page=1&per_page=200`, { headers: headers(key), cache: "no-store" }),
     fetch(`${url}/rest/v1/jbcs_applications?select=id,slug,name,app_url,description,is_active,is_ready,sort_order&order=sort_order.asc`, { headers: headers(key), cache: "no-store" }),
-    fetch(`${url}/rest/v1/jbcs_user_app_access?select=id,user_id,application_id,role,permissions,is_active,granted_at,application:jbcs_applications(slug,name)&order=granted_at.desc`, { headers: headers(key), cache: "no-store" }),
+    fetch(`${url}/rest/v1/jbcs_user_app_access?select=id,user_id,application_id,organisation_id,role,permissions,is_active,granted_at,application:jbcs_applications(slug,name),organisation:jbcs_organisations(id,name,status)&order=granted_at.desc`, { headers: headers(key), cache: "no-store" }),
+    fetch(`${url}/rest/v1/jbcs_organisations?select=id,name,status&order=name.asc`, { headers: headers(key), cache: "no-store" }),
   ]);
 
-  if (!usersResponse.ok || !appsResponse.ok || !accessResponse.ok) {
-    const failed = !appsResponse.ok ? "application registry" : !accessResponse.ok ? "application access records" : "staff directory";
+  if (!usersResponse.ok || !appsResponse.ok || !accessResponse.ok || !organisationsResponse.ok) {
+    const failed = !appsResponse.ok ? "application registry" : !accessResponse.ok ? "application access records" : !organisationsResponse.ok ? "organisation records" : "staff directory";
     return NextResponse.json({ error: `Unable to load ${failed}. Apply the reviewed JBCS platform-access migration first if this is a new setup.` }, { status: 502 });
   }
 
   const usersData = await jsonOrError(usersResponse);
   const applications = await jsonOrError(appsResponse);
   const access = await jsonOrError(accessResponse);
-  if (!Array.isArray(applications) || !Array.isArray(access)) {
+  const organisationRecords = await jsonOrError(organisationsResponse);
+  if (!Array.isArray(applications) || !Array.isArray(access) || !Array.isArray(organisationRecords)) {
     return NextResponse.json({ error: "The application registry returned an unexpected response. Verify the database API settings and registry schema." }, { status: 502 });
   }
   if (!Array.isArray(usersData?.users)) {
@@ -75,7 +77,7 @@ export async function GET() {
     banned_until: user.banned_until ?? null,
   }));
 
-  return NextResponse.json({ users, applications, access });
+  return NextResponse.json({ users, applications, access, organisations: organisationRecords });
   } catch (error) {
     console.error("[admin/app-access] GET failed", error);
     return NextResponse.json({ error: "The application access service could not complete its database request. Check the Supabase connection and server configuration." }, { status: 502 });
@@ -131,7 +133,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Choose a valid staff account." }, { status: 400 });
   }
 
-  const appResponse = await fetch(`${url}/rest/v1/jbcs_applications?slug=eq.${encodeURIComponent(slug)}&select=id,slug,name,is_ready&limit=1`, { headers: headers(key), cache: "no-store" });
+  const appResponse = await fetch(`${url}/rest/v1/jbcs_applications?slug=eq.${encodeURIComponent(slug)}&select=id,slug,name,is_active,is_ready&limit=1`, { headers: headers(key), cache: "no-store" });
   if (!appResponse.ok) return NextResponse.json({ error: "Could not verify the selected application." }, { status: 502 });
   const appRows = await appResponse.json();
   const app = Array.isArray(appRows) ? appRows[0] : null;
@@ -143,6 +145,41 @@ export async function POST(request: NextRequest) {
       is_ready: false,
     }, { status: 409 });
   }
+
+  if (isActive && app.is_active !== true) {
+    return NextResponse.json({ error: "This application is currently disabled in Control Centre. Enable it only after readiness checks pass." }, { status: 409 });
+  }
+
+  let organisationId: string | null = typeof body.organisation_id === "string" ? body.organisation_id.trim() : null;
+  const billableApps = new Set(["clinic", "rentals", "ai"]);
+  if (billableApps.has(slug) && isActive) {
+    if (!organisationId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(organisationId)) {
+      return NextResponse.json({ error: "Select the approved customer organisation that owns this subscription." }, { status: 400 });
+    }
+    const organisationResponse = await fetch(`${url}/rest/v1/jbcs_organisations?id=eq.${encodeURIComponent(organisationId)}&select=id,status&limit=1`, { headers: headers(key), cache: "no-store" });
+    const organisationRows = await jsonOrError(organisationResponse);
+    const organisation = Array.isArray(organisationRows) ? organisationRows[0] : null;
+    if (!organisationResponse.ok || !organisation || organisation.status !== "approved") {
+      return NextResponse.json({ error: "The selected customer organisation must be approved before granting paid application access." }, { status: 409 });
+    }
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Kampala" });
+    const subscriptionUrl = new URL(`${url}/rest/v1/jbcs_organisation_subscriptions`);
+    subscriptionUrl.searchParams.set("organisation_id", `eq.${organisationId}`);
+    subscriptionUrl.searchParams.set("application_id", `eq.${app.id}`);
+    subscriptionUrl.searchParams.set("status", "eq.active");
+    subscriptionUrl.searchParams.set("starts_at", `lte.${today}`);
+    subscriptionUrl.searchParams.set("current_period_end", `gte.${today}`);
+    subscriptionUrl.searchParams.set("select", "id");
+    subscriptionUrl.searchParams.set("limit", "1");
+    const subscriptionResponse = await fetch(subscriptionUrl, { headers: headers(key), cache: "no-store" });
+    const subscriptionRows = await jsonOrError(subscriptionResponse);
+    if (!subscriptionResponse.ok || !Array.isArray(subscriptionRows) || !subscriptionRows[0]) {
+      return NextResponse.json({ error: "Access is blocked. Confirm full payment in Johden Finance and activate a current subscription before granting access." }, { status: 409 });
+    }
+  } else if (organisationId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(organisationId)) {
+    return NextResponse.json({ error: "Invalid organisation selection." }, { status: 400 });
+  }
+  if (!billableApps.has(slug)) organisationId = null;
 
   if (slug === "crm" && !CRM_ROLES.has(role)) {
     return NextResponse.json({ error: "Choose a valid CRM role." }, { status: 400 });
@@ -162,7 +199,7 @@ export async function POST(request: NextRequest) {
   const accessResponse = await fetch(`${url}/rest/v1/jbcs_user_app_access?on_conflict=user_id,application_id`, {
     method: "POST",
     headers: headers(key, { "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=representation" }),
-    body: JSON.stringify({ user_id: userId, application_id: app.id, role, is_active: isActive, updated_at: new Date().toISOString() }),
+    body: JSON.stringify({ user_id: userId, application_id: app.id, organisation_id: organisationId, role, is_active: isActive, updated_at: new Date().toISOString() }),
   });
   const accessData = await jsonOrError(accessResponse);
   if (!accessResponse.ok) return NextResponse.json({ error: "Could not save the application access assignment." }, { status: 502 });
