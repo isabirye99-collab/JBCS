@@ -26,6 +26,19 @@ function headers(key: string, extra: Record<string, string> = {}) {
   return { apikey: key, Authorization: `Bearer ${key}`, ...extra };
 }
 
+async function writeAudit(url: string, key: string, actorEmail: string, action: string, entityType: string, entityId: string | null, summary: string, details: Record<string, unknown> = {}) {
+  try {
+    await fetch(`${url}/rest/v1/jbcs_admin_audit_log`, {
+      method: "POST",
+      headers: headers(key, { "Content-Type": "application/json", Prefer: "return=minimal" }),
+      body: JSON.stringify({ actor_email: actorEmail || "super-admin", action, entity_type: entityType, entity_id: entityId, summary, details }),
+      cache: "no-store",
+    });
+  } catch (error) {
+    console.error("[admin/app-access] Audit write failed", error);
+  }
+}
+
 async function jsonOrError(response: Response) {
   const text = await response.text();
   try { return text ? JSON.parse(text) : null; } catch {
@@ -145,6 +158,7 @@ export async function POST(request: NextRequest) {
       });
       const grantData = await jsonOrError(grantResponse);
       if (!grantResponse.ok) return NextResponse.json({ error: "Could not grant Super Admin access." }, { status: 502 });
+      await writeAudit(url, key, actor.email || process.env.JBCS_ADMIN_EMAIL || "", "platform_admin.granted", "platform_admin", targetUserId, "Granted Super Admin access", { target_email: targetEmail });
       return NextResponse.json({ success: true, platform_admin: Array.isArray(grantData) ? grantData[0] : grantData });
     }
 
@@ -158,6 +172,7 @@ export async function POST(request: NextRequest) {
     if (!Array.isArray(revokeData) || revokeData.length === 0) {
       return NextResponse.json({ error: "No active Super Admin assignment was found for this account." }, { status: 404 });
     }
+    await writeAudit(url, key, actor.email || process.env.JBCS_ADMIN_EMAIL || "", "platform_admin.revoked", "platform_admin", targetUserId, "Revoked Super Admin access", { target_email: targetEmail });
     return NextResponse.json({ success: true, platform_admin: revokeData[0] });
   }
 
@@ -264,6 +279,7 @@ export async function POST(request: NextRequest) {
     );
     const readyData = await jsonOrError(readyResponse);
     if (!readyResponse.ok) return NextResponse.json({ error: "Could not save the application readiness status." }, { status: 502 });
+    await writeAudit(url, key, actor.email || process.env.JBCS_ADMIN_EMAIL || "", "application.readiness_confirmed", "application", String(currentApp.id), "Confirmed application readiness", { slug, is_active: currentApp.is_active });
     return NextResponse.json({
       success: true,
       application: Array.isArray(readyData) ? readyData[0] : readyData,
@@ -315,6 +331,7 @@ export async function POST(request: NextRequest) {
     });
     const data = await jsonOrError(response);
     if (!response.ok) return NextResponse.json({ error: "Could not update application availability." }, { status: 502 });
+    await writeAudit(url, key, actor.email || process.env.JBCS_ADMIN_EMAIL || "", body.is_active ? "application.enabled" : "application.disabled", "application", Array.isArray(data) && data[0]?.id ? String(data[0].id) : null, body.is_active ? "Enabled application" : "Disabled application", { slug, is_active: body.is_active });
     return NextResponse.json({ application: Array.isArray(data) ? data[0] : data });
   }
 
@@ -568,5 +585,6 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  await writeAudit(url, key, actor.email || process.env.JBCS_ADMIN_EMAIL || "", isActive ? "application_access.granted" : "application_access.revoked", "application_access", Array.isArray(accessData) && accessData[0]?.id ? String(accessData[0].id) : null, isActive ? "Granted application access" : "Revoked application access", { user_id: userId, application_id: app.id, application_slug: slug, role });
   return NextResponse.json({ success: true, access: Array.isArray(accessData) ? accessData[0] : accessData });
 }
