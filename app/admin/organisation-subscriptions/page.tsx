@@ -51,7 +51,18 @@ export default function SubscriptionsPage() {
       const response = await fetch("/api/admin/organisation-subscriptions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "The change could not be saved.");
-      setNotice("Changes saved."); await load();
+      const syncError = typeof data.invoice_sync?.error === "string" ? data.invoice_sync.error : "";
+      const syncOk = data.invoice_sync?.ok === true;
+      const message = typeof data.message === "string"
+        ? data.message
+        : data.paid === true
+          ? "Johden Finance confirms full payment. The subscription is now active."
+          : syncError
+            ? `Subscription saved, but Finance invoice sync needs attention: ${syncError}`
+            : syncOk
+              ? `Johden Finance invoice ${data.invoice_sync.invoice_number || ""} is linked. Approve it and record payment in Finance.`
+              : "Changes saved.";
+      setNotice(message); await load();
       return true;
     } catch (e) { setError(e instanceof Error ? e.message : "The change could not be saved."); return false; }
     finally { setSaving(false); }
