@@ -81,6 +81,8 @@ async function syncSubscriptionInvoice(subscriptionId: string) {
       body: JSON.stringify({
         subscription_id: subscription.id,
         external_key: externalKey,
+        period_start: periodStart,
+        period_end: periodEnd,
         organisation_name: subscription.organisation.name,
         email: subscription.organisation.email || "",
         phone: subscription.organisation.phone || "",
