@@ -38,7 +38,19 @@ async function syncSubscriptionInvoice(subscriptionId: string) {
   const { url, key } = config();
   const endpoint = process.env.JOHDEN_FINANCE_INTEGRATION_URL?.trim();
   const secret = process.env.JBCS_CONTROL_CENTRE_INTEGRATION_SECRET;
-  if (!url || !key || !endpoint || !secret) {
+  if (!url || !key) {
+    return { ok: false, error: "Control Centre database access is not configured." };
+  }
+  if (!endpoint || !secret) {
+    await fetch(`${url}/rest/v1/jbcs_organisation_subscriptions?id=eq.${encodeURIComponent(subscriptionId)}`, {
+      method: "PATCH",
+      headers: headers(key, { "Content-Type": "application/json", Prefer: "return=minimal" }),
+      body: JSON.stringify({
+        finance_invoice_sync_status: "not_configured",
+        finance_invoice_sync_error: "Add the Finance preview endpoint and shared integration secret to the Control Centre preview environment.",
+      }),
+      cache: "no-store",
+    }).catch(() => undefined);
     return { ok: false, error: "Finance invoice sync is not configured for this preview." };
   }
 
