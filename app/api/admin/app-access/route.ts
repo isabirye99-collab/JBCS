@@ -162,7 +162,7 @@ export async function POST(request: NextRequest) {
     if (!organisationResponse.ok || !organisation || organisation.status !== "approved") {
       return NextResponse.json({ error: "The selected customer organisation must be approved before granting paid application access." }, { status: 409 });
     }
-    const today = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Kampala" });
+    const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Africa/Kampala" }).format(new Date());
     const subscriptionUrl = new URL(`${url}/rest/v1/jbcs_organisation_subscriptions`);
     subscriptionUrl.searchParams.set("organisation_id", `eq.${organisationId}`);
     subscriptionUrl.searchParams.set("application_id", `eq.${app.id}`);
