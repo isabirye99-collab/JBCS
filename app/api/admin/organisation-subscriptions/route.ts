@@ -116,7 +116,7 @@ export async function POST(request: NextRequest) {
       reference: typeof body.reference === "string" ? body.reference.trim().slice(0, 160) || null : null,
       notes: typeof body.notes === "string" ? body.notes.trim().slice(0, 1000) || null : null,
       status: "pending",
-      paid_at: typeof body.paid_at === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(body.paid_at) ? body.paid_at : null,
+      paid_at: typeof body.paid_at === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.paid_at) ? body.paid_at : null,
     });
     const data = await parse(response);
     if (response.ok) { await writeAudit("subscription_payment.recorded", "subscription_payment", data?.[0]?.id || null, "Recorded a subscription payment awaiting verification", { subscription_id, amount, method: typeof body.method === "string" ? body.method : "manual", reference: typeof body.reference === "string" ? body.reference : null }); return NextResponse.json({ payment: data?.[0] }, { status: 201 }); } return NextResponse.json({ error: "Could not record payment. Confirm the migration is applied." }, { status: 502 });
