@@ -261,13 +261,16 @@ export async function POST(request: NextRequest) {
     const id = typeof body.id === "string" ? body.id : "";
     const status = body.status;
     if (!id || !["verified", "rejected", "pending"].includes(String(status))) return NextResponse.json({ error: "Valid payment and status are required." }, { status: 400 });
-    const response = await patch("jbcs_subscription_payments", id, { status, verified_at: status === "verified" ? new Date().toISOString() : null });
-    const data = await parse(response);
-    if (!response.ok) return NextResponse.json({ error: "Could not update payment verification." }, { status: 502 });
-    if (status === "verified" && data?.[0]?.subscription_id) {
-      await patch("jbcs_organisation_subscriptions", data[0].subscription_id, { status: "active" });
+    if (status === "verified") {
+      return NextResponse.json({
+        error: "Payment must be confirmed in Johden Finance first. Control Centre cannot independently verify payment or activate subscription access.",
+        code: "FINANCE_CONFIRMATION_REQUIRED",
+      }, { status: 409 });
     }
-    await writeAudit(status === "verified" ? "subscription_payment.verified" : status === "rejected" ? "subscription_payment.rejected" : "subscription_payment.reset_pending", "subscription_payment", id, status === "verified" ? "Verified a subscription payment" : status === "rejected" ? "Rejected a subscription payment" : "Returned a subscription payment to pending review", { subscription_id: data?.[0]?.subscription_id || null, status, amount: data?.[0]?.amount, reference: data?.[0]?.reference });
+    const response = await patch("jbcs_subscription_payments", id, { status, verified_at: null });
+    const data = await parse(response);
+    if (!response.ok) return NextResponse.json({ error: "Could not update payment review status." }, { status: 502 });
+    await writeAudit(status === "rejected" ? "subscription_payment.rejected" : "subscription_payment.reset_pending", "subscription_payment", id, status === "rejected" ? "Rejected a subscription payment record" : "Returned a subscription payment record to pending review", { subscription_id: data?.[0]?.subscription_id || null, status, amount: data?.[0]?.amount, reference: data?.[0]?.reference });
     return NextResponse.json({ payment: data?.[0] });
   }
 
