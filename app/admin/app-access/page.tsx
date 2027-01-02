@@ -508,6 +508,7 @@ export default function ApplicationAccessPage() {
                       </article>
                     );
                   })}
+                  {!visibleStaff.length && <div className="cc-empty-state"><strong>No matching staff accounts</strong><p>Try another name, email or account status, or clear the search field.</p></div>}
                 </div>
               )}
             </section>
@@ -618,6 +619,7 @@ export default function ApplicationAccessPage() {
                 </article>
               );
             })}
+            {!visibleAssignments.length && <div className="cc-empty-state"><strong>No matching access assignments</strong><p>Try another search term or clear the search field. Restore access only when the person still requires it.</p></div>}
           </div>}
         </section>
         )}
