@@ -7,7 +7,8 @@ import AdminShell, { type AdminSection } from "@/components/admin/AdminShell";
 
 type StaffUser = { id: string; email: string; full_name?: string; created_at?: string | null; last_sign_in_at?: string | null; banned_until?: string | null };
 type App = { id: string; slug: string; name: string; app_url: string | null; description: string | null; is_active: boolean; is_ready: boolean; sort_order: number };
-type Assignment = { id: string; user_id: string; application_id: string; role: string; is_active: boolean; granted_at: string; application?: { slug: string; name: string } | null };
+type Assignment = { id: string; user_id: string; application_id: string; organisation_id?: string | null; role: string; is_active: boolean; granted_at: string; application?: { slug: string; name: string } | null; organisation?: { id: string; name: string; status: string } | null };
+type Organisation = { id: string; name: string; status: string };
 
 const CRM_ROLES = [
   ["super_admin", "Super Admin"],
@@ -38,6 +39,7 @@ type ApiPayload = {
   users?: StaffUser[];
   applications?: App[];
   access?: Assignment[];
+  organisations?: Organisation[];
   [key: string]: unknown;
 };
 
@@ -76,6 +78,8 @@ export default function ApplicationAccessPage() {
   const [users, setUsers] = useState<StaffUser[]>([]);
   const [applications, setApplications] = useState<App[]>([]);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
+  const [organisations, setOrganisations] = useState<Organisation[]>([]);
+  const [organisationId, setOrganisationId] = useState("");
   const [userId, setUserId] = useState("");
   const [appSlug, setAppSlug] = useState("crm");
   const [role, setRole] = useState("viewer");
@@ -91,6 +95,8 @@ export default function ApplicationAccessPage() {
   const [readinessError, setReadinessError] = useState("");
 
   const selectedApp = applications.find((app) => app.slug === appSlug);
+  const needsOrganisation = ["clinic", "rentals", "ai"].includes(appSlug);
+  const approvedOrganisations = organisations.filter((organisation) => organisation.status === "approved");
   const roleOptions = appSlug === "crm" ? CRM_ROLES : GENERAL_ROLES;
   const userById = useMemo(() => new Map(users.map((user) => [user.id, user])), [users]);
 
@@ -110,6 +116,10 @@ export default function ApplicationAccessPage() {
       setUsers(data.users || []);
       setApplications(data.applications || []);
       setAssignments(data.access || []);
+      setOrganisations(data.organisations || []);
+      if (!organisationId && data.organisations?.some((organisation: Organisation) => organisation.status === "approved")) {
+        setOrganisationId(data.organisations.find((organisation: Organisation) => organisation.status === "approved")!.id);
+      }
       if (!userId && data.users?.length) setUserId(data.users[0].id);
       if (!data.applications?.some((app: App) => app.slug === appSlug) && data.applications?.length) setAppSlug(data.applications[0].slug);
     } catch (e) {
@@ -118,7 +128,7 @@ export default function ApplicationAccessPage() {
     } finally {
       setLoading(false);
     }
-  }, [router, userId, appSlug]);
+  }, [router, userId, appSlug, organisationId]);
 
   useEffect(() => {
     const view = new URLSearchParams(window.location.search).get("view");
@@ -164,7 +174,7 @@ export default function ApplicationAccessPage() {
       const response = await fetch("/api/admin/app-access", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ user_id: userId, application_slug: appSlug, role, is_active: true }),
+        body: JSON.stringify({ user_id: userId, application_slug: appSlug, role, is_active: true, organisation_id: needsOrganisation ? organisationId : null }),
       });
       if (isAdminLoginResponse(response)) {
         router.replace("/admin/login");
@@ -188,7 +198,7 @@ export default function ApplicationAccessPage() {
       const response = await fetch("/api/admin/app-access", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ user_id: item.user_id, application_slug: item.application?.slug, role: item.role, is_active: isActive }),
+        body: JSON.stringify({ user_id: item.user_id, application_slug: item.application?.slug, role: item.role, is_active: isActive, organisation_id: item.organisation_id || null }),
       });
       if (isAdminLoginResponse(response)) {
         router.replace("/admin/login");
@@ -273,12 +283,19 @@ export default function ApplicationAccessPage() {
                 {applications.map((app) => <option key={app.id} value={app.slug}>{app.name}{app.is_active ? "" : " · disabled"}</option>)}
               </select>
             </label>
+            {needsOrganisation && <label>Customer organisation
+              <select value={organisationId} onChange={(event) => setOrganisationId(event.target.value)} required>
+                <option value="">Select an approved organisation</option>
+                {approvedOrganisations.map((organisation) => <option key={organisation.id} value={organisation.id}>{organisation.name}</option>)}
+              </select>
+              {approvedOrganisations.length === 0 && <small className="admin-field-help">No approved customer organisations are available. Approve an organisation and confirm its subscription payment before granting access.</small>}
+            </label>}
             <label>Application role
               <select value={role} onChange={(event) => setRole(event.target.value)} required>
                 {roleOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
             </label>
-            <button type="submit" disabled={!dataAvailable || saving || !userId || !selectedApp}>{saving ? "Saving access…" : "Grant access"}</button>
+            <button type="submit" disabled={!dataAvailable || saving || !userId || !selectedApp || (needsOrganisation && !approvedOrganisations.some((organisation) => organisation.id === organisationId))}>{saving ? "Saving access…" : "Grant access"}</button>
             <small className="admin-field-help">Only enable applications after deployment, authentication, database schema and access checks have been completed.</small>
           </form>
 
@@ -316,7 +333,7 @@ export default function ApplicationAccessPage() {
               return (
                 <article className="admin-list-item" key={item.id}>
                   <div className="cc-assignment-avatar"><Users size={19} aria-hidden="true" /></div>
-                  <div className="admin-list-copy"><strong>{user?.email || item.user_id}</strong><span>{app?.name || "Application"} · {item.role.replaceAll("_", " ")}</span><small className={item.is_active ? "admin-status approved" : "admin-status rejected"}>{item.is_active ? "Access granted" : "Access revoked"}</small></div>
+                  <div className="admin-list-copy"><strong>{user?.email || item.user_id}</strong><span>{app?.name || "Application"}{item.organisation?.name ? ` · ${item.organisation.name}` : ""} · {item.role.replaceAll("_", " ")}</span><small className={item.is_active ? "admin-status approved" : "admin-status rejected"}>{item.is_active ? "Access granted" : "Access revoked"}</small></div>
                   <button className={item.is_active ? "danger" : "secondary"} type="button" onClick={() => void changeAssignment(item, !item.is_active)}>{item.is_active ? "Revoke access" : "Restore access"}</button>
                 </article>
               );
